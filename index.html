@@ -152,7 +152,7 @@
             <div class="social-grid">
                 <!-- Instagram Card -->
                 <div class="social-card instagram">
-                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link">
+                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/pD37rW2z0pM">
                         <div class="card-media">
                             <div class="instagram-overlay">
                                 <i class="fa-brands fa-instagram icon-social"></i>
@@ -176,7 +176,7 @@
 
                 <!-- YouTube Card -->
                 <div class="social-card youtube">
-                    <a href="https://www.youtube.com/@dhwanidanceschool119" target="_blank" class="social-card-link">
+                    <a href="https://www.youtube.com/@dhwanidanceschool119" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/5aQhXz8rBfs">
                         <div class="card-media">
                             <div class="youtube-overlay">
                                 <i class="fa-brands fa-youtube icon-social"></i>
@@ -200,7 +200,7 @@
 
                 <!-- Instagram Card 2 -->
                 <div class="social-card instagram">
-                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link">
+                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/S2dO-9nZlB0">
                         <div class="card-media">
                             <div class="instagram-overlay">
                                 <i class="fa-brands fa-instagram icon-social"></i>
@@ -315,7 +315,7 @@
                         </div>
                     </div>
                     <div class="classroom-cta-box">
-                        <button class="btn btn-primary btn-block btn-pulse" onclick="alert('Launching secure online Zoom / Google Meet classroom environment...')">
+                        <button class="btn btn-primary btn-block btn-pulse" id="btn-enter-classroom">
                             <i class="fa-solid fa-video"></i> Enter Private Classroom
                         </button>
                         <p class="classroom-note">Link activates 10 minutes prior to session</p>
@@ -698,6 +698,79 @@
             </p>
         </div>
     </section>
+
+    <!-- Interactive Video Call Classroom Modal Backdrop -->
+    <div class="modal-backdrop" id="classroom-modal-backdrop">
+        <div class="modal-card classroom-card">
+            <button class="modal-close" id="classroom-close-btn">&times;</button>
+            
+            <div class="classroom-layout-grid">
+                <!-- Left Column: Video Feeds -->
+                <div class="video-feeds-container">
+                    <!-- Guru Feed -->
+                    <div class="video-feed-box" id="guru-feed-box">
+                        <div class="feed-label">GURU: Ms. Pallavi Mishra</div>
+                        <div class="guru-avatar-wrapper-call">
+                            <img src="founder.jpg" class="call-guru-img" alt="Guru Call Feed">
+                        </div>
+                        <div class="voice-indicator active">
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+                    <!-- Student Feed -->
+                    <div class="video-feed-box" id="student-feed-box">
+                        <div class="feed-label">STUDENT: (Your Live Video Feed)</div>
+                        <video id="webcam-video" autoplay playsinline muted></video>
+                        <div class="camera-fallback" id="webcam-fallback">
+                            <i class="fa-solid fa-video-slash"></i>
+                            <p>Camera feed disabled. Allow camera permissions in your browser to test live.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Column: Live Chat Corrections -->
+                <div class="classroom-chat-panel">
+                    <div class="chat-header">
+                        <h4><i class="fa-solid fa-comments"></i> Posture Corrections (Live Feed)</h4>
+                    </div>
+                    <div class="chat-messages" id="chat-messages-log">
+                        <div class="chat-bubble system">
+                            <span>System: Connecting to Ms. Pallavi's private studio arena...</span>
+                        </div>
+                        <div class="chat-bubble system">
+                            <span>System: Secure 1-on-1 encryption authorized. Session started.</span>
+                        </div>
+                    </div>
+                    <div class="chat-input-box">
+                        <input type="text" class="stripe-input" placeholder="Type a message..." disabled style="font-size: 0.85rem; padding: 8px 12px; background: rgba(0,0,0,0.1); border-color: var(--border-color);">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bottom Controls Bar -->
+            <div class="classroom-controls-bar">
+                <button class="control-btn" id="btn-toggle-mic" title="Mute Microphone">
+                    <i class="fa-solid fa-microphone" id="mic-icon"></i>
+                </button>
+                <button class="control-btn" id="btn-toggle-cam" title="Stop Camera Feed">
+                    <i class="fa-solid fa-video" id="cam-icon"></i>
+                </button>
+                <button class="control-btn btn-danger" id="btn-leave-classroom" title="Leave Classroom Session">
+                    <i class="fa-solid fa-phone-slash"></i> Leave Arena
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- YouTube Video Lightbox Modal Backdrop -->
+    <div class="modal-backdrop" id="lightbox-modal-backdrop">
+        <div class="modal-card lightbox-card">
+            <button class="modal-close" id="lightbox-close-btn">&times;</button>
+            <div class="lightbox-video-wrapper">
+                <iframe id="lightbox-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
 
     <!-- Custom JS -->
     <script src="app.js"></script>

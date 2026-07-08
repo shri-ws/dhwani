@@ -373,14 +373,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // STEP 1: Google OAuth
+    // STEP 1: Google OAuth (Simulated browser identity popup chooser)
     googleAuthBtn.addEventListener('click', () => {
-        authSpinner.classList.remove('hidden');
-        setTimeout(() => {
-            authSpinner.classList.add('hidden');
-            webhookEmailVal.textContent = userState.email;
-            navigateToStep(2);
-        }, 1500);
+        const googleDialog = document.createElement('div');
+        googleDialog.style.cssText = `
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 4, 5, 0.85);
+            z-index: 10000;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(8px);
+        `;
+        googleDialog.innerHTML = `
+            <div style="background: #ffffff; color: #202124; width: 400px; border-radius: 8px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: 'Roboto', sans-serif; text-align: left; position: relative; border: 1px solid rgba(255,255,255,0.1);">
+                <div style="text-align: center; margin-bottom: 25px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" style="margin-bottom: 10px; display: inline-block;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.87-2.6-3.3-4.53-6.16-4.53z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    <h3 style="font-size: 1.25rem; font-weight: 500; margin: 0; color: #202124; font-family: sans-serif;">Sign in with Google</h3>
+                    <p style="font-size: 0.85rem; color: #5f6368; margin-top: 5px; font-family: sans-serif;">to continue to Dhwani Dance Academy</p>
+                </div>
+                
+                <div style="border: 1px solid #dadce0; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s;" id="google-choose-jenkins">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #801a2b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; font-family: sans-serif;">S</div>
+                    <div style="font-family: sans-serif;">
+                        <strong style="display: block; font-size: 0.85rem; color: #3c4043;">Sarah Jenkins</strong>
+                        <span style="font-size: 0.75rem; color: #5f6368;">sarah.jenkins@gmail.com</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; font-size: 0.7rem; color: #5f6368; line-height: 1.4; font-family: sans-serif;">
+                    To continue, Google will share your name, email address, language preference, and profile picture with Dhwani Dance Academy.
+                </div>
+            </div>
+        `;
+        document.body.appendChild(googleDialog);
+        
+        googleDialog.querySelector('#google-choose-jenkins').addEventListener('click', () => {
+            googleDialog.querySelector('#google-choose-jenkins').innerHTML = `
+                <div style="margin: 0 auto; text-align: center; padding: 8px; width: 100%;">
+                    <div class="wh-spinner" style="border-top-color: #4285F4; width: 20px; height: 20px;"></div>
+                    <p style="font-size: 0.8rem; color: #5f6368; margin-top: 8px; font-family: sans-serif;">Connecting secure session...</p>
+                </div>
+            `;
+            setTimeout(() => {
+                googleDialog.remove();
+                webhookEmailVal.textContent = userState.email;
+                navigateToStep(2);
+            }, 1300);
+        });
+
+        googleDialog.addEventListener('click', (e) => {
+            if (e.target === googleDialog) googleDialog.remove();
+        });
     });
 
     // STEP 2: Timezone and dynamic scheduling slot conversions (India Standard Time Constraint)
@@ -674,14 +717,47 @@ document.addEventListener('DOMContentLoaded', () => {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
+    let audioCtx = null;
+    let tamburaOscillators = [];
+    let tamburaGain = null;
+
+    function playTamburaDrone() {
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            tamburaGain = audioCtx.createGain();
+            tamburaGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            tamburaGain.connect(audioCtx.destination);
+
+            const baseFreqs = [130.81, 196.00, 261.63, 65.41]; 
+            baseFreqs.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.detune.setValueAtTime((idx - 1.5) * 6, audioCtx.currentTime);
+                osc.connect(tamburaGain);
+                osc.start();
+                tamburaOscillators.push(osc);
+            });
+        } catch (e) {
+            console.error("Web Audio API not supported", e);
+        }
+    }
+
+    function stopTamburaDrone() {
+        if (audioCtx) {
+            try {
+                tamburaOscillators.forEach(osc => osc.stop());
+                tamburaOscillators = [];
+                audioCtx.close();
+            } catch(e) {}
+            audioCtx = null;
+        }
+    }
+
     soundBtn.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         if (soundEnabled) {
-            heroAudio.volume = 0.4;
-            heroAudio.play().catch(() => {
-                soundEnabled = false;
-                alert("Browser policy requires interaction to play audio. Try clicking again.");
-            });
+            playTamburaDrone();
             soundIcon.className = 'fa-solid fa-volume-high';
             soundText.textContent = 'Mute';
             soundBtn.style.background = 'var(--gold-gradient)';
@@ -691,7 +767,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 soundBtn.style.color = '#ffffff';
             }
         } else {
-            heroAudio.pause();
+            stopTamburaDrone();
             soundIcon.className = 'fa-solid fa-volume-xmark';
             soundText.textContent = 'Tap for Sound';
             soundBtn.style.background = 'rgba(22, 9, 12, 0.85)';
@@ -704,7 +780,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const particles = [];
-    const maxParticles = 60;
+    const maxParticles = 65;
     let angle = 0;
 
     class Particle {
@@ -736,6 +812,24 @@ document.addEventListener('DOMContentLoaded', () => {
             this.alpha -= this.decay;
         }
     }
+
+    let mouseOverCanvas = false;
+    let mouseX = 0;
+    let mouseY = 0;
+
+    canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouseX = e.offsetX;
+        mouseY = e.offsetY;
+    });
+
+    canvas.addEventListener('mouseenter', () => {
+        mouseOverCanvas = true;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        mouseOverCanvas = false;
+    });
 
     function animateVideoSimulation() {
         requestAnimationFrame(animateVideoSimulation);
@@ -789,6 +883,52 @@ document.addEventListener('DOMContentLoaded', () => {
             ));
         }
 
+        // Draw cursor geometric alignment matrix if hovered
+        if (mouseOverCanvas) {
+            ctx.strokeStyle = isLightTheme ? 'rgba(128, 26, 43, 0.2)' : 'rgba(230, 194, 128, 0.3)';
+            ctx.lineWidth = 1;
+            
+            // Core cursor tracker circle
+            ctx.beginPath();
+            ctx.arc(mouseX, mouseY, 30, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Golden alignment grid box
+            ctx.strokeRect(mouseX - 35, mouseY - 35, 70, 70);
+            
+            // Golden crosshairs on cursor
+            ctx.beginPath();
+            ctx.moveTo(mouseX - 50, mouseY);
+            ctx.lineTo(mouseX + 50, mouseY);
+            ctx.moveTo(mouseX, mouseY - 50);
+            ctx.lineTo(mouseX, mouseY + 50);
+            ctx.stroke();
+            
+            // Connect line between cursor and target mudra emitter
+            ctx.strokeStyle = isLightTheme ? 'rgba(197, 158, 61, 0.35)' : 'rgba(230, 194, 128, 0.25)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(mouseX, mouseY);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Additional particles at cursor
+            if (particles.length < maxParticles) {
+                const cursorParticleColor = isLightTheme ? '#801a2b' : '#e6c280';
+                particles.push(new Particle(
+                    mouseX,
+                    mouseY,
+                    Math.random() * 2 + 1,
+                    cursorParticleColor,
+                    {
+                        x: (Math.random() - 0.5) * 1.5,
+                        y: (Math.random() - 0.5) * 1.5
+                    }
+                ));
+            }
+        }
+
         // Render particles
         for (let i = particles.length - 1; i >= 0; i--) {
             particles[i].update();
@@ -833,5 +973,184 @@ document.addEventListener('DOMContentLoaded', () => {
         currentSlide = (currentSlide + 1) % slides.length;
         slides[currentSlide].classList.add('active');
     }, 6000);
+
+    // YouTube Video Lightbox Overlay
+    const lightboxModal = document.getElementById('lightbox-modal-backdrop');
+    const lightboxClose = document.getElementById('lightbox-close-btn');
+    const lightboxIframe = document.getElementById('lightbox-iframe');
+    const socialLinks = document.querySelectorAll('.social-card-link');
+
+    socialLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            const videoUrl = link.getAttribute('data-video');
+            if (videoUrl) {
+                e.preventDefault();
+                lightboxIframe.src = videoUrl;
+                lightboxModal.classList.add('active');
+            }
+        });
+    });
+
+    function closeLightbox() {
+        lightboxModal.classList.remove('active');
+        lightboxIframe.src = '';
+    }
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+    });
+
+    // Interactive Video Call Classroom Simulator
+    const classroomModal = document.getElementById('classroom-modal-backdrop');
+    const classroomClose = document.getElementById('classroom-close-btn');
+    const btnEnterClassroom = document.getElementById('btn-enter-classroom');
+    const btnLeaveClassroom = document.getElementById('btn-leave-classroom');
+    
+    const webcamVideo = document.getElementById('webcam-video');
+    const webcamFallback = document.getElementById('webcam-fallback');
+    const chatLog = document.getElementById('chat-messages-log');
+    
+    const btnToggleMic = document.getElementById('btn-toggle-mic');
+    const btnToggleCam = document.getElementById('btn-toggle-cam');
+    
+    let localStream = null;
+    let chatTimelineTimers = [];
+    let micMuted = false;
+    let camMuted = false;
+
+    if (btnEnterClassroom) {
+        btnEnterClassroom.addEventListener('click', () => {
+            classroomModal.classList.add('active');
+            startWebcamFeed();
+            startGuruChatSimulation();
+        });
+    }
+
+    function startWebcamFeed() {
+        webcamVideo.style.display = 'none';
+        webcamFallback.style.display = 'block';
+        
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            .then(stream => {
+                localStream = stream;
+                webcamVideo.srcObject = stream;
+                webcamVideo.style.display = 'block';
+                webcamFallback.style.display = 'none';
+                camMuted = false;
+                btnToggleCam.classList.remove('muted');
+            })
+            .catch(err => {
+                console.warn("Webcam access failed or denied: ", err);
+                webcamVideo.style.display = 'none';
+                webcamFallback.style.display = 'block';
+            });
+    }
+
+    function stopWebcamFeed() {
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+        webcamVideo.srcObject = null;
+    }
+
+    function appendChatBubble(sender, message, type = 'guru') {
+        const bubble = document.createElement('div');
+        if (type === 'system') {
+            bubble.className = 'chat-bubble system';
+            bubble.innerHTML = `<span>${message}</span>`;
+        } else {
+            bubble.className = 'chat-bubble guru-msg';
+            bubble.innerHTML = `
+                <span class="chat-sender-name">${sender}</span>
+                <p>${message}</p>
+            `;
+        }
+        chatLog.appendChild(bubble);
+        chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function startGuruChatSimulation() {
+        // Clear previous logs
+        chatLog.innerHTML = `
+            <div class="chat-bubble system">
+                <span>System: Connecting to Ms. Pallavi's private studio arena...</span>
+            </div>
+            <div class="chat-bubble system">
+                <span>System: Secure 1-on-1 encryption authorized. Session started.</span>
+            </div>
+        `;
+        
+        // Timed feedback logs representing live AI/Guru adjustments
+        const timer1 = setTimeout(() => {
+            appendChatBubble('Ms. Pallavi', 'Namaste Sarah! 🙏 Welcome to your private demo class. Let\'s start by checking your posture. Please execute the basic Natyarambha stance.');
+        }, 3000);
+        
+        const timer2 = setTimeout(() => {
+            appendChatBubble('Ms. Pallavi', 'Very good, but look at your elbows. They are dropping down slightly. Keep your arms extended and parallel to the floor.');
+        }, 9000);
+
+        const timer3 = setTimeout(() => {
+            appendChatBubble('Ms. Pallavi', 'Excellent adjustment! That is the perfect horizontal line. Now bend your knees slightly lower into the half-sitting Aramandi position.');
+        }, 16000);
+
+        chatTimelineTimers.push(timer1, timer2, timer3);
+    }
+
+    function clearChatTimers() {
+        chatTimelineTimers.forEach(t => clearTimeout(t));
+        chatTimelineTimers = [];
+    }
+
+    function leaveClassroom() {
+        classroomModal.classList.remove('active');
+        stopWebcamFeed();
+        clearChatTimers();
+    }
+
+    // Toggle Mic
+    btnToggleMic.addEventListener('click', () => {
+        micMuted = !micMuted;
+        if (micMuted) {
+            btnToggleMic.classList.add('muted');
+            btnToggleMic.querySelector('i').className = 'fa-solid fa-microphone-slash';
+            appendChatBubble('System', 'Your microphone has been muted.', 'system');
+        } else {
+            btnToggleMic.classList.remove('muted');
+            btnToggleMic.querySelector('i').className = 'fa-solid fa-microphone';
+            appendChatBubble('System', 'Your microphone is active.', 'system');
+        }
+    });
+
+    // Toggle Camera
+    btnToggleCam.addEventListener('click', () => {
+        camMuted = !camMuted;
+        if (camMuted) {
+            btnToggleCam.classList.add('muted');
+            btnToggleCam.querySelector('i').className = 'fa-solid fa-video-slash';
+            webcamVideo.style.display = 'none';
+            webcamFallback.style.display = 'block';
+            if (localStream) {
+                localStream.getVideoTracks().forEach(track => track.enabled = false);
+            }
+            appendChatBubble('System', 'Your video feed is turned off.', 'system');
+        } else {
+            btnToggleCam.classList.remove('muted');
+            btnToggleCam.querySelector('i').className = 'fa-solid fa-video';
+            webcamVideo.style.display = 'block';
+            webcamFallback.style.display = 'none';
+            if (localStream) {
+                localStream.getVideoTracks().forEach(track => track.enabled = true);
+            }
+            appendChatBubble('System', 'Your video feed is active.', 'system');
+        }
+    });
+
+    classroomClose.addEventListener('click', leaveClassroom);
+    btnLeaveClassroom.addEventListener('click', leaveClassroom);
+    classroomModal.addEventListener('click', (e) => {
+        if (e.target === classroomModal) leaveClassroom();
+    });
 
 });
