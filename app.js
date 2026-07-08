@@ -837,13 +837,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const w = canvas.width / window.devicePixelRatio;
         const h = canvas.height / window.devicePixelRatio;
         
-        // Dynamic clear colors based on theme
-        const isLightTheme = document.body.classList.contains('light-theme');
-        ctx.fillStyle = isLightTheme ? 'rgba(250, 246, 244, 0.18)' : 'rgba(18, 7, 9, 0.15)';
+        // Dynamic clear colors based on theme (remembering: body.light-theme = dark gallery mode)
+        const isDarkGallery = document.body.classList.contains('light-theme');
+        ctx.fillStyle = isDarkGallery ? 'rgba(17, 17, 17, 0.15)' : 'rgba(246, 245, 240, 0.18)';
         ctx.fillRect(0, 0, w, h);
 
         // Alignment geometries styling
-        ctx.strokeStyle = isLightTheme ? 'rgba(128, 26, 43, 0.05)' : 'rgba(230, 194, 128, 0.04)';
+        ctx.strokeStyle = isDarkGallery ? 'rgba(246, 245, 240, 0.05)' : 'rgba(17, 17, 17, 0.05)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(w/2, h/2, Math.min(w, h)*0.35, 0, Math.PI * 2);
@@ -869,13 +869,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Dust particle emitter
         if (particles.length < maxParticles) {
-            const goldColor = isLightTheme ? '#c59e3d' : '#e6c280';
-            const primaryColor = '#801a2b';
+            const inkColor = isDarkGallery ? '#d4af37' : '#111111';
+            const roseColor = isDarkGallery ? '#ffffff' : '#b85d6c';
             particles.push(new Particle(
                 targetX, 
                 targetY, 
                 Math.random() * 3 + 1, 
-                Math.random() > 0.3 ? goldColor : primaryColor,
+                Math.random() > 0.45 ? inkColor : roseColor,
                 {
                     x: (Math.random() - 0.5) * 1.2,
                     y: (Math.random() - 0.5) * 1.2
@@ -885,7 +885,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Draw cursor geometric alignment matrix if hovered
         if (mouseOverCanvas) {
-            ctx.strokeStyle = isLightTheme ? 'rgba(128, 26, 43, 0.2)' : 'rgba(230, 194, 128, 0.3)';
+            ctx.strokeStyle = isDarkGallery ? 'rgba(246, 245, 240, 0.2)' : 'rgba(17, 17, 17, 0.12)';
             ctx.lineWidth = 1;
             
             // Core cursor tracker circle
@@ -905,7 +905,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.stroke();
             
             // Connect line between cursor and target mudra emitter
-            ctx.strokeStyle = isLightTheme ? 'rgba(197, 158, 61, 0.35)' : 'rgba(230, 194, 128, 0.25)';
+            ctx.strokeStyle = isDarkGallery ? 'rgba(212, 175, 55, 0.25)' : 'rgba(184, 93, 108, 0.25)';
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
             ctx.moveTo(mouseX, mouseY);
@@ -915,7 +915,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Additional particles at cursor
             if (particles.length < maxParticles) {
-                const cursorParticleColor = isLightTheme ? '#801a2b' : '#e6c280';
+                const cursorParticleColor = isDarkGallery ? '#d4af37' : '#b85d6c';
                 particles.push(new Particle(
                     mouseX,
                     mouseY,
@@ -939,7 +939,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Draw dynamic hand pointer position
-        const primaryGlow = isLightTheme ? '#801a2b' : '#e6c280';
+        const primaryGlow = isDarkGallery ? '#d4af37' : '#111111';
         ctx.shadowBlur = 15;
         ctx.shadowColor = primaryGlow;
         ctx.fillStyle = primaryGlow;

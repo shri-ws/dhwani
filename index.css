@@ -1,43 +1,44 @@
 /* Design System & Premium CSS Stylesheet - Dhwani Dance School */
 
 :root {
-    /* Dark Theme Variables (Default) */
-    --bg-darkest: #070304; /* Rich obsidian velvet */
-    --bg-dark: #0f0709;
-    --bg-card: rgba(22, 9, 12, 0.55);
-    --bg-card-light: rgba(45, 18, 23, 0.75);
-    --primary: #801a2b;
-    --primary-light: #9c2135;
-    --gold: #f3e5ab; /* Warm Champagne Gold */
-    --gold-dark: #d4af37; /* Metallic Gold */
-    --gold-gradient: linear-gradient(135deg, #f7e7ce 0%, #d4af37 50%, #aa7c11 100%);
-    --maroon-gradient: linear-gradient(135deg, #30080e 0%, #070304 100%);
-    --hero-gradient: linear-gradient(180deg, #0d0507 0%, #070304 100%);
-    --text-white: #ffffff;
-    --text-muted: #d8cdce;
-    --text-dark: #2c1216;
-    --border-color: rgba(212, 175, 55, 0.16); /* Golden thread outlines */
-    --border-glow: rgba(212, 175, 55, 0.35);
+    /* Art Gallery Off-White Canvas Theme (Default) */
+    --bg-darkest: #f6f5f0; /* Off-white textured canvas */
+    --bg-dark: #fcfbf9;
+    --bg-card: rgba(255, 255, 255, 0.45);
+    --bg-card-light: #ffffff;
+    --primary: #111111; /* Charcoal black ink */
+    --primary-light: #3c3c3c;
+    --gold: #b85d6c; /* Soft watercolor crimson rose */
+    --gold-dark: #8c7639; /* Muted bronze */
+    --gold-gradient: linear-gradient(135deg, #111111 0%, #3a3a3a 100%);
+    --maroon-gradient: linear-gradient(135deg, #ffffff 0%, #f4f3ed 100%);
+    --hero-gradient: linear-gradient(180deg, #f6f5f0 0%, #ecebe4 100%);
+    --text-white: #111111; /* Charcoal text */
+    --text-muted: #5f5f5f;
+    --text-dark: #ffffff; /* Contrast text inside dark buttons */
+    --border-color: rgba(17, 17, 17, 0.12); /* Clean architectural grid dividers */
+    --border-glow: rgba(17, 17, 17, 0.35);
     --transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    --shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 24px;
+    --shadow: 0 12px 35px rgba(17, 17, 17, 0.04);
+    --radius-sm: 0px; /* Sharp modernist borders for gallery vibe */
+    --radius-md: 0px;
+    --radius-lg: 0px;
 }
 
-/* Light Theme Variables Overrides */
+/* Dark Theme Overrides (Bound to body.light-theme class toggle) */
 body.light-theme {
-    --bg-darkest: #fcfaf7; /* Warm creamy alabaster */
-    --bg-dark: #ffffff;
-    --bg-card: rgba(255, 255, 255, 0.65);
-    --bg-card-light: #fdfcfb;
-    --text-white: #300c11; /* Deep mulberry text */
-    --text-muted: #6b5054;
-    --border-color: rgba(128, 26, 43, 0.12);
-    --border-glow: rgba(128, 26, 43, 0.25);
-    --maroon-gradient: linear-gradient(135deg, #ffffff 0%, #f7eff0 100%);
-    --hero-gradient: linear-gradient(180deg, #ffffff 0%, #fdfaf7 100%);
-    --shadow: 0 15px 35px rgba(128, 26, 43, 0.05);
+    --bg-darkest: #111111; /* Charcoal ink dark canvas */
+    --bg-dark: #1a1a1a;
+    --bg-card: rgba(26, 26, 26, 0.65);
+    --bg-card-light: #222222;
+    --text-white: #f6f5f0;
+    --text-muted: #aaaaaa;
+    --text-dark: #111111;
+    --border-color: rgba(246, 245, 240, 0.15);
+    --border-glow: rgba(246, 245, 240, 0.35);
+    --maroon-gradient: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+    --hero-gradient: linear-gradient(180deg, #111111 0%, #0a0a0a 100%);
+    --shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
 }
 
 /* Base Styles */
@@ -183,7 +184,7 @@ body:not(.light-theme) .badge {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    border-radius: 30px; /* Pill borders for luxury feel */
+    border-radius: 0px; /* Sharp modernist borders for gallery vibe */
     cursor: pointer;
     transition: var(--transition);
     border: none;
