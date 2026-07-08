@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Classes - Dhwani Dance School</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css?v=1.1">
+</head>
+<body>
+    <div class="gradient-mesh"></div>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="logo">
+            <span class="logo-accent">Dhwani</span> Dance
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="classes.html">Classes</a>
+            <a href="contact.html">Contact</a>
+        </nav>
+        
+        <div class="header-auth-controls">
+            <!-- Theme Toggle Button -->
+            <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+                <i class="fa-solid fa-moon" id="theme-icon"></i>
+            </button>
+
+            <!-- User Auth Controls -->
+            <div id="logged-out-actions">
+                <button class="btn btn-sm btn-outline" id="header-login-trigger">Login</button>
+            </div>
+            
+            <div class="profile-menu" id="user-profile-menu" style="display: none;">
+                <button class="profile-trigger" id="profile-trigger-btn">
+                    <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
+                </button>
+                <div class="profile-dropdown-content">
+                    <a href="index.html#dashboard">Dashboard</a>
+                    <a href="#" id="header-logout-btn">Log Out</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container section">
+        <div class="section-header">
+            <span class="section-subtitle">Exquisite Curriculums</span>
+            <h1 class="section-title">Our Dance Classes</h1>
+        </div>
+
+        <div class="social-grid">
+            <!-- Course 1 -->
+            <div class="social-card">
+                <div class="card-media">
+                    <div class="media-placeholder">
+                        <i class="fa-solid fa-graduation-cap" style="font-size: 3rem; color: var(--gold);"></i>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <div class="card-tag">Classical Indian</div>
+                    <h3 class="card-title">Bharatanatyam Foundation</h3>
+                    <p class="card-desc">Master classical mudras, rhythmic footwork (Adavus), and expressive alignment gestures under direct mentorship.</p>
+                </div>
+            </div>
+
+            <!-- Course 2 -->
+            <div class="social-card">
+                <div class="card-media">
+                    <div class="media-placeholder">
+                        <i class="fa-solid fa-award" style="font-size: 3rem; color: var(--gold);"></i>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <div class="card-tag">Classical Indian</div>
+                    <h3 class="card-title">Kathak Storytelling</h3>
+                    <p class="card-desc">Discover the historical Northern Indian storytelling dance, focusing on swift spins (Chakkars) and rhythmic percussion.</p>
+                </div>
+            </div>
+
+            <!-- Course 3 -->
+            <div class="social-card">
+                <div class="card-media">
+                    <div class="media-placeholder">
+                        <i class="fa-solid fa-bezier-curve" style="font-size: 3rem; color: var(--gold);"></i>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <div class="card-tag">Modern & Fusion</div>
+                    <h3 class="card-title">Contemporary Flow</h3>
+                    <p class="card-desc">Express emotion through modern fluid dynamics, blending Indian classical alignment elements with Western contemporary floor work.</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 60px;">
+            <a href="index.html#booking" class="btn btn-lg btn-primary">Book a Trial Session</a>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-section">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo"><span class="logo-accent">DHWANI</span> DANCE</div>
+                <p>Spreading classical grace and creative movement since 2014. Empowering students around the globe.</p>
+                <div class="footer-social-links">
+                    <a href="https://instagram.com/dds.artists" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://youtube.com/@dhwanidanceschool119" target="_blank" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+            </div>
+            <div>
+                <h4 style="color:#fff; margin-bottom: 20px; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.1em;">Links</h4>
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 0.85rem;">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About Us</a></li>
+                    <li><a href="classes.html">Classes</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="color:#fff; margin-bottom: 20px; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.1em;">Contact</h4>
+                <p style="font-size: 0.85rem; line-height: 1.8;">
+                    Dhwani Dance School Headquarters<br>
+                    Lucknow, Uttar Pradesh, India<br>
+                    WhatsApp Support: <a href="https://wa.me/919453561588" style="color: var(--gold);">+91 94535 61588</a>
+                </p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Dhwani Dance School. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Custom Script -->
+    <script src="subpage.js?v=1.1"></script>
+</body>
+</html>

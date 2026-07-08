@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us - Dhwani Dance School</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css?v=1.1">
+</head>
+<body>
+    <div class="gradient-mesh"></div>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="logo">
+            <span class="logo-accent">Dhwani</span> Dance
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="classes.html">Classes</a>
+            <a href="contact.html">Contact</a>
+        </nav>
+        
+        <div class="header-auth-controls">
+            <!-- Theme Toggle Button -->
+            <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+                <i class="fa-solid fa-moon" id="theme-icon"></i>
+            </button>
+
+            <!-- User Auth Controls -->
+            <div id="logged-out-actions">
+                <button class="btn btn-sm btn-outline" id="header-login-trigger">Login</button>
+            </div>
+            
+            <div class="profile-menu" id="user-profile-menu" style="display: none;">
+                <button class="profile-trigger" id="profile-trigger-btn">
+                    <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
+                </button>
+                <div class="profile-dropdown-content">
+                    <a href="index.html#dashboard">Dashboard</a>
+                    <a href="#" id="header-logout-btn">Log Out</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container section">
+        <div class="section-header">
+            <span class="section-subtitle">Our Heritage & Legacy</span>
+            <h1 class="section-title">About Dhwani Dance</h1>
+        </div>
+
+        <div class="founder-card">
+            <div class="founder-image-wrapper">
+                <img src="founder.jpg" class="founder-img" alt="Ms. Pallavi Mishra portrait">
+                <div class="founder-badge">
+                    <span class="badge-number">10+</span>
+                    <span class="badge-text">Years of Excellence</span>
+                </div>
+            </div>
+            <div class="founder-details">
+                <span class="founder-title">Founder & Director</span>
+                <h3>Ms. Pallavi Mishra</h3>
+                <div class="founder-bio">
+                    "Dhwani was founded with a single mission: to preserve and disseminate the divine elegance of Bharatanatyam. We empower dancers to master movement, find balance, and explore cultural legacy."
+                </div>
+                <div class="founder-bullets">
+                    <div class="bullet-item">
+                        <i class="fa-solid fa-crown bullet-icon"></i>
+                        <div class="bullet-text">
+                            <h4>Classical Training Pedigree</h4>
+                            <p>Structured courses that respect age-old traditions while providing modern posture alignment guides.</p>
+                        </div>
+                    </div>
+                    <div class="bullet-item">
+                        <i class="fa-solid fa-heart bullet-icon"></i>
+                        <div class="bullet-text">
+                            <h4>Inclusive Creative Community</h4>
+                            <p>An encouraging, premium learning environment tailored exclusively for students worldwide.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-section">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo"><span class="logo-accent">DHWANI</span> DANCE</div>
+                <p>Spreading classical grace and creative movement since 2014. Empowering students around the globe.</p>
+                <div class="footer-social-links">
+                    <a href="https://instagram.com/dds.artists" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://youtube.com/@dhwanidanceschool119" target="_blank" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+            </div>
+            <div>
+                <h4 style="color:#fff; margin-bottom: 20px; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.1em;">Links</h4>
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 0.85rem;">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About Us</a></li>
+                    <li><a href="classes.html">Classes</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="color:#fff; margin-bottom: 20px; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.1em;">Contact</h4>
+                <p style="font-size: 0.85rem; line-height: 1.8;">
+                    Dhwani Dance School Headquarters<br>
+                    Lucknow, Uttar Pradesh, India<br>
+                    WhatsApp Support: <a href="https://wa.me/919453561588" style="color: var(--gold);">+91 94535 61588</a>
+                </p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Dhwani Dance School. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Custom Script -->
+    <script src="subpage.js?v=1.1"></script>
+</body>
+</html>
