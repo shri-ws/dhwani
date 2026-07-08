@@ -869,8 +869,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Dust particle emitter
         if (particles.length < maxParticles) {
-            const inkColor = isDarkGallery ? '#d4af37' : '#111111';
-            const roseColor = isDarkGallery ? '#ffffff' : '#b85d6c';
+            const inkColor = isDarkGallery ? '#a77d5f' : '#111111';
+            const roseColor = isDarkGallery ? '#ffffff' : '#a77d5f';
             particles.push(new Particle(
                 targetX, 
                 targetY, 
@@ -915,7 +915,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Additional particles at cursor
             if (particles.length < maxParticles) {
-                const cursorParticleColor = isDarkGallery ? '#d4af37' : '#b85d6c';
+                const cursorParticleColor = isDarkGallery ? '#a77d5f' : '#a77d5f';
                 particles.push(new Particle(
                     mouseX,
                     mouseY,
@@ -939,7 +939,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Draw dynamic hand pointer position
-        const primaryGlow = isDarkGallery ? '#d4af37' : '#111111';
+        const primaryGlow = isDarkGallery ? '#a77d5f' : '#111111';
         ctx.shadowBlur = 15;
         ctx.shadowColor = primaryGlow;
         ctx.fillStyle = primaryGlow;
