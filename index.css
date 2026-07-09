@@ -1117,3 +1117,18 @@ footer { padding: 70px 0 0; }
   .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* Shimmery Glitter particles keyframe loop */
+@keyframes glitter {
+  0% {
+    opacity: 0.15;
+    transform: translate(0, 0) scale(0.7);
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate(12px, -12px) scale(1.1);
+  }
+}

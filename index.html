@@ -98,18 +98,22 @@
         </div>
       </div>
       <div class="showcase-body">
-        <canvas id="video-canvas"></canvas>
+        <!-- YouTube Autoplay Loop background -->
+        <div id="showcase-yt-container" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;">
+          <iframe id="showcase-yt-iframe" src="" width="100%" height="100%" style="border: 0; pointer-events: none;" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+
+        <!-- Mudra Calibration Canvas (overlays video on activation) -->
+        <canvas id="video-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; display: none;"></canvas>
         
         <!-- Video Controls Overlay -->
-        <div class="video-overlay">
+        <div class="video-overlay" style="z-index: 3;">
           <div class="overlay-top">
-            <span class="badge-live"><i class="fa-solid fa-circle" style="color: #fff; font-size: 6px; margin-right: 6px; vertical-align: middle;"></i>Live Tracer</span>
-            <button class="btn-audio-control" id="synth-toggle" aria-label="Toggle Instrument Drone Audio">
-              <i class="fa-solid fa-volume-xmark" id="audio-status"></i>
+            <span class="badge-live" id="showcase-badge"><i class="fa-solid fa-circle" style="color: #fff; font-size: 6px; margin-right: 6px; vertical-align: middle;"></i>Video Preview</span>
+            <button class="btn-audio-control" id="sound-btn" aria-label="Toggle Instrument Drone Audio" style="display: none; align-items: center; gap: 8px; width: auto; padding: 0 16px; border-radius: 100px;">
+              <i class="fa-solid fa-volume-xmark" id="sound-icon"></i>
+              <span id="sound-text" style="font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Tap for Sound</span>
             </button>
-          </div>
-          <div class="overlay-bottom">
-            <!-- Hidden overlay controls if needed -->
           </div>
         </div>
 
@@ -118,7 +122,7 @@
             <i class="fa-solid fa-camera" style="font-size: 11px;"></i> Calibrate Mudra
           </button>
           <button class="play-badge social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1" style="position: static; transform: none; margin: 0;">
-            <i class="fa-solid fa-play" style="font-size: 11px;"></i> Watch Class Video
+            <i class="fa-solid fa-expand" style="font-size: 11px;"></i> Full Screen View
           </button>
         </div>
       </div>
@@ -284,9 +288,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
           @dds.artists
         </a>
-        <a href="https://www.youtube.com/@dhwanidanceschool119" target="_blank" rel="noopener">
+        <a href="https://www.youtube.com/@shripallavi" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
-          dhwanidanceschool119
+          shripallavi
         </a>
       </div>
     </div>
@@ -392,7 +396,7 @@
       <div class="footer-col">
         <h4>Elsewhere</h4>
         <a href="https://instagram.com/dds.artists" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://youtube.com/@dhwanidanceschool119" target="_blank" rel="noopener">YouTube</a>
+        <a href="https://youtube.com/@shripallavi" target="_blank" rel="noopener">YouTube</a>
       </div>
       <div class="footer-col">
         <h4>Trust</h4>
@@ -565,7 +569,51 @@
   }, {threshold:.12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  // scattered dot field generator (antigravity-style confetti, in gold/kumkum)
+  // Autoplay YouTube loop as the user scrolls down to showcase container
+  const showcaseFrame = document.querySelector('.showcase-frame');
+  const showcaseIframe = document.getElementById('showcase-yt-iframe');
+  let iframeLoaded = false;
+
+  const showcaseObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && !iframeLoaded) {
+        showcaseIframe.src = "https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1&mute=1&loop=1&playlist=E4Hk3NbBTLI&controls=0&showinfo=0&rel=0&enablejsapi=1";
+        iframeLoaded = true;
+        showcaseObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  if (showcaseFrame && showcaseIframe) {
+    showcaseObserver.observe(showcaseFrame);
+  }
+
+  // Calibration Toggle Handler
+  const startCalibrateBtn = document.getElementById('start-simulation-trigger');
+  const ytContainer = document.getElementById('showcase-yt-container');
+  const calibrationCanvas = document.getElementById('video-canvas');
+  const soundBtnControl = document.getElementById('sound-btn');
+  const showcaseBadgeElement = document.getElementById('showcase-badge');
+
+  if (startCalibrateBtn) {
+    startCalibrateBtn.addEventListener('click', () => {
+      if (ytContainer && ytContainer.style.display !== 'none') {
+        ytContainer.style.display = 'none';
+        const ytIframe = document.getElementById('showcase-yt-iframe');
+        if (ytIframe) ytIframe.src = ''; // Clear video
+        
+        if (calibrationCanvas) calibrationCanvas.style.display = 'block';
+        if (soundBtnControl) soundBtnControl.style.display = 'inline-flex';
+        if (showcaseBadgeElement) {
+          showcaseBadgeElement.innerHTML = '<i class="fa-solid fa-circle" style="color: #fff; font-size: 6px; margin-right: 6px; vertical-align: middle;"></i>Live Calibrator';
+          showcaseBadgeElement.style.background = 'var(--kumkum)';
+        }
+        startCalibrateBtn.innerHTML = '<i class="fa-solid fa-camera" style="margin-right:8px; font-size:11px;"></i> Calibrator Active';
+      }
+    });
+  }
+
+  // scattered dot field generator (antigravity-style confetti, very fine & glittering)
   function makeDots(container, count, colors){
     if (!container) return;
     const ns = "http://www.w3.org/2000/svg";
@@ -575,12 +623,20 @@
     for(let i=0;i<count;i++){
       const x = Math.random()*1000;
       const y = Math.random()*600;
-      const r = Math.random()*2 + 0.6;
+      const r = Math.random()*1.0 + 0.3; // Very fine shimmery spots!
       const c = colors[Math.floor(Math.random()*colors.length)];
-      const op = (Math.random()*0.5 + 0.2).toFixed(2);
+      const op = (Math.random()*0.5 + 0.15).toFixed(2);
       const el = document.createElementNS(ns,"circle");
       el.setAttribute("cx",x); el.setAttribute("cy",y); el.setAttribute("r",r);
       el.setAttribute("fill",c); el.setAttribute("opacity",op);
+      
+      // Fine shimmering delay delays and durations
+      const delay = (Math.random() * 6).toFixed(2);
+      const duration = (Math.random() * 5 + 4).toFixed(2);
+      el.style.animation = `glitter ${duration}s infinite ease-in-out alternate`;
+      el.style.animationDelay = `${delay}s`;
+      el.style.transformOrigin = `${x}px ${y}px`;
+      
       svg.appendChild(el);
     }
     container.appendChild(svg);
