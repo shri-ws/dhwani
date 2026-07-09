@@ -579,14 +579,14 @@
   }, {threshold:.12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  // Dynamic Scroll Parallax for Mudra Constellation
+  // Dynamic Scroll Parallax for Mudra Constellation (Rising Upwards)
   const mudraElements = [
-    { el: document.getElementById('mudra-1'), speedX: 0.05, speedY: 0.12, rotSpeed: 0.02, scaleSpeed: 0.00008, baseRot: 0, flip: 1 },
-    { el: document.getElementById('mudra-2'), speedX: -0.06, speedY: 0.09, rotSpeed: -0.015, scaleSpeed: 0.00006, baseRot: 15, flip: 1 },
-    { el: document.getElementById('mudra-3'), speedX: 0.04, speedY: 0.15, rotSpeed: 0.03, scaleSpeed: 0.0001, baseRot: -10, flip: 1 },
-    { el: document.getElementById('mudra-4'), speedX: -0.03, speedY: 0.07, rotSpeed: -0.025, scaleSpeed: 0.00005, baseRot: 5, flip: -1 },
-    { el: document.getElementById('mudra-5'), speedX: 0.05, speedY: 0.11, rotSpeed: 0.015, scaleSpeed: 0.00007, baseRot: -20, flip: -1 },
-    { el: document.getElementById('mudra-6'), speedX: -0.04, speedY: 0.13, rotSpeed: -0.03, scaleSpeed: 0.00009, baseRot: 30, flip: -1 }
+    { el: document.getElementById('mudra-1'), speedX: 0.05, speedY: -0.12, rotSpeed: 0.02, scaleSpeed: 0.00008, baseRot: 0, flip: 1 },
+    { el: document.getElementById('mudra-2'), speedX: -0.06, speedY: -0.09, rotSpeed: -0.015, scaleSpeed: 0.00006, baseRot: 15, flip: 1 },
+    { el: document.getElementById('mudra-3'), speedX: 0.04, speedY: -0.15, rotSpeed: 0.03, scaleSpeed: 0.0001, baseRot: -10, flip: 1 },
+    { el: document.getElementById('mudra-4'), speedX: -0.03, speedY: -0.07, rotSpeed: -0.025, scaleSpeed: 0.00005, baseRot: 5, flip: -1 },
+    { el: document.getElementById('mudra-5'), speedX: 0.05, speedY: -0.11, rotSpeed: 0.015, scaleSpeed: 0.00007, baseRot: -20, flip: -1 },
+    { el: document.getElementById('mudra-6'), speedX: -0.04, speedY: -0.13, rotSpeed: -0.03, scaleSpeed: 0.00009, baseRot: 30, flip: -1 }
   ];
 
   let currentY = 0;
