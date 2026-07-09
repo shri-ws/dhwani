@@ -14,6 +14,9 @@
 </head>
 <body>
 
+<!-- Parallax Mudra Background Art -->
+<div class="parallax-mudra" id="parallax-mudra"></div>
+
 <!-- Header Navigation -->
 <header>
   <div class="wrap">
@@ -503,7 +506,7 @@
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--border); padding-top: 12px;">
           <span>Subtotal:</span>
-          <span id="checkout-amount-display" style="color: var(--gold-bright);">₹0</span>
+          <span id="checkout-amount-display" style="color: var(--gold-bright);">$0</span>
         </div>
       </div>
 
@@ -522,7 +525,7 @@
 
       <div style="display: flex; gap: 15px;">
         <button class="btn btn-outline" id="back-to-step-2" style="flex: 1;">Back</button>
-        <button class="btn btn-primary" id="submit-payment-btn" style="flex: 2; gap: 8px;"><i class="fa-solid fa-shield-halved"></i> Book Regional Course</button>
+        <button class="btn-primary" id="submit-payment-btn" style="flex: 2; gap: 8px;"><i class="fa-solid fa-shield-halved"></i> Book Course</button>
       </div>
     </div>
 
@@ -568,6 +571,15 @@
     entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
   }, {threshold:.12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Parallax Mudra Scroll translation
+  const parallaxMudra = document.getElementById('parallax-mudra');
+  window.addEventListener('scroll', () => {
+    if (parallaxMudra) {
+      const scrollVal = window.scrollY;
+      parallaxMudra.style.transform = `translateY(${scrollVal * 0.15}px) rotate(${scrollVal * 0.03}deg) scale(${1 + scrollVal * 0.0001})`;
+    }
+  });
 
   // Autoplay YouTube loop as the user scrolls down to showcase container
   const showcaseFrame = document.querySelector('.showcase-frame');

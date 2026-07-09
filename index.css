@@ -1118,6 +1118,25 @@ footer { padding: 70px 0 0; }
   html { scroll-behavior: auto; }
 }
 
+/* Scroll-responsive Parallax Mudra Background */
+.parallax-mudra {
+  position: fixed;
+  right: -80px;
+  top: 15%;
+  width: 500px;
+  height: 680px;
+  background: url('background_mudra.jpg') no-repeat center center;
+  background-size: contain;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: -1;
+  transition: transform 0.1s ease-out;
+}
+
+body.light-theme .parallax-mudra {
+  opacity: 0.025;
+}
+
 /* Shimmery Glitter particles keyframe loop */
 @keyframes glitter {
   0% {

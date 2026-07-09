@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
         localCourses.forEach((course, index) => {
             const opt = document.createElement('option');
             opt.value = index;
-            opt.textContent = `${course.name} (${course.duration}m) - ₹${parseFloat(course.fee).toLocaleString()}`;
+            opt.textContent = `${course.name} - $${parseFloat(course.fee).toLocaleString()}`;
             localSelect.appendChild(opt);
         });
         
@@ -62,11 +62,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const selectedIdx = localSelect.value;
         const course = localCourses[selectedIdx];
         
-        userState.selectedPlanName = `Local ${course.name}`;
-        userState.selectedPlanPrice = `₹${parseFloat(course.fee).toLocaleString()}`;
+        userState.selectedPlanName = course.name;
+        userState.selectedPlanPrice = `$${parseFloat(course.fee).toLocaleString()}`;
         
-        checkoutAmountDisplay.textContent = `₹${parseFloat(course.fee).toLocaleString()}`;
-        submitPaymentBtn.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Book Regional Course (₹${parseFloat(course.fee).toLocaleString()})`;
+        checkoutAmountDisplay.textContent = `$${parseFloat(course.fee).toLocaleString()}`;
+        submitPaymentBtn.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Book Course ($${parseFloat(course.fee).toLocaleString()})`;
     }
 
     // DOM Elements
