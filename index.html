@@ -1,780 +1,594 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dhwani Dance School | Premium Online Bharatanatyam Platform</title>
-    <meta name="description" content="Rigorous 1-on-1 online Bharatanatyam training and 8-year certification. Optimized for global students with native timezone scheduling and No-Cost credit card EMI.">
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="index.css?v=1.1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhwani Dance School — Bharatanatyam, taught live, one-on-one</title>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marcellus&family=Karla:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- FontAwesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="index.css?v=1.1">
 </head>
 <body>
-    <div class="gradient-mesh"></div>
 
-    <!-- Header Navigation -->
-    <header class="header">
-        <div class="logo">
-            <span class="logo-accent">Dhwani</span> Dance
+<!-- Header Navigation -->
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#EACB7C" stroke-width="1.2"/><circle cx="12" cy="12" r="3" fill="#EACB7C"/></svg>
+        Dhwani Dance School
+      </a>
+      
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">About Us</a></li>
+        <li><a href="classes.html">Classes</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+
+      <div class="header-auth-controls">
+        <!-- Theme Toggle Button -->
+        <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+
+        <!-- User Auth Controls -->
+        <div id="logged-out-actions">
+          <button class="btn btn-sm btn-outline" id="header-login-trigger">Login</button>
         </div>
-        <nav class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="about.html">About Us</a>
-            <a href="classes.html">Classes</a>
-            <a href="contact.html">Contact</a>
-        </nav>
         
-        <div class="header-auth-controls">
-            <!-- Theme Toggle Button -->
-            <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
-                <i class="fa-solid fa-moon" id="theme-icon"></i>
+        <div class="profile-menu" id="user-profile-menu" style="display: none;">
+          <button class="profile-trigger" id="profile-trigger-btn">
+            <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
+          </button>
+          <div class="profile-dropdown-content">
+            <a href="#dashboard" id="dropdown-dash-link">Dashboard</a>
+            <a href="#" id="header-logout-btn">Log Out</a>
+          </div>
+        </div>
+
+        <button class="nav-cta desktop open-booking-trigger">Book Trial ↗</button>
+      </div>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="index.html">Home</a>
+      <a href="about.html">About Us</a>
+      <a href="classes.html">Classes</a>
+      <a href="contact.html">Contact</a>
+      <a href="#" class="open-booking-trigger">Book Trial ↗</a>
+    </div>
+  </div>
+</header>
+
+<!-- Hero Section -->
+<div id="top" class="hero">
+  <div class="dotfield" id="heroDots"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#EACB7C" stroke-width="1.2"/></svg>
+      Dhwani Dance School
+    </div>
+    <h1>Experience Bharatanatyam,<br>taught one dancer at a time.</h1>
+    <p class="lede">A private, live, one-on-one classical dance education platform — connecting a 15-year Carnatic-trained guru in India with students anywhere in the world.</p>
+    <div class="hero-actions">
+      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg></button>
+      <a class="btn-secondary" href="classes.html">Explore programs</a>
+    </div>
+  </div>
+</div>
+
+<!-- Mudra Interactive Canvas Showcase Frame -->
+<div class="showcase">
+  <div class="wrap">
+    <div class="showcase-frame reveal">
+      <div class="showcase-topbar">
+        <div class="topbar-indicators">
+          <span></span><span></span><span></span>
+        </div>
+        <div style="font-size: 11px; font-family: 'Space Grotesk', sans-serif; color: var(--gold-antique); letter-spacing: 0.05em; text-transform: uppercase;">
+          Interactive Posture Calibration Simulator
+        </div>
+      </div>
+      <div class="showcase-body">
+        <canvas id="video-canvas"></canvas>
+        
+        <!-- Video Controls Overlay -->
+        <div class="video-overlay">
+          <div class="overlay-top">
+            <span class="badge-live"><i class="fa-solid fa-circle" style="color: #fff; font-size: 6px; margin-right: 6px; vertical-align: middle;"></i>Live Tracer</span>
+            <button class="btn-audio-control" id="synth-toggle" aria-label="Toggle Instrument Drone Audio">
+              <i class="fa-solid fa-volume-xmark" id="audio-status"></i>
             </button>
-
-            <!-- Logged Out Controls -->
-            <div class="logged-out-actions" id="logged-out-actions">
-                <button class="btn btn-text btn-sm" id="header-login-trigger">Log In</button>
-                <button class="btn btn-outline btn-sm open-booking-trigger" id="header-cta">Register Now</button>
-            </div>
-
-            <!-- Logged In Controls (dropdown) -->
-            <div class="user-profile-menu hidden" id="user-profile-menu">
-                <button class="profile-trigger" id="profile-trigger-btn">
-                    <div class="profile-avatar"><i class="fa-solid fa-user"></i></div>
-                    <span id="header-username">Sarah</span>
-                    <i class="fa-solid fa-chevron-down profile-chevron"></i>
-                </button>
-                <div class="profile-dropdown-content" id="profile-dropdown-content">
-                    <a href="#member-dashboard" id="dropdown-dash-link"><i class="fa-solid fa-gauge"></i> Dashboard</a>
-                    <hr>
-                    <button id="header-logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Log Out</button>
-                </div>
-            </div>
+          </div>
+          <div class="overlay-bottom">
+            <!-- Hidden overlay controls if needed -->
+          </div>
         </div>
-    </header>
 
-    <!-- Main Container -->
-    <main>
+        <button class="play-badge" id="start-simulation-trigger">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          Calibrate Mudra Movement
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Icon Strip Section -->
+<div class="icon-strip">
+  <div class="wrap">
+    <div class="icon-row reveal">
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/></svg></div>
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v20M2 12h20"/></svg></div>
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l3 7-3-2-3 2z"/></svg></div>
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12c4-8 12-8 16 0"/></svg></div>
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></div>
+      <div class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/></svg></div>
+    </div>
+    <div class="icon-labels">
+      <span>Araimandi</span><span>Thalam</span><span>Mudra</span><span>Abhinaya</span><span>Adavu</span><span>Nritta</span>
+    </div>
+  </div>
+</div>
+
+<!-- Core Value Statement -->
+<div class="statement">
+  <div class="wrap">
+    <h2 class="reveal">Dhwani Dance School is a private online Bharatanatyam academy, letting anyone, anywhere, train under a <em>real guru</em> — one on one, live.</h2>
+  </div>
+</div>
+
+<!-- Programs/Founder Cards Section -->
+<section id="founder" style="padding-top: 40px;">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">The Founder & Programs</span>
+      <h2>Fifteen years of teaching, now reachable from anywhere.</h2>
+    </div>
+    <div class="case-scroller reveal">
+      <!-- Card 1: Founder Biography -->
+      <div class="case-card">
+        <div class="case-media">
+          <span class="case-tag">Founder</span>
+          <img src="founder.jpg" alt="Ms. Pallavi Mishra portrait">
+          <a class="case-watch" href="https://www.instagram.com/dds.artists" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Watch bio</a>
+        </div>
+        <h3>Guru-shishya, adapted for video</h3>
+        <p>Trained in the traditional guru-shishya method, with a focus on precise adavu technique and abhinaya. Every class is one-on-one — no group grids.</p>
+        <a class="link" href="about.html">Read the full story →</a>
+      </div>
+
+      <!-- Card 2: Certification Syllabus -->
+      <div class="case-card">
+        <div class="case-media">
+          <span class="case-tag">Certification Track</span>
+          <svg viewBox="0 0 100 100" fill="none"><rect x="20" y="20" width="60" height="60" stroke="#EACB7C" stroke-width="1" opacity="0.5"/><path d="M20 20l60 60M80 20L20 80" stroke="#EACB7C" stroke-width="1" opacity="0.3"/></svg>
+        </div>
+        <h3>8-Year Certification</h3>
+        <p>A structured syllabus modeled on classical dance examination boards, with formal assessments at each tier.</p>
+        <a class="link" href="classes.html">See annual pricing →</a>
+      </div>
+
+      <!-- Card 3: Flexible Hobbyists -->
+      <div class="case-card">
+        <div class="case-media">
+          <span class="case-tag">Flexible Track</span>
+          <svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="30" stroke="#EACB7C" stroke-width="1" opacity="0.5"/><circle cx="50" cy="50" r="14" stroke="#EACB7C" stroke-width="1" opacity="0.3"/></svg>
+        </div>
+        <h3>Cultural &amp; Fitness Path</h3>
+        <p>Same expert teaching, adapted for hobbyists and adult beginners who want the art form without exam pressure.</p>
+        <a class="link" href="classes.html">See monthly pricing →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Split Columns Block -->
+<div class="split">
+  <div class="split-dots" id="splitDots"></div>
+  <div class="split-grid wrap" style="max-width:1180px;padding:0;">
+    <div class="split-col reveal">
+      <span class="eyebrow">Start light</span>
+      <h2>New to Bharatanatyam?<br>Begin with a trial.</h2>
+      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial</button>
+    </div>
+    <div class="split-col reveal">
+      <span class="eyebrow">Bring the family</span>
+      <h2>Guardians are welcome<br>in every single session.</h2>
+      <a class="btn-secondary" href="classes.html">See how classes work</a>
+    </div>
+  </div>
+</div>
+
+<!-- Live Classroom Simulator Section -->
+<section id="classroom" class="reveal">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Interactive Feature</span>
+      <h2>webcam Classroom Call Simulator</h2>
+      <p style="margin-top:14px;">Simulate joining a private trial classroom. Toggle your camera feeds to observe posture correction logs.</p>
+    </div>
+
+    <div class="classroom-container">
+      <!-- Classroom Video Feeds -->
+      <div class="classroom-feeds">
+        <div class="classroom-split">
+          <!-- Student Local Feed -->
+          <div class="camera-feed" id="student-camera-box">
+            <span class="feed-label">Student (You)</span>
+            <video id="local-video" autoplay playsinline muted></video>
+          </div>
+          <!-- Instructor Remote Loop Feed -->
+          <div class="camera-feed">
+            <span class="feed-label">Guru (Ms. Pallavi Mishra)</span>
+            <video id="instructor-video" autoplay loop playsinline muted>
+              <source src="" type="video/mp4"> <!-- Populated dynamically by app.js -->
+            </video>
+          </div>
+        </div>
         
-        <!-- Hero Section -->
-        <section class="hero" id="hero">
-            <div class="hero-content">
-                <div class="badge">Female-Exclusive Classical Heritage</div>
-                <h1>Classical Grace.<br><span class="text-gradient">Global Excellence.</span></h1>
-                <p class="hero-tagline">Strictly 1-on-1 private Bharatanatyam instruction calibrated for Western time zones. Experience elite posture refinement, mudras, and expressions taught by master gurus.</p>
-                <div class="hero-actions">
-                    <button class="btn btn-primary btn-lg open-booking-trigger" id="hero-cta-main">
-                        <span>Claim Your 3-Day Demo Pass ($50)</span>
-                        <i class="fa-solid fa-arrow-right icon-right"></i>
-                    </button>
-                    <div class="cta-subtext">
-                        <i class="fa-solid fa-credit-card"></i> 0% Interest CC Installments (EMI) Available
-                    </div>
-                </div>
-            </div>
-            
-            <div class="hero-video-container">
-                <div class="video-wrapper">
-                    <!-- Ken Burns Slideshow -->
-                    <div class="video-slideshow">
-                        <div class="slide active" style="background-image: url('hero_banner.jpg');"></div>
-                        <div class="slide" style="background-image: url('founder.jpg');"></div>
-                    </div>
-                    <!-- Custom interactive video simulation -->
-                    <div class="video-overlay" id="video-overlay">
-                        <div class="video-title">Founder's Mudra Performance</div>
-                        <button class="sound-toggle" id="sound-btn">
-                            <i class="fa-solid fa-volume-xmark" id="sound-icon"></i> <span id="sound-text">Tap for Sound</span>
-                        </button>
-                    </div>
-                    <!-- Autoplay video simulator using canvas for premium dynamic rendering -->
-                    <canvas id="video-canvas"></canvas>
-                    <audio id="hero-audio" loop src="https://assets.mixkit.co/active_storage/sfx/2568/2568-84.wav"></audio> 
-                </div>
-            </div>
-        </section>
-
-        <!-- Founder's Authority Anchor Card -->
-        <section class="section founder-section reveal" id="founder">
-            <div class="section-title-container">
-                <div class="section-subtitle">THE DHWANI HERITAGE</div>
-                <h2>The Founder's Authority Anchor</h2>
-            </div>
-            
-            <div class="founder-card">
-                <div class="founder-image-wrapper">
-                    <img src="founder.jpg" alt="Ms. Pallavi Mishra - Founder of Dhwani Dance School" class="founder-img">
-                    <div class="founder-badge">
-                        <span class="badge-number">15+</span>
-                        <span class="badge-text">Years Teaching</span>
-                    </div>
-                </div>
-                <div class="founder-details">
-                    <div class="founder-title">FOUNDER & ARTISTIC DIRECTOR</div>
-                    <h3>Ms. Pallavi Mishra</h3>
-                    <p class="founder-bio">
-                        "Bharatanatyam is not just a dance; it is a spiritual geometry. Standardizing this ancient heritage for global students requires absolute precision. Our curriculum is tailored for international learners who seek academic rigor combined with flexible, modern execution. Every lesson is live, individual, and focused purely on your growth."
-                    </p>
-                    <div class="founder-bullets">
-                        <div class="bullet-item">
-                            <i class="fa-solid fa-certificate bullet-icon"></i>
-                            <div>
-                                <strong>Standardized Board Syllabus:</strong> Adaptable for academic credit or high-profile certifications.
-                            </div>
-                        </div>
-                        <div class="bullet-item">
-                            <i class="fa-solid fa-users bullet-icon"></i>
-                            <div>
-                                <strong>1-on-1 Private Arena:</strong> Zero crowded screens. Customized postural correction every single second.
-                            </div>
-                        </div>
-                        <div class="bullet-item">
-                            <i class="fa-solid fa-globe bullet-icon"></i>
-                            <div>
-                                <strong>500+ Global Graduates:</strong> Training students in North America, the UK, and Europe since 2018.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Social Proof & Engagement Grid -->
-        <section class="section social-section reveal" id="social">
-            <div class="section-title-container">
-                <div class="section-subtitle">PROVEN RAPPORT</div>
-                <h2>Student Engagement Grid</h2>
-                <p class="section-desc">Explore highlights from our global classes, student spotlights, and classical tutorial reels.</p>
-            </div>
-            
-            <div class="social-grid">
-                <!-- Instagram Card -->
-                <div class="social-card instagram">
-                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/pD37rW2z0pM">
-                        <div class="card-media">
-                            <div class="instagram-overlay">
-                                <i class="fa-brands fa-instagram icon-social"></i>
-                                <div class="stats">
-                                    <span><i class="fa-solid fa-heart"></i> 14.2k</span>
-                                    <span><i class="fa-solid fa-comment"></i> 340</span>
-                                </div>
-                            </div>
-                            <div class="media-placeholder" style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('hero_banner.jpg'); background-size: cover; background-position: center;">
-                                <span class="play-btn-circle"><i class="fa-solid fa-play"></i></span>
-                            </div>
-                        </div>
-                    </a>
-                    <div class="card-footer">
-                        <div class="card-caption">
-                            <strong>@dds.artists</strong> Postural alignment check: Refining the classic Aramandi stance. #bharatanatyam #ddsartists
-                        </div>
-                        <div class="views-tag">182K Views</div>
-                    </div>
-                </div>
-
-                <!-- YouTube Card -->
-                <div class="social-card youtube">
-                    <a href="https://www.youtube.com/@dhwanidanceschool119" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/5aQhXz8rBfs">
-                        <div class="card-media">
-                            <div class="youtube-overlay">
-                                <i class="fa-brands fa-youtube icon-social"></i>
-                                <div class="stats">
-                                    <span><i class="fa-solid fa-thumbs-up"></i> 8.4k</span>
-                                    <span><i class="fa-solid fa-eye"></i> 95k</span>
-                                </div>
-                            </div>
-                            <div class="media-placeholder" style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('founder.jpg'); background-size: cover; background-position: center 20%;">
-                                <span class="play-btn-circle"><i class="fa-solid fa-play"></i></span>
-                            </div>
-                        </div>
-                    </a>
-                    <div class="card-footer">
-                        <div class="card-caption">
-                            <strong>dhwani dance school119</strong> Mudra Series: 28 Single-Hand Gestures (Asamyuta Hastas) for Beginners.
-                        </div>
-                        <div class="views-tag">95K Views</div>
-                    </div>
-                </div>
-
-                <!-- Instagram Card 2 -->
-                <div class="social-card instagram">
-                    <a href="https://www.instagram.com/dds.artists" target="_blank" class="social-card-link" data-video="https://www.youtube.com/embed/S2dO-9nZlB0">
-                        <div class="card-media">
-                            <div class="instagram-overlay">
-                                <i class="fa-brands fa-instagram icon-social"></i>
-                                <div class="stats">
-                                    <span><i class="fa-solid fa-heart"></i> 9.8k</span>
-                                    <span><i class="fa-solid fa-comment"></i> 192</span>
-                                </div>
-                            </div>
-                            <div class="media-placeholder" style="background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);">
-                                <div class="mudra-graphic">
-                                    <i class="fa-solid fa-hands-praying mudra-icon-graphic"></i>
-                                </div>
-                                <span class="play-btn-circle"><i class="fa-solid fa-play"></i></span>
-                            </div>
-                        </div>
-                    </a>
-                    <div class="card-footer">
-                        <div class="card-caption">
-                            <strong>@dds.artists</strong> Step-by-step tutorial: Master the Natyarambha posture at home. #dancetutorial #dds
-                        </div>
-                        <div class="views-tag">112K Views</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- High-Converting FAQ Grid -->
-        <section class="section faq-section reveal" id="faq">
-            <div class="section-title-container">
-                <div class="section-subtitle">YOUR QUESTIONS ANSWERED</div>
-                <h2>Frequently Asked Questions</h2>
-                <p class="section-desc">Addressing the psychological hesitations of global parents and students.</p>
-            </div>
-            
-            <div class="faq-accordion-grid">
-                <div class="faq-item">
-                    <button class="faq-question">
-                        <span>Can a 7-year-old child actually learn precise Bharatanatyam form over a webcam?</span>
-                        <i class="fa-solid fa-chevron-down faq-arrow"></i>
-                    </button>
-                    <div class="faq-answer">
-                        <p>Absolutely. Because our system is strictly 1-on-1 private instruction, our 15+ year expert gurus monitor every posture, angle, and hand movement in real-time. We do not use crowded group video grids where students get lost; your daughter receives individual focus and customized corrections every single second.</p>
-                    </div>
-                </div>
-
-                <div class="faq-item">
-                    <button class="faq-question">
-                        <span>How do the time zones work if the guru is hosting from India?</span>
-                        <i class="fa-solid fa-chevron-down faq-arrow"></i>
-                    </button>
-                    <div class="faq-answer">
-                        <p>Our booking platform is fully automated and synchronized with your local time zone (whether you are in New York, Toronto, London, or Los Angeles). You simply pick the slot that fits your schedule, and our teachers align their hours to match your availability seamlessly.</p>
-                    </div>
-                </div>
-
-                <div class="faq-item">
-                    <button class="faq-question">
-                        <span>What is the difference between the 8-Year Certification and the Extracurricular track?</span>
-                        <i class="fa-solid fa-chevron-down faq-arrow"></i>
-                    </button>
-                    <div class="faq-answer">
-                        <p>The 8-Year Certification Program is a structured, rigorous academic system modeled after premium Indian dance boards, requiring examinations at the end of each tier. The Extracurricular Path utilizes the exact same world-class teacher expertise but is adapted for students who want to enjoy the art form as a cultural hobby, fitness routine, or creative outlet without the stress of formal exams.</p>
-                    </div>
-                </div>
-
-                <div class="faq-item">
-                    <button class="faq-question">
-                        <span>How does the No-Cost Credit Card EMI option work for the $1,599 annual fee?</span>
-                        <i class="fa-solid fa-chevron-down faq-arrow"></i>
-                    </button>
-                    <div class="faq-answer">
-                        <p>At checkout, selecting our Credit Card Installment option splits the premium annual tuition into 12 predictable payments of $133.25 per month. Your bank handles the monthly distribution at 0% interest, while your spot in the professional 8-year system is fully secured for the entire year upfront.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Student Personalized Dashboard (Initially hidden, revealed on successful checkout/login) -->
-        <section class="section dashboard-section hidden" id="member-dashboard">
-            <div class="dashboard-banner">
-                <div class="dashboard-welcome">
-                    <div class="user-avatar-placeholder">
-                        <i class="fa-solid fa-user"></i>
-                    </div>
-                    <div>
-                        <h2>Namaste, <span id="dash-username">Sarah</span>!</h2>
-                        <p class="dash-subtitle">Your private Bharatanatyam arena is unlocked.</p>
-                    </div>
-                </div>
-                <div class="dashboard-status-pill">
-                    <span class="status-indicator animate-pulse"></span> <span id="dash-status-text">3-Day Pass Active</span>
-                </div>
-            </div>
-
-            <div class="dashboard-grid">
-                <div class="dash-card schedule-card">
-                    <h3><i class="fa-solid fa-calendar-days text-gradient"></i> Scheduled Live Demos</h3>
-                    <div class="schedule-details">
-                        <div class="scheduled-time-box">
-                            <div class="day" id="dash-day">TBD</div>
-                            <div class="time" id="dash-time">TBD</div>
-                            <div class="tz-label" id="dash-tz">EST</div>
-                        </div>
-                        <div class="instructor-info">
-                            <div class="dash-avatar-wrapper">
-                                <img src="founder.jpg" class="dash-guru-img" alt="Guru assigned">
-                            </div>
-                            <div>
-                                <h4 id="dash-guru-name">Ms. Pallavi Mishra</h4>
-                                <p>Lead Teacher & Founder</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="classroom-cta-box">
-                        <button class="btn btn-primary btn-block btn-pulse" id="btn-enter-classroom">
-                            <i class="fa-solid fa-video"></i> Enter Private Classroom
-                        </button>
-                        <p class="classroom-note">Link activates 10 minutes prior to session</p>
-                    </div>
-                </div>
-
-                <div class="dash-card syllabus-card">
-                    <h3><i class="fa-solid fa-book-open text-gradient"></i> Academy Resources</h3>
-                    <ul class="resource-list">
-                        <li>
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <div>
-                                <strong>Level 1 Syllabus (Adavus)</strong>
-                                <span>PDF Guide (1.2 MB)</span>
-                            </div>
-                            <a href="#" class="download-link" onclick="event.preventDefault(); alert('Downloading Level 1 Syllabus PDF...');"><i class="fa-solid fa-download"></i></a>
-                        </li>
-                        <li>
-                            <i class="fa-solid fa-music"></i>
-                            <div>
-                                <strong>Tala Audios: Roopaka & Adi Tala</strong>
-                                <span>MP3 Practice Beats</span>
-                            </div>
-                            <a href="#" class="download-link" onclick="event.preventDefault(); alert('Downloading Practice Audio Files...');"><i class="fa-solid fa-download"></i></a>
-                        </li>
-                        <li>
-                            <i class="fa-solid fa-image"></i>
-                            <div>
-                                <strong>Mudra Chart: Hand Positions</strong>
-                                <span>PNG High-Res Poster</span>
-                            </div>
-                            <a href="#" class="download-link" onclick="event.preventDefault(); alert('Downloading Mudras Wall Chart...');"><i class="fa-solid fa-download"></i></a>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="dash-card billing-card">
-                    <h3><i class="fa-solid fa-credit-card text-gradient"></i> Billing & Account</h3>
-                    <div class="billing-status">
-                        <div class="billing-row">
-                            <span>Current Plan:</span>
-                            <strong id="dash-plan-name">3-Day Pass</strong>
-                        </div>
-                        <div class="billing-row">
-                            <span>Total Billed:</span>
-                            <strong id="dash-plan-price">$50.00</strong>
-                        </div>
-                        <div class="billing-row">
-                            <span>Payment Method:</span>
-                            <strong><i class="fa-brands fa-cc-stripe"></i> Stripe Visa •••• 4242</strong>
-                        </div>
-                    </div>
-                    <div class="billing-upgrade-promo" id="upgrade-promo-box">
-                        <h4>Secure the Full Program</h4>
-                        <p>Lock in the 8-Year Certification Program for just <strong>$133.25/month</strong> (0% Interest CC Installments).</p>
-                        <button class="btn btn-outline btn-block btn-sm" onclick="alert('Redirecting to Stripe customer portal to upgrade subscription...')">Upgrade Subscription</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <p>&copy; 2026 Dhwani Dance School. All Rights Reserved. Specializing in global 1-on-1 classical dance instruction.</p>
-    </footer>
-
-    <!-- Interactive Checkout & Registration Modal Backdrop -->
-    <div class="modal-backdrop" id="modal-backdrop">
-        <div class="modal-card">
-            <button class="modal-close" id="modal-close-btn">&times;</button>
-            
-            <!-- Modal Stepper Header -->
-            <div class="modal-stepper">
-                <div class="step-indicator active" id="step-1-indicator">
-                    <span class="step-num">1</span>
-                    <span class="step-label">Auth</span>
-                </div>
-                <div class="step-line" id="line-1"></div>
-                <div class="step-indicator" id="step-2-indicator">
-                    <span class="step-num">2</span>
-                    <span class="step-label">Booking</span>
-                </div>
-                <div class="step-line" id="line-2"></div>
-                <div class="step-indicator" id="step-3-indicator">
-                    <span class="step-num">3</span>
-                    <span class="step-label">Secure Checkout</span>
-                </div>
-                <div class="step-line" id="line-3"></div>
-                <div class="step-indicator" id="step-4-indicator">
-                    <span class="step-num">4</span>
-                    <span class="step-label">Pipeline</span>
-                </div>
-            </div>
-
-            <!-- STEP 1: OAuth Authentication -->
-            <div class="modal-step-content" id="step-1-content">
-                <h3 class="modal-step-title">Frictionless Authentication</h3>
-                <p class="modal-step-subtitle">Instantly verify your registration details via Google Identity Services to capture security metadata.</p>
-                
-                <div class="google-auth-box">
-                    <button class="btn btn-google btn-block" id="google-auth-btn">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google logo" class="google-logo">
-                        <span>Continue with Google</span>
-                    </button>
-                    <p class="oauth-assurance"><i class="fa-solid fa-lock"></i> Your primary email and full name will be retrieved securely.</p>
-                </div>
-                
-                <!-- Mock Sign in progress spinner -->
-                <div class="spinner-overlay hidden" id="auth-spinner">
-                    <div class="spinner"></div>
-                    <p>Authenticating with Google Services...</p>
-                </div>
-            </div>
-
-            <!-- STEP 2: Time Zone Smart-Booking -->
-            <div class="modal-step-content hidden" id="step-2-content">
-                <h3 class="modal-step-title">Location-Aware Scheduling</h3>
-                <p class="modal-step-subtitle">Slots are dynamically adjusted to your local time zone based on Indian Standard Time availability.</p>
-                
-                <div class="timezone-info-banner">
-                    <i class="fa-solid fa-earth-americas"></i>
-                    <div>
-                        <span>System Detected Timezone:</span>
-                        <strong id="client-timezone">America/New_York (EST)</strong>
-                    </div>
-                </div>
-
-                <div class="booking-scheduler">
-                    <label class="input-label">Select a Class Demo Slot:</label>
-                    <div class="days-container" id="days-wrapper">
-                        <!-- Filled by JS -->
-                    </div>
-                    <div class="slots-container" id="slots-wrapper">
-                        <!-- Filled by JS -->
-                    </div>
-                </div>
-
-                <div class="modal-footer-nav">
-                    <button class="btn btn-text" id="back-to-step-1"><i class="fa-solid fa-arrow-left"></i> Back</button>
-                    <button class="btn btn-primary" id="confirm-booking-btn" disabled>Continue to Payment</button>
-                </div>
-            </div>
-
-            <!-- STEP 3: Premium Checkout Node -->
-            <div class="modal-step-content hidden" id="step-3-content">
-                <h3 class="modal-step-title">Secure Subscription Checkout</h3>
-                <p class="modal-step-subtitle">Processed via Stripe API Gateway. Instant credentials generated on authorization.</p>
-
-                <div class="checkout-layout">
-                    <!-- Pricing selection -->
-                    <div class="pricing-selector-container">
-                        <label class="input-label">Choose Your Entrance Pass:</label>
-                        <div class="pricing-cards">
-                            <div class="pricing-card-option active" id="pass-demo" data-price="50" data-name="3-Day Pass">
-                                <div class="card-radio"><span class="radio-dot"></span></div>
-                                <div class="card-pricing-details">
-                                    <span class="plan-badge">Intro Pass</span>
-                                    <h4>3-Class Demo Pass</h4>
-                                    <div class="price-value">$50.00 <span class="frequency">one-time</span></div>
-                                    <p class="plan-features">Access to private 1-on-1 assessment and 3 core orientation sessions.</p>
-                                </div>
-                            </div>
-                            
-                            <div class="pricing-card-option" id="pass-yearly" data-price="1599" data-name="8-Year Certification Pass">
-                                <div class="card-radio"><span class="radio-dot"></span></div>
-                                <div class="card-pricing-details">
-                                    <span class="plan-badge premium">Popular</span>
-                                    <h4>Yearly Certification Pass</h4>
-                                    <div class="price-value">$1,599 <span class="frequency">/ year</span></div>
-                                    <div class="emi-promo">
-                                        <i class="fa-solid fa-percent"></i> <strong>EMI Option:</strong> $133.25/mo for 12 months with 0% interest.
-                                    </div>
-                                    <p class="plan-features">Complete 8-year exam pathway, certified examiner validation, full support.</p>
-                                </div>
-                            </div>
-
-                            <div class="pricing-card-option" id="pass-local" data-price="local" data-name="Local Indian Course">
-                                <div class="card-radio"><span class="radio-dot"></span></div>
-                                <div class="card-pricing-details">
-                                    <span class="plan-badge">Regional</span>
-                                    <h4>Local Indian Batches</h4>
-                                    <div class="price-value" id="local-price-display">₹15,000 <span class="frequency">/ course</span></div>
-                                    <div class="local-select-wrapper" style="margin-top: 8px;" onclick="event.stopPropagation();">
-                                        <select id="local-course-select" class="stripe-input" style="padding: 4px 8px; font-size: 0.8rem; background: var(--bg-card); color: var(--text-white); border-color: var(--border-color); cursor: pointer;">
-                                            <option value="">Loading courses...</option>
-                                        </select>
-                                    </div>
-                                    <p class="plan-features">Offline group training at our Lucknow studio (₹10,000 - ₹15,000 depending on duration).</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Checkout Form details -->
-                    <div class="stripe-form-panel">
-                        <div class="stripe-form-header">
-                            <div class="stripe-logo"><i class="fa-brands fa-cc-stripe"></i> STRIPE CHECKOUT</div>
-                            <div class="lock-indicator"><i class="fa-solid fa-lock"></i> 256-bit AES</div>
-                        </div>
-                        
-                        <div class="stripe-input-row">
-                            <label class="form-label">Name on Card</label>
-                            <input type="text" class="stripe-input" id="card-name" value="Sarah Jenkins">
-                        </div>
-
-                        <div class="stripe-input-row">
-                            <label class="form-label">Card Number</label>
-                            <!-- Note: Stripe Elements iframes would mount securely here in production -->
-                            <div class="stripe-input-icon-wrapper">
-                                <input type="text" class="stripe-input" id="card-number" value="4242 4242 4242 4242" placeholder="4242 4242 4242 4242">
-                                <i class="fa-brands fa-cc-visa stripe-card-brand"></i>
-                            </div>
-                        </div>
-
-                        <div class="stripe-flex-row">
-                            <div class="stripe-input-col">
-                                <label class="form-label">Expiration Date</label>
-                                <input type="text" class="stripe-input" id="card-expiry" value="12 / 28" placeholder="MM / YY">
-                            </div>
-                            <div class="stripe-input-col">
-                                <label class="form-label">CVC</label>
-                                <input type="text" class="stripe-input" id="card-cvc" value="424" placeholder="CVC">
-                            </div>
-                        </div>
-
-                        <div class="wa-opt-in-wrapper" style="margin-top: 15px; text-align: left; padding: 10px 0;">
-                            <label class="wa-checkbox-label" style="display: flex; gap: 10px; font-size: 0.8rem; color: #6b7c93; cursor: pointer; line-height: 1.4;">
-                                <input type="checkbox" id="whatsapp-consent" checked style="margin-top: 2px;">
-                                <span>I consent to receive class invites and reminders on WhatsApp. (Meta API GDPR Compliant)</span>
-                            </label>
-                        </div>
-
-                        <div class="payment-summary-line">
-                            <span>Amount Due Now:</span>
-                            <span class="summary-amount" id="checkout-amount-display">$50.00</span>
-                        </div>
-
-                        <div class="modal-footer-nav" style="margin-top: 15px; padding-top: 0;">
-                            <button class="btn btn-text btn-sm" id="back-to-step-2"><i class="fa-solid fa-arrow-left"></i> Back</button>
-                            <button class="btn btn-primary btn-block" id="submit-payment-btn">
-                                <i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Stripe loading spinner -->
-                <div class="spinner-overlay hidden" id="payment-spinner">
-                    <div class="spinner"></div>
-                    <p id="payment-loading-text">Contacting Stripe Payment Gateway...</p>
-                </div>
-            </div>
-
-            <!-- STEP 4: Post-Payment Pipeline & Simulated Webhooks -->
-            <div class="modal-step-content hidden" id="step-4-content">
-                <div class="success-header">
-                    <div class="success-icon-wrapper">
-                        <i class="fa-solid fa-circle-check success-check"></i>
-                    </div>
-                    <h3>Payment Authorized Successfully!</h3>
-                    <p class="success-lead">Namaste, your transaction has cleared. Launching backend API integrations...</p>
-                </div>
-
-                <!-- Webhooks real-time display panel -->
-                <div class="webhooks-log-panel">
-                    <h4 class="webhook-panel-title"><i class="fa-solid fa-circle-nodes"></i> Triggered Webhooks (API Logs)</h4>
-                    
-                    <div class="webhook-item pending" id="webhook-on-screen">
-                        <div class="webhook-icon"><i class="fa-solid fa-desktop"></i></div>
-                        <div class="webhook-details">
-                            <h5>On-Screen Success UI</h5>
-                            <p class="webhook-desc">Initializing member dashboard & teacher assignment schedule...</p>
-                        </div>
-                        <div class="webhook-status"><span class="wh-spinner"></span></div>
-                    </div>
-
-                    <div class="webhook-item pending" id="webhook-email">
-                        <div class="webhook-icon"><i class="fa-solid fa-envelope"></i></div>
-                        <div class="webhook-details">
-                            <h5>Transactional Welcome Kit</h5>
-                            <p class="webhook-desc">Sending welcome kit and calendar invite to <span id="webhook-email-val">sarah.jenkins@gmail.com</span>...</p>
-                        </div>
-                        <div class="webhook-status"><span class="wh-spinner"></span></div>
-                    </div>
-
-                    <div class="webhook-item pending" id="webhook-whatsapp">
-                        <div class="webhook-icon"><i class="fa-brands fa-whatsapp"></i></div>
-                        <div class="webhook-details">
-                            <h5>Meta Business API (WhatsApp)</h5>
-                            <p class="webhook-desc" id="wa-webhook-description">Pushing class verification notification to customer mobile...</p>
-                        </div>
-                        <div class="webhook-status"><span class="wh-spinner"></span></div>
-                    </div>
-                </div>
-
-                <!-- Interactive webhook payload messages simulation -->
-                <div class="webhook-payloads-container">
-                    <div class="mock-device mock-email hidden" id="mock-email-device">
-                        <div class="mock-device-header"><i class="fa-solid fa-envelope"></i> Inbox Preview</div>
-                        <div class="mock-email-content">
-                            <p><strong>From:</strong> Dhwani Dance School &lt;admissions@dhwani.dance&gt;</p>
-                            <p><strong>To:</strong> <span id="email-to-name">Sarah</span></p>
-                            <p><strong>Subject:</strong> Your Bharatanatyam Private Arena is Ready!</p>
-                            <hr>
-                            <p>Welcome! We are excited to guide you on this path of classical geometry and posture refinement. Your 1-on-1 private demo class is scheduled for <strong><span class="email-time-val">Monday</span></strong>.</p>
-                            <p>Your calendar invite has been automatically linked. We look forward to meeting you online.</p>
-                        </div>
-                    </div>
-
-                    <div class="mock-device mock-whatsapp hidden" id="mock-whatsapp-device">
-                        <div class="mock-device-header"><i class="fa-brands fa-whatsapp"></i> WhatsApp Preview</div>
-                        <div class="mock-whatsapp-content">
-                            <div class="wa-message bubble-incoming">
-                                <span class="wa-sender">Dhwani Dance Academy</span>
-                                <p>Namaste <span id="wa-to-name">Sarah</span>! 🙏 Your private arena is ready. Here is your direct classroom link: <strong>meet.google.com/dhw-demo-arena</strong>. Your sessions will be hosted in your local time zone.</p>
-                                <span class="wa-time">Just now</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="redirect-countdown-container">
-                    <p>Auto-redirecting back to your Personalized Member Dashboard in <strong id="redirect-counter">5</strong> seconds...</p>
-                    <div class="countdown-bar-wrapper">
-                        <div class="countdown-bar" id="countdown-progress"></div>
-                    </div>
-                    <button class="btn btn-primary btn-sm" id="bypass-redirect-btn" style="margin-top: 10px;">Go to Dashboard Now</button>
-                </div>
-            </div>
-            
+        <!-- Camera Control Hub -->
+        <div class="classroom-controls">
+          <div class="camera-selector-group">
+            <label for="video-device-select">Input Source:</label>
+            <select class="select-custom" id="video-device-select">
+              <option value="">Detecting Devices...</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-sm btn-outline" id="btn-mic-toggle"><i class="fa-solid fa-microphone"></i> Mute Mic</button>
+            <button class="btn btn-sm btn-outline" id="btn-camera-toggle"><i class="fa-solid fa-video"></i> Stop Cam</button>
+          </div>
         </div>
+      </div>
+
+      <!-- Live Correction Log / Chat Feed -->
+      <div class="chat-panel">
+        <div class="chat-header">
+          <i class="fa-solid fa-message"></i> Alignment Feedback Chat
+        </div>
+        <div class="chat-messages" id="chat-messages-container">
+          <!-- Loaded dynamically by app.js chat simulation -->
+        </div>
+        <div class="chat-input-area">
+          <input type="text" id="chat-input" placeholder="Type a message to your Guru..." aria-label="Chat Message Input">
+          <button id="chat-send-btn">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Proof Grid / Social Section -->
+<section id="social">
+  <div class="wrap">
+    <div class="social-head reveal">
+      <div>
+        <span class="eyebrow">On Instagram &amp; YouTube</span>
+        <h2 style="margin-top:14px;">See the teaching before you book it.</h2>
+      </div>
+      <div class="social-links">
+        <a href="https://www.instagram.com/dds.artists" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+          @dds.artists
+        </a>
+        <a href="https://www.youtube.com/@dhwanidanceschool119" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+          dhwanidanceschool119
+        </a>
+      </div>
+    </div>
+    
+    <!-- Reel Cards (Triggers dynamic lightbox modal) -->
+    <div class="reel-grid reveal">
+      <div class="reel-card" data-video-id="9_fL53RNDqA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><circle cx="12" cy="12" r="7" opacity=".5"/></svg>
+        <span class="reel-tag">Adavu drill</span>
+      </div>
+      <div class="reel-card" data-video-id="9_fL53RNDqA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><path d="M12 2l3 7-3-2-3 2z" opacity=".5"/></svg>
+        <span class="reel-tag">Abhinaya study</span>
+      </div>
+      <div class="reel-card" data-video-id="9_fL53RNDqA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><circle cx="12" cy="12" r="8" opacity=".4"/></svg>
+        <span class="reel-tag">Student recital</span>
+      </div>
+      <div class="reel-card" data-video-id="9_fL53RNDqA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><path d="M4 12h16M12 4v16" opacity=".3"/></svg>
+        <span class="reel-tag">Behind the mudras</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Student Dashboard Section (Hidden until login) -->
+<section id="dashboard" class="reveal section" style="display: none; background: var(--bg-raised);">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Student Portal</span>
+      <h2>Your Learning Dashboard</h2>
     </div>
 
-    <!-- Student Passwordless Login Modal Backdrop -->
-    <div class="modal-backdrop" id="login-modal-backdrop">
-        <div class="modal-card" style="max-width: 480px;">
-            <button class="modal-close" id="login-modal-close-btn">&times;</button>
-            <div class="modal-step-content" style="padding: 40px 30px;">
-                <h3 class="modal-step-title">Welcome Back</h3>
-                <p class="modal-step-subtitle">Log in to your private Bharatanatyam learning arena.</p>
-                
-                <form id="login-form">
-                    <div class="stripe-input-row" style="text-align: left; margin-bottom: 20px;">
-                        <label class="form-label" style="color: var(--gold); font-size: 0.8rem;">Registered Email Address</label>
-                        <input type="email" class="stripe-input" id="login-email" required placeholder="name@example.com" value="sarah.jenkins@gmail.com" style="margin-top: 6px;">
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit-btn">
-                        <span>Access Dashboard</span>
-                    </button>
-                </form>
-                <p class="oauth-assurance" style="margin-top: 25px;"><i class="fa-solid fa-shield-halved"></i> Passwordless secure login via email registration lookup.</p>
-            </div>
-            
-            <div class="spinner-overlay hidden" id="login-spinner">
-                <div class="spinner"></div>
-                <p>Verifying active account session...</p>
-            </div>
+    <div class="dashboard-grid">
+      <!-- Left Panel: Booking Details -->
+      <div class="dash-card">
+        <h3 style="margin-bottom: 20px; font-family:'Marcellus',serif;"><i class="fa-solid fa-calendar-check" style="color: var(--gold-bright);"></i> Confirmed Trial Schedule</h3>
+        <p style="font-size: 0.95rem; line-height: 1.8; margin-bottom: 25px;">
+          You have successfully scheduled your trial session! Review the timezone-adjusted coordinates below:
+        </p>
+        <div style="border-left: 2px solid var(--gold-bright); padding-left: 20px; margin-bottom: 30px;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold-bright); margin-bottom: 4px;">Time Zone:</div>
+          <div id="confirmed-timezone" style="font-size: 1rem; font-weight: 600; margin-bottom: 12px;">EST (detected)</div>
+          
+          <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold-bright); margin-bottom: 4px;">Selected Slot:</div>
+          <div id="confirmed-slot-details" style="font-size: 1rem; font-weight: 600;">Mon - 5:30 PM (Local Time)</div>
         </div>
+        <button class="btn btn-primary" id="btn-enter-classroom" style="gap: 8px;"><i class="fa-solid fa-door-open"></i> Enter Live Classroom</button>
+      </div>
+
+      <!-- Right Panel: Course Resources -->
+      <div class="dash-card">
+        <h3 style="margin-bottom: 20px; font-family:'Marcellus',serif;"><i class="fa-solid fa-folder-open" style="color: var(--gold-bright);"></i> Academic Resources</h3>
+        <p style="font-size: 0.95rem; line-height: 1.8; margin-bottom: 25px;">
+          Download your initial student syllabus kit and prep guidelines ahead of your first trial.
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+          <a href="#" class="pricing-card-option" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 0.9rem;">Course Syllabus PDF</strong>
+              <span style="font-size: 0.75rem; color: var(--jasmine-faint);">Complete 8-Year Curriculum</span>
+            </div>
+            <i class="fa-solid fa-download" style="color: var(--gold-bright);"></i>
+          </a>
+          <a href="#" class="pricing-card-option" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="display: block; font-size: 0.9rem;">Classroom Prep Checklist</strong>
+              <span style="font-size: 0.75rem; color: var(--jasmine-faint);">Equipment, Camera setup, & Dress code</span>
+            </div>
+            <i class="fa-solid fa-download" style="color: var(--gold-bright);"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Big Trial CTA Panel -->
+<div class="cta-panel-wrap wrap">
+  <div class="cta-panel reveal">
+    <div class="dotfield" id="ctaDots"></div>
+    <div style="position:relative;z-index:1;">
+      <span class="eyebrow">Start Here</span>
+      <h2 style="margin:16px 0 12px;">Book your 3-day private trial.</h2>
+      <p class="dim" style="margin-bottom:32px;">Three one-on-one classes with the founder, scheduled in your time zone.</p>
+      <button class="btn-primary open-booking-trigger" style="font-size:15.5px;padding:16px 30px;">Book Trial — $50</button>
+    </div>
+  </div>
+</div>
+
+<!-- Footer Area -->
+<footer>
+  <div class="wrap">
+    <div class="footer-links">
+      <div class="footer-col">
+        <h4>Dhwani</h4>
+        <a href="index.html">Home</a>
+        <a href="about.html">About Us</a>
+        <a href="classes.html">Classes</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Elsewhere</h4>
+        <a href="https://instagram.com/dds.artists" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://youtube.com/@dhwanidanceschool119" target="_blank" rel="noopener">YouTube</a>
+      </div>
+      <div class="footer-col">
+        <h4>Trust</h4>
+        <a href="classes.html">Guardian participation</a>
+        <a href="classes.html">Pricing details</a>
+      </div>
+    </div>
+  </div>
+  <div class="wordmark">Dhwani</div>
+  <div class="wrap footer-bottom">
+    <span>Concept design — live student credentials sync via Google storefront authentication.</span>
+    <span>© Dhwani Dance School</span>
+  </div>
+</footer>
+
+<!-- ==========================================================================
+     Modal Overlays & Interactive Dialog containers
+     ========================================================================== -->
+
+<!-- Lightbox Video Player Modal Backdrop Overlay -->
+<div class="lightbox-modal" id="lightbox-modal">
+  <div class="lightbox-content">
+    <button class="close-lightbox" id="close-lightbox" aria-label="Close Lightbox"><i class="fa-solid fa-xmark"></i></button>
+    <div class="lightbox-video-wrapper">
+      <iframe id="lightbox-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Google OAuth Choice Identity Prompt Modal Backdrop Overlay -->
+<div class="identity-modal" id="identity-modal">
+  <div class="identity-box">
+    <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Verify Student Identity</h3>
+    <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 25px;">Log in to access your course syllabus, schedule classroom slots, and coordinate lesson feedback logs.</p>
+    
+    <button class="btn btn-block btn-primary" id="google-auth-btn" style="background: #fff; color: #111; gap: 10px; margin-bottom: 15px; border: 1px solid rgba(0,0,0,0.1);">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+      Continue with Google
+    </button>
+    <div id="auth-spinner" style="display: none; margin: 15px 0;"><i class="fa-solid fa-circle-notch fa-spin" style="color: var(--gold-bright);"></i> Connecting Profile...</div>
+    <button class="btn-text" id="cancel-identity" style="margin-top: 10px;">Cancel</button>
+  </div>
+</div>
+
+<!-- Booking Wizard Step Backdrop Modal Overlay -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="stepper-container" style="position: relative;">
+    <button class="modal-close-btn" id="modal-close-btn" aria-label="Close Booking Wizard"><i class="fa-solid fa-xmark"></i></button>
+    
+    <!-- Step Headers -->
+    <div class="stepper-header">
+      <div class="step-indicator active" id="step-1-indicator">1</div>
+      <div class="step-indicator" id="step-2-indicator">2</div>
+      <div class="step-indicator" id="step-3-indicator">3</div>
+      <div class="step-indicator" id="step-4-indicator">4</div>
     </div>
 
-    <!-- Physical Studio Location (Lucknow Coordinates from GitHub) -->
-    <section class="section map-section reveal" id="location">
-        <div class="section-title-container">
-            <div class="section-subtitle">VISIT OUR MAIN STUDIO</div>
-            <h2>Dhwani Dance School Headquarters</h2>
-            <p class="section-desc">Our physical training facility hosting local batches, examinations, and certified examiner assessments.</p>
-        </div>
-        <div class="map-wrapper" style="border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-color); box-shadow: var(--shadow); max-width: 1000px; margin: 0 auto;">
-            <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d16360.411092903945!2d80.9527712!3d26.9220018!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x399957003bd55a0f%3A0xd4e89ff373d49c69!2sDhwani%20Dance%20School!5e1!3m2!1sen!2sin!4v1727711292722!5m2!1sen!2sin" 
-            width="100%" height="400" style="border:0; display: block;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
-        <div class="studio-contact-info" style="text-align: center; margin-top: 30px;">
-            <p style="color: var(--text-muted);"><i class="fa-solid fa-location-dot" style="color: var(--primary-light); margin-right: 8px;"></i> Aliganj, Lucknow, Uttar Pradesh 226024, India</p>
-            <p style="color: var(--text-muted); margin-top: 15px;">
-                <a href="https://wa.me/919453561588" target="_blank" class="btn btn-outline btn-sm" style="text-transform: none;">
-                    <i class="fa-brands fa-whatsapp" style="margin-right: 6px;"></i> Direct Studio Support: +91 9453561588
-                </a>
-            </p>
-        </div>
-    </section>
-
-    <!-- Interactive Video Call Classroom Modal Backdrop -->
-    <div class="modal-backdrop" id="classroom-modal-backdrop">
-        <div class="modal-card classroom-card">
-            <button class="modal-close" id="classroom-close-btn">&times;</button>
-            
-            <div class="classroom-layout-grid">
-                <!-- Left Column: Video Feeds -->
-                <div class="video-feeds-container">
-                    <!-- Guru Feed -->
-                    <div class="video-feed-box" id="guru-feed-box">
-                        <div class="feed-label">GURU: Ms. Pallavi Mishra</div>
-                        <div class="guru-avatar-wrapper-call">
-                            <img src="founder.jpg" class="call-guru-img" alt="Guru Call Feed">
-                        </div>
-                        <div class="voice-indicator active">
-                            <span></span><span></span><span></span><span></span>
-                        </div>
-                    </div>
-                    <!-- Student Feed -->
-                    <div class="video-feed-box" id="student-feed-box">
-                        <div class="feed-label">STUDENT: (Your Live Video Feed)</div>
-                        <video id="webcam-video" autoplay playsinline muted></video>
-                        <div class="camera-fallback" id="webcam-fallback">
-                            <i class="fa-solid fa-video-slash"></i>
-                            <p>Camera feed disabled. Allow camera permissions in your browser to test live.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Right Column: Live Chat Corrections -->
-                <div class="classroom-chat-panel">
-                    <div class="chat-header">
-                        <h4><i class="fa-solid fa-comments"></i> Posture Corrections (Live Feed)</h4>
-                    </div>
-                    <div class="chat-messages" id="chat-messages-log">
-                        <div class="chat-bubble system">
-                            <span>System: Connecting to Ms. Pallavi's private studio arena...</span>
-                        </div>
-                        <div class="chat-bubble system">
-                            <span>System: Secure 1-on-1 encryption authorized. Session started.</span>
-                        </div>
-                    </div>
-                    <div class="chat-input-box">
-                        <input type="text" class="stripe-input" placeholder="Type a message..." disabled style="font-size: 0.85rem; padding: 8px 12px; background: rgba(0,0,0,0.1); border-color: var(--border-color);">
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Bottom Controls Bar -->
-            <div class="classroom-controls-bar">
-                <button class="control-btn" id="btn-toggle-mic" title="Mute Microphone">
-                    <i class="fa-solid fa-microphone" id="mic-icon"></i>
-                </button>
-                <button class="control-btn" id="btn-toggle-cam" title="Stop Camera Feed">
-                    <i class="fa-solid fa-video" id="cam-icon"></i>
-                </button>
-                <button class="control-btn btn-danger" id="btn-leave-classroom" title="Leave Classroom Session">
-                    <i class="fa-solid fa-phone-slash"></i> Leave Arena
-                </button>
-            </div>
-        </div>
+    <!-- STEP 1: Select regional batches -->
+    <div class="step-content active" id="step-1-content">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Select Enrollment Course</h3>
+      <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 25px;">Dhwani Dance dynamically queries active regional slots matching your course parameters.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px;">
+        <label for="local-course-select" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--gold-bright);">Regional Batch:</label>
+        <select class="select-custom" id="local-course-select" style="width: 100%; padding: 12px; font-size: 0.9rem;">
+          <option value="">Loading courses...</option>
+        </select>
+      </div>
+      
+      <button class="btn btn-primary btn-block" id="btn-next-step-1">Continue to Schedule</button>
     </div>
 
-    <!-- YouTube Video Lightbox Modal Backdrop -->
-    <div class="modal-backdrop" id="lightbox-modal-backdrop">
-        <div class="modal-card lightbox-card">
-            <button class="modal-close" id="lightbox-close-btn">&times;</button>
-            <div class="lightbox-video-wrapper">
-                <iframe id="lightbox-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>
-            </div>
-        </div>
+    <!-- STEP 2: Time Zone Scheduler -->
+    <div class="step-content" id="step-2-content">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Schedule Lesson Coordinates</h3>
+      <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 20px;">
+        Slots are mapped in your local timezone. Detected: <span id="client-timezone" style="color: var(--gold-bright); font-weight: 600;">Detecting...</span>
+      </p>
+      
+      <!-- Day Selection Tabs -->
+      <div class="day-tabs" id="days-wrapper">
+        <!-- Loaded dynamically by app.js -->
+      </div>
+      <!-- Slots Grid -->
+      <div class="slot-grid" id="slots-wrapper">
+        <!-- Loaded dynamically by app.js -->
+      </div>
+      
+      <div style="display: flex; gap: 15px; margin-top: 30px;">
+        <button class="btn btn-outline" id="back-to-step-1" style="flex: 1;">Back</button>
+        <button class="btn btn-primary" id="confirm-booking-btn" style="flex: 2;" disabled>Confirm Session</button>
+      </div>
     </div>
 
-    <!-- Custom JS -->
-    <script src="app.js?v=1.1"></script>
+    <!-- STEP 3: Stripe Node checkout checkout -->
+    <div class="step-content" id="step-3-content">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Secure Storefront Checkout</h3>
+      <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 25px;">Complete enrollment processing via direct Stripe verification channels.</p>
+      
+      <div style="background: var(--bg); border: 1px solid var(--border); padding: 20px; border-radius: 8px; margin-bottom: 25px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.85rem;">
+          <span>Enrollment Option:</span>
+          <strong id="checkout-plan-name" style="color: var(--gold-bright);">Regional Course</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 600; border-top: 1px solid var(--border); padding-top: 12px;">
+          <span>Subtotal:</span>
+          <span id="checkout-amount-display" style="color: var(--gold-bright);">₹0</span>
+        </div>
+      </div>
+
+      <!-- Consent check -->
+      <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 25px;">
+        <input type="checkbox" id="whatsapp-consent" checked style="margin-top: 4px;">
+        <label for="whatsapp-consent" style="font-size: 0.75rem; color: var(--jasmine-dim); line-height: 1.4;">
+          Sync schedules to my WhatsApp device and accept session dispatch alerts.
+        </label>
+      </div>
+
+      <div id="payment-spinner" style="display: none; text-align: center; margin: 15px 0;">
+        <i class="fa-solid fa-spinner fa-spin" style="color: var(--gold-bright); font-size: 1.5rem; margin-bottom: 8px;"></i>
+        <div id="payment-loading-text" style="font-size: 0.75rem; color: var(--jasmine-faint);">Authorizing credit card tokens...</div>
+      </div>
+
+      <div style="display: flex; gap: 15px;">
+        <button class="btn btn-outline" id="back-to-step-2" style="flex: 1;">Back</button>
+        <button class="btn btn-primary" id="submit-payment-btn" style="flex: 2; gap: 8px;"><i class="fa-solid fa-shield-halved"></i> Book Regional Course</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: webhook success dashboard logs -->
+    <div class="step-content" id="step-4-content">
+      <div style="text-align: center; padding: 10px 0;">
+        <i class="fa-solid fa-circle-check" style="color: var(--gold-bright); font-size: 3.5rem; margin-bottom: 20px;"></i>
+        <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Enrollment Confirmed</h3>
+        <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 30px;">
+          Your classroom credentials have been successfully provisioned. Welcome to Dhwani!
+        </p>
+
+        <!-- Dynamic Integration Feed webhook previewer -->
+        <div id="webhook-on-screen" style="text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; font-size: 0.75rem; font-family: 'Space Grotesk', monospace; line-height: 1.6; margin-bottom: 30px;">
+          <div style="color: var(--gold-bright); font-weight: 600; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 5px;">[Background Webhook Log Panel]</div>
+          <div id="webhook-email">Waiting for email dispatch...</div>
+          <div id="webhook-whatsapp" style="margin-top: 8px;">Waiting for WhatsApp push...</div>
+        </div>
+
+        <div style="font-size: 0.8rem; color: var(--jasmine-faint); margin-bottom: 20px;">
+          Redirecting to student dashboard in <span id="redirect-counter" style="color: var(--gold-bright); font-weight: 600;">5</span> seconds...
+        </div>
+        <button class="btn btn-primary btn-block" id="bypass-redirect-btn">Go to Dashboard Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     JavaScript Initialization & Animation Modules
+     ========================================================================== -->
+
+<!-- Local menu controls and dot field generators -->
+<script>
+  const navToggle = document.getElementById('navToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  if (navToggle && mobileMenu) {
+    navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // scattered dot field generator (antigravity-style confetti, in gold/kumkum)
+  function makeDots(container, count, colors){
+    if (!container) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 1000 600");
+    svg.setAttribute("preserveAspectRatio","none");
+    for(let i=0;i<count;i++){
+      const x = Math.random()*1000;
+      const y = Math.random()*600;
+      const r = Math.random()*2 + 0.6;
+      const c = colors[Math.floor(Math.random()*colors.length)];
+      const op = (Math.random()*0.5 + 0.2).toFixed(2);
+      const el = document.createElementNS(ns,"circle");
+      el.setAttribute("cx",x); el.setAttribute("cy",y); el.setAttribute("r",r);
+      el.setAttribute("fill",c); el.setAttribute("opacity",op);
+      svg.appendChild(el);
+    }
+    container.appendChild(svg);
+  }
+  const palette = ['#C79A3C','#EACB7C','#C1440E','#F4E9CF'];
+  makeDots(document.getElementById('heroDots'), 90, palette);
+  makeDots(document.getElementById('splitDots'), 60, palette);
+  makeDots(document.getElementById('ctaDots'), 50, palette);
+</script>
+
+<!-- Bind Main Application Core Interactive Logic -->
+<script src="app.js?v=1.1"></script>
+
 </body>
 </html>
