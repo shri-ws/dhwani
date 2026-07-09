@@ -35,7 +35,7 @@ body.light-theme {
   --gold-dim: #6b4d36;
   --kumkum: #801a2b;
   --kumkum-bright: #9c2135;
-  --jasmine: #110b0d;
+  --jasmine: #42151C;
   --jasmine-dim: #45383a;
   --jasmine-faint: #7a6e70;
   --border: rgba(140, 103, 75, 0.16);
@@ -638,7 +638,7 @@ section { padding: 100px 0; position: relative; }
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: #000;
+  background: var(--maroon-rich);
   overflow: hidden;
 }
 
