@@ -966,7 +966,7 @@ body.light-theme .chat-input-area button {
   padding: 40px;
 }
 
-.lightbox-modal.show {
+.lightbox-modal.show, .lightbox-modal.active {
   display: flex;
 }
 

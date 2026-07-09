@@ -113,10 +113,14 @@
           </div>
         </div>
 
-        <button class="play-badge" id="start-simulation-trigger">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          Calibrate Mudra Movement
-        </button>
+        <div style="position: absolute; bottom: 24px; left: 0; width: 100%; display: flex; justify-content: center; gap: 16px; pointer-events: auto; z-index: 15;">
+          <button class="play-badge" id="start-simulation-trigger" style="position: static; transform: none; margin: 0;">
+            <i class="fa-solid fa-camera" style="font-size: 11px;"></i> Calibrate Mudra
+          </button>
+          <button class="play-badge social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1" style="position: static; transform: none; margin: 0;">
+            <i class="fa-solid fa-play" style="font-size: 11px;"></i> Watch Class Video
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -170,7 +174,7 @@
       <div class="case-card">
         <div class="case-media">
           <span class="case-tag">Certification Track</span>
-          <svg viewBox="0 0 100 100" fill="none"><rect x="20" y="20" width="60" height="60" stroke="#EACB7C" stroke-width="1" opacity="0.5"/><path d="M20 20l60 60M80 20L20 80" stroke="#EACB7C" stroke-width="1" opacity="0.3"/></svg>
+          <img src="certification_track.jpg" alt="8-Year Certification Track">
         </div>
         <h3>8-Year Certification</h3>
         <p>A structured syllabus modeled on classical dance examination boards, with formal assessments at each tier.</p>
@@ -181,7 +185,7 @@
       <div class="case-card">
         <div class="case-media">
           <span class="case-tag">Flexible Track</span>
-          <svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="30" stroke="#EACB7C" stroke-width="1" opacity="0.5"/><circle cx="50" cy="50" r="14" stroke="#EACB7C" stroke-width="1" opacity="0.3"/></svg>
+          <img src="flexible_track.jpg" alt="Cultural & Fitness Track">
         </div>
         <h3>Cultural &amp; Fitness Path</h3>
         <p>Same expert teaching, adapted for hobbyists and adult beginners who want the art form without exam pressure.</p>
@@ -289,20 +293,20 @@
     
     <!-- Reel Cards (Triggers dynamic lightbox modal) -->
     <div class="reel-grid reveal">
-      <div class="reel-card" data-video-id="9_fL53RNDqA">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><circle cx="12" cy="12" r="7" opacity=".5"/></svg>
+      <div class="reel-card social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1">
+        <img src="reel_adavu.jpg" alt="Adavu Drill" style="width: 100%; height: 100%; object-fit: cover;">
         <span class="reel-tag">Adavu drill</span>
       </div>
-      <div class="reel-card" data-video-id="9_fL53RNDqA">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><path d="M12 2l3 7-3-2-3 2z" opacity=".5"/></svg>
+      <div class="reel-card social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1">
+        <img src="reel_abhinaya.jpg" alt="Abhinaya Study" style="width: 100%; height: 100%; object-fit: cover;">
         <span class="reel-tag">Abhinaya study</span>
       </div>
-      <div class="reel-card" data-video-id="9_fL53RNDqA">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><circle cx="12" cy="12" r="8" opacity=".4"/></svg>
+      <div class="reel-card social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1">
+        <img src="reel_recital.jpg" alt="Student Recital" style="width: 100%; height: 100%; object-fit: cover;">
         <span class="reel-tag">Student recital</span>
       </div>
-      <div class="reel-card" data-video-id="9_fL53RNDqA">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#EACB7C" stroke-width="1.2"><path d="M4 12h16M12 4v16" opacity=".3"/></svg>
+      <div class="reel-card social-card-link" data-video="https://www.youtube.com/embed/E4Hk3NbBTLI?autoplay=1">
+        <img src="reel_behind.jpg" alt="Behind the Mudras" style="width: 100%; height: 100%; object-fit: cover;">
         <span class="reel-tag">Behind the mudras</span>
       </div>
     </div>
@@ -409,9 +413,9 @@
      ========================================================================== -->
 
 <!-- Lightbox Video Player Modal Backdrop Overlay -->
-<div class="lightbox-modal" id="lightbox-modal">
+<div class="lightbox-modal" id="lightbox-modal-backdrop">
   <div class="lightbox-content">
-    <button class="close-lightbox" id="close-lightbox" aria-label="Close Lightbox"><i class="fa-solid fa-xmark"></i></button>
+    <button class="close-lightbox" id="lightbox-close-btn" aria-label="Close Lightbox"><i class="fa-solid fa-xmark"></i></button>
     <div class="lightbox-video-wrapper">
       <iframe id="lightbox-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>
     </div>
