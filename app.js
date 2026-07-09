@@ -1147,10 +1147,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    classroomClose.addEventListener('click', leaveClassroom);
-    btnLeaveClassroom.addEventListener('click', leaveClassroom);
-    classroomModal.addEventListener('click', (e) => {
-        if (e.target === classroomModal) leaveClassroom();
-    });
+    if (classroomClose) classroomClose.addEventListener('click', leaveClassroom);
+    if (btnLeaveClassroom) btnLeaveClassroom.addEventListener('click', leaveClassroom);
+    if (classroomModal) {
+        classroomModal.addEventListener('click', (e) => {
+            if (e.target === classroomModal) leaveClassroom();
+        });
+    }
 
 });
