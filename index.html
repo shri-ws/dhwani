@@ -14,8 +14,15 @@
 </head>
 <body>
 
-<!-- Parallax Mudra Background Art -->
-<div class="parallax-mudra" id="parallax-mudra"></div>
+<!-- Background Parallax Mudra Stickers -->
+<div id="mudra-container" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1;">
+  <div class="mudra-sticker" id="mudra-1" style="right: 5%; top: 15%; background-image: url('background_mudra.jpg');"></div>
+  <div class="mudra-sticker" id="mudra-2" style="left: 4%; top: 40%; background-image: url('mudra_pataka.jpg');"></div>
+  <div class="mudra-sticker" id="mudra-3" style="right: 8%; top: 65%; background-image: url('mudra_kartarimukha.jpg');"></div>
+  <div class="mudra-sticker" id="mudra-4" style="left: 6%; top: 78%; background-image: url('background_mudra.jpg'); transform: scaleX(-1);"></div>
+  <div class="mudra-sticker" id="mudra-5" style="left: 8%; top: 18%; background-image: url('mudra_pataka.jpg'); transform: scaleX(-1);"></div>
+  <div class="mudra-sticker" id="mudra-6" style="right: 4%; top: 45%; background-image: url('mudra_kartarimukha.jpg'); transform: scaleX(-1);"></div>
+</div>
 
 <!-- Header Navigation -->
 <header>
@@ -572,8 +579,16 @@
   }, {threshold:.12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  // Smooth Scroll Lerping Parallax Mudra Background Art
-  const parallaxMudra = document.getElementById('parallax-mudra');
+  // Dynamic Scroll Parallax for Mudra Constellation
+  const mudraElements = [
+    { el: document.getElementById('mudra-1'), speedX: 0.05, speedY: 0.12, rotSpeed: 0.02, scaleSpeed: 0.00008, baseRot: 0, flip: 1 },
+    { el: document.getElementById('mudra-2'), speedX: -0.06, speedY: 0.09, rotSpeed: -0.015, scaleSpeed: 0.00006, baseRot: 15, flip: 1 },
+    { el: document.getElementById('mudra-3'), speedX: 0.04, speedY: 0.15, rotSpeed: 0.03, scaleSpeed: 0.0001, baseRot: -10, flip: 1 },
+    { el: document.getElementById('mudra-4'), speedX: -0.03, speedY: 0.07, rotSpeed: -0.025, scaleSpeed: 0.00005, baseRot: 5, flip: -1 },
+    { el: document.getElementById('mudra-5'), speedX: 0.05, speedY: 0.11, rotSpeed: 0.015, scaleSpeed: 0.00007, baseRot: -20, flip: -1 },
+    { el: document.getElementById('mudra-6'), speedX: -0.04, speedY: 0.13, rotSpeed: -0.03, scaleSpeed: 0.00009, baseRot: 30, flip: -1 }
+  ];
+
   let currentY = 0;
   let targetY = 0;
   const ease = 0.08;
@@ -582,21 +597,23 @@
     targetY = window.scrollY;
   });
 
-  function updateParallax() {
-    if (parallaxMudra) {
-      currentY += (targetY - currentY) * ease;
-      const driftY = currentY * 0.12; 
-      const driftX = Math.sin(currentY * 0.003) * 15; 
-      const scale = 1 + currentY * 0.0001;
-      const rotation = currentY * 0.01; 
-      const opacity = Math.max(0.01, 0.05 - currentY * 0.00004); 
-      
-      parallaxMudra.style.transform = `translate3d(${driftX}px, ${driftY}px, 0) rotate(${rotation}deg) scale(${scale})`;
-      parallaxMudra.style.opacity = opacity;
-    }
-    requestAnimationFrame(updateParallax);
+  function updateMudraParallax() {
+    currentY += (targetY - currentY) * ease;
+    
+    mudraElements.forEach((m, idx) => {
+      if (m.el) {
+        const driftY = currentY * m.speedY;
+        const driftX = Math.sin(currentY * 0.003 + idx) * 12 + (currentY * m.speedX);
+        const rotation = m.baseRot + currentY * m.rotSpeed;
+        const scale = (m.flip === -1 ? -1 : 1) * (1 + currentY * m.scaleSpeed);
+        
+        m.el.style.transform = `translate3d(${driftX}px, ${driftY}px, 0) rotate(${rotation}deg) scale(${scale}, ${Math.abs(scale)})`;
+      }
+    });
+    
+    requestAnimationFrame(updateMudraParallax);
   }
-  updateParallax();
+  updateMudraParallax();
 
   // Autoplay YouTube loop as the user scrolls down to showcase container
   const showcaseFrame = document.querySelector('.showcase-frame');
