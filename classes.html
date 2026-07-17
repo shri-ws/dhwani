@@ -11,6 +11,33 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="index.css?v=1.1">
+
+    <!-- Local overrides for class card image sizing -->
+    <style>
+      /* Make class card images match the site's other media sizes and avoid oversized placeholders */
+      .social-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+      @media (max-width: 960px) { .social-grid { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 640px) { .social-grid { grid-template-columns: 1fr; } }
+
+      .card-media {
+        height: 180px; /* reduced from previous large height */
+        border-radius: 12px;
+        overflow: hidden;
+        background: linear-gradient(200deg, var(--maroon-rich, #42151C), var(--bg-raised, #261115));
+      }
+
+      .card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform .35s ease;
+      }
+
+      .social-card:hover .card-media img { transform: scale(1.03); }
+
+      @media (max-width: 640px) { .card-media { height: 140px; } }
+    </style>
 </head>
 <body>
     <div class="gradient-mesh"></div>
@@ -70,8 +97,8 @@
             <!-- Course 1 -->
             <div class="social-card reveal">
                 <div class="card-media">
-                    <!-- Replaced icon placeholder with an aesthetic photograph -->
-                    <img src="mudra_kartarimukha.jpg" alt="Bharatanatyam Adavus - mudra" style="width:100%; height:260px; object-fit:cover; border-radius:12px; display:block;" loading="lazy">
+                    <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
+                    <img src="mudra_kartarimukha.jpg" alt="Bharatanatyam Adavus - mudra" loading="lazy">
                 </div>
                 <div class="card-info">
                     <div class="card-tag">Foundation Track</div>
@@ -83,8 +110,8 @@
             <!-- Course 2 -->
             <div class="social-card reveal">
                 <div class="card-media">
-                    <!-- Replaced icon placeholder with an aesthetic photograph -->
-                    <img src="reel_abhinaya.jpg" alt="Bharatanatyam Abhinaya - expression" style="width:100%; height:260px; object-fit:cover; border-radius:12px; display:block;" loading="lazy">
+                    <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
+                    <img src="reel_abhinaya.jpg" alt="Bharatanatyam Abhinaya - expression" loading="lazy">
                 </div>
                 <div class="card-info">
                     <div class="card-tag">Expression Track</div>
@@ -96,8 +123,8 @@
             <!-- Course 3 -->
             <div class="social-card reveal">
                 <div class="card-media">
-                    <!-- Replaced icon placeholder with an aesthetic photograph -->
-                    <img src="reel_recital.jpg" alt="Bharatanatyam Margam - performance" style="width:100%; height:260px; object-fit:cover; border-radius:12px; display:block;" loading="lazy">
+                    <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
+                    <img src="reel_recital.jpg" alt="Bharatanatyam Margam - performance" loading="lazy">
                 </div>
                 <div class="card-info">
                     <div class="card-tag">Performance Track</div>
