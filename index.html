@@ -42,6 +42,18 @@
   @media (max-width:640px) {
     .frameless-video { border-radius: 8px; }
   }
+
+  /* minimal modal/backdrop utility styles so JS can toggle visibility */
+  .modal-backdrop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(3,8,12,0.6); z-index: 10000; }
+  .modal-backdrop.active { display: flex; }
+  .modal { background: white; border-radius: 10px; padding: 18px; max-width: 920px; width: 96%; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+  .modal .hidden { display: none !important; }
+  .webhook-item { padding: 10px; border-radius: 6px; display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .webhook-item.pending { background: rgba(255,255,255,0.02); opacity: .9 }
+  .webhook-item.success { background: #e9f7ef; }
+  .pricing-card-option { cursor: pointer; border:1px solid #eee; padding: 12px; border-radius:8px; display:inline-block; margin-right:8px; }
+  .pricing-card-option.active { border-color: #EACB7C; box-shadow: 0 6px 18px rgba(234,203,124,0.12); }
+  .hidden { display:none; }
 </style>
 </head>
 <body>
@@ -121,7 +133,7 @@
     <h1>Experience Bharatanatyam,<br>taught one dancer at a time.</h1>
     <p class="lede">A private, live, one-on-one classical dance education platform — connecting a 15-year Carnatic-trained guru in India with students anywhere in the world.</p>
     <div class="hero-actions">
-      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7..."/></svg></button>
+      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"></path></svg></button>
       <a class="btn-secondary" href="classes.html">Explore programs</a>
     </div>
   </div>
@@ -257,6 +269,148 @@
     </div>
   </div>
 </section>
+
+<!-- Inserted: Booking modal, Login modal, Lightbox, Classroom modal, and Member Dashboard required by app.js -->
+
+<!-- BOOKING / REGISTRATION MODAL (multi-step) -->
+<div id="modal-backdrop" class="modal-backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+    <button id="modal-close-btn" aria-label="Close modal" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
+    <h3 id="booking-title">Book a Trial</h3>
+
+    <!-- Step indicators -->
+    <div style="display:flex; gap:12px; align-items:center; margin:12px 0 18px 0;">
+      <div id="step-1-indicator" class="step-indicator">1</div>
+      <div id="line-1" class="step-line"></div>
+      <div id="step-2-indicator" class="step-indicator">2</div>
+      <div id="line-2" class="step-line"></div>
+      <div id="step-3-indicator" class="step-indicator">3</div>
+      <div id="line-3" class="step-line"></div>
+      <div id="step-4-indicator" class="step-indicator">4</div>
+    </div>
+
+    <!-- Step contents -->
+    <div id="step-1-content" class="step-content">
+      <p>Sign in to continue.</p>
+      <button id="google-auth-btn" class="btn">Continue with Google</button>
+      <div id="auth-spinner" class="hidden">Connecting...</div>
+    </div>
+
+    <div id="step-2-content" class="step-content hidden">
+      <h4>Select date & time</h4>
+      <div>Detected timezone: <span id="client-timezone">—</span></div>
+      <div id="days-wrapper" style="display:flex; gap:8px; margin-top:12px;"></div>
+      <div id="slots-wrapper" style="display:flex; gap:8px; margin-top:12px;"></div>
+      <div style="margin-top:12px;">
+        <button id="back-to-step-1" class="btn">Back</button>
+        <button id="confirm-booking-btn" class="btn btn-primary" disabled>Confirm</button>
+      </div>
+    </div>
+
+    <div id="step-3-content" class="step-content hidden">
+      <h4>Payment</h4>
+      <div style="margin-bottom:8px;">
+        <div class="pricing-card-option" data-price="50" data-name="3-Day Pass">3-Day Pass — $50</div>
+        <div class="pricing-card-option" data-price="1599" data-name="Certification Year">Certification — $1,599</div>
+        <div class="pricing-card-option" data-price="local" data-name="Local Course">Local Course (choose)</div>
+      </div>
+
+      <div id="local-course-container" style="margin-bottom:8px; display:none;">
+        <label for="local-course-select">Choose local course</label>
+        <select id="local-course-select"></select>
+      </div>
+
+      <div style="margin:8px 0;">Amount: <span id="checkout-amount-display">$50.00</span></div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="submit-payment-btn" class="btn btn-primary">Authorize & Secure Spot</button>
+        <div id="payment-spinner" class="hidden">...</div>
+        <div id="payment-loading-text"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <input type="checkbox" id="whatsapp-consent"><label for="whatsapp-consent">Receive WhatsApp updates</label>
+      </div>
+      <div style="margin-top:12px;"><button id="back-to-step-2" class="btn">Back</button></div>
+    </div>
+
+    <div id="step-4-content" class="step-content hidden">
+      <h4>You're booked — running post-booking hooks</h4>
+      <div id="webhook-on-screen" class="webhook-item pending"><div class="webhook-status">⏳</div><div>On-screen booking rendered</div></div>
+      <div id="webhook-email" class="webhook-item pending"><div class="webhook-status">⏳</div><div>Email delivery</div></div>
+      <div id="webhook-whatsapp" class="webhook-item pending"><div class="webhook-status">⏳</div><div id="wa-webhook-description">WhatsApp delivery</div></div>
+
+      <div id="mock-email-device" class="hidden" style="margin-top:12px; padding:8px; border:1px solid #eee; border-radius:6px;">Mock email preview: <span id="email-to-name"></span> (<span id="webhook-email-val"></span>)</div>
+      <div id="mock-whatsapp-device" class="hidden" style="margin-top:8px; padding:8px; border:1px solid #eee; border-radius:6px;">Mock WA preview: <span id="wa-to-name"></span></div>
+
+      <div style="margin-top:12px; display:flex; align-items:center; gap:10px;">
+        <div>Redirecting in <span id="redirect-counter">5</span>s</div>
+        <div style="flex:1; background:#eee; height:6px; border-radius:3px; overflow:hidden;"><div id="countdown-progress" style="height:6px; background:#EACB7C; width:100%;"></div></div>
+        <button id="bypass-redirect-btn" class="btn btn-secondary">Go now</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="login-modal-backdrop" class="modal-backdrop">
+  <div class="modal" role="dialog">
+    <button id="login-modal-close-btn" aria-label="Close login" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
+    <h3>Login</h3>
+    <form id="login-form">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" required style="width:100%; padding:8px; margin:8px 0;">
+      <div id="login-spinner" class="hidden">Signing in...</div>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<!-- LIGHTBOX / VIDEO MODAL -->
+<div id="lightbox-modal-backdrop" class="modal-backdrop">
+  <div class="modal" style="max-width:900px; width:94%;">
+    <button id="lightbox-close-btn" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
+    <iframe id="lightbox-iframe" width="100%" height="480" frameborder="0" allowfullscreen></iframe>
+  </div>
+</div>
+
+<!-- CLASSROOM / WEBCAM MODAL (simulator) -->
+<div id="classroom-modal-backdrop" class="modal-backdrop">
+  <div class="modal" style="max-width:1000px; width:96%;">
+    <button id="classroom-close-btn" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
+    <h3>Classroom Simulator</h3>
+    <div style="display:flex; gap:12px; align-items:flex-start;">
+      <div style="flex:1;">
+        <video id="webcam-video" autoplay playsinline style="width:100%; height:320px; background:#111; display:none;"></video>
+        <div id="webcam-fallback" style="width:100%; height:320px; display:block; background:#f3f3f3; align-items:center; justify-content:center; display:flex;">Camera preview unavailable</div>
+      </div>
+      <div style="width:320px;">
+        <div id="chat-messages-log" style="height:240px; overflow:auto; border:1px solid #eee; padding:8px; border-radius:6px;"></div>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button id="btn-toggle-mic" class="btn">Mic</button>
+          <button id="btn-toggle-cam" class="btn">Cam</button>
+          <button id="btn-leave-classroom" class="btn btn-secondary">Leave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER DASHBOARD (minimal placeholder) -->
+<section id="member-dashboard" class="hidden" style="padding:24px; background:#fff; margin:18px; border-radius:8px;">
+  <h3>Welcome, <span id="dash-username">Student</span></h3>
+  <div style="display:flex; gap:12px; margin-top:8px;">
+    <div>Next class: <div id="dash-day">—</div></div>
+    <div>Time: <div id="dash-time">—</div></div>
+    <div>TZ: <div id="dash-tz">—</div></div>
+  </div>
+  <div style="margin-top:8px;">Plan: <span id="dash-plan-name">—</span> — <span id="dash-plan-price">—</span></div>
+  <div id="dash-status-text">—</div>
+  <div id="upgrade-promo-box" style="margin-top:8px;">Upgrade offers here</div>
+</section>
+
+
+<!-- Footer and the rest of page unchanged -->
 
 ... (rest of file unchanged) ...
 
