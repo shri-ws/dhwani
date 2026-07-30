@@ -1,0 +1,44 @@
+import sqlite3
+import os
+
+DB_PATH = '/Users/shridharmac/.gemini/antigravity/scratch/ddss/bookings.db'
+
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    
+    # Create Users table
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+        email TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+    
+    # Create Bookings table
+    # UNIQUE(date, ist_time) guarantees no two bookings can lock the same time slot!
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS bookings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_email TEXT,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL,
+        timezone TEXT NOT NULL,
+        ist_time TEXT NOT NULL,
+        plan_name TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        payment_status TEXT NOT NULL DEFAULT 'pending',
+        stripe_session_id TEXT UNIQUE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(date, ist_time),
+        FOREIGN KEY(user_email) REFERENCES users(email)
+    )
+    ''')
+    
+    conn.commit()
+    conn.close()
+    print("SQLite Database initialized successfully at:", DB_PATH)
+
+if __name__ == '__main__':
+    init_db()

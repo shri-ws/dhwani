@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     // STEP 1 Elements (OAuth)
-    const googleAuthBtn = document.getElementById('google-auth-btn');
+    const googleSignInContainer = document.getElementById('google-signin-container');
     const authSpinner = document.getElementById('auth-spinner');
 
     // STEP 2 Elements (Booking)
@@ -344,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* --- REGISTRATION MODAL / PAGE CONTROLLER (STEP-BY-STEP) --- */
     
-    if (googleAuthBtn && confirmBookingBtn && submitPaymentBtn) {
+    if (googleSignInContainer && confirmBookingBtn && submitPaymentBtn) {
         
         const openModal = () => {
             if (modalBackdrop) modalBackdrop.classList.add('active');
@@ -408,70 +408,55 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // STEP 1: Google OAuth (Dynamic Student identity popup chooser)
-        googleAuthBtn.addEventListener('click', () => {
-            const regNameInput = document.getElementById('reg-name');
-            const regEmailInput = document.getElementById('reg-email');
+        // STEP 1: Google GIS (Google Identity Services SDK authentication)
+        window.handleGoogleCredential = (response) => {
+            if (authSpinner) authSpinner.classList.remove('hidden');
             
-            const nameVal = (regNameInput ? regNameInput.value : '').trim() || 'Sarah Jenkins';
-            const emailVal = (regEmailInput ? regEmailInput.value : '').trim() || 'sarah.jenkins@gmail.com';
-            
-            userState.name = nameVal;
-            userState.email = emailVal;
-
-            const googleDialog = document.createElement('div');
-            googleDialog.style.cssText = `
-                position: fixed;
-                top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(10, 4, 5, 0.85);
-                z-index: 10000;
-                display: flex; align-items: center; justify-content: center;
-                backdrop-filter: blur(8px);
-            `;
-            googleDialog.innerHTML = `
-                <div style="background: #ffffff; color: #202124; width: 400px; border-radius: 8px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: 'Roboto', sans-serif; text-align: left; position: relative; border: 1px solid rgba(255,255,255,0.1);">
-                    <div style="text-align: center; margin-bottom: 25px;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" style="margin-bottom: 10px; display: inline-block;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.87-2.6-3.3-4.53-6.16-4.53z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                        <h3 style="font-size: 1.25rem; font-weight: 500; margin: 0; color: #202124; font-family: sans-serif;">Sign in with Google</h3>
-                        <p style="font-size: 0.85rem; color: #5f6368; margin-top: 5px; font-family: sans-serif;">to continue to Dhwani Dance Academy</p>
-                    </div>
-                    
-                    <div style="border: 1px solid #dadce0; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s;" id="google-choose-jenkins">
-                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #801a2b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; font-family: sans-serif;">${nameVal[0] || 'S'}</div>
-                        <div style="font-family: sans-serif;">
-                            <strong style="display: block; font-size: 0.85rem; color: #3c4043;">${nameVal}</strong>
-                            <span style="font-size: 0.75rem; color: #5f6368;">${emailVal}</span>
-                        </div>
-                    </div>
-
-                    <div style="margin-top: 20px; font-size: 0.7rem; color: #5f6368; line-height: 1.4; font-family: sans-serif;">
-                        To continue, Google will share your name, email address, language preference, and profile picture with Dhwani Dance Academy.
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(googleDialog);
-            
-            googleDialog.querySelector('#google-choose-jenkins').addEventListener('click', () => {
-                googleDialog.querySelector('#google-choose-jenkins').innerHTML = `
-                    <div style="margin: 0 auto; text-align: center; padding: 8px; width: 100%;">
-                        <div class="wh-spinner" style="border-top-color: #4285F4; width: 20px; height: 20px;"></div>
-                        <p style="font-size: 0.8rem; color: #5f6368; margin-top: 8px; font-family: sans-serif;">Connecting secure session...</p>
-                    </div>
-                `;
-                setTimeout(() => {
-                    googleDialog.remove();
-                    if (webhookEmailVal) webhookEmailVal.textContent = userState.email;
-                    navigateToStep(2);
-                }, 1300);
+            fetch('http://localhost:5000/api/google-auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_token: response.credential })
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Authentication failed');
+                return res.json();
+            })
+            .then(data => {
+                if (authSpinner) authSpinner.classList.add('hidden');
+                
+                // Set authenticated details
+                userState.name = data.user.name;
+                userState.email = data.user.email;
+                if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
+                
+                navigateToStep(2);
+            })
+            .catch(err => {
+                if (authSpinner) authSpinner.classList.add('hidden');
+                alert(err.message || 'Google Auth verification failed. Please try again.');
             });
+        };
 
-            googleDialog.addEventListener('click', (e) => {
-                if (e.target === googleDialog) googleDialog.remove();
-            });
-        });
+        function initGoogleSignIn() {
+            if (window.google && googleSignInContainer) {
+                google.accounts.id.initialize({
+                    client_id: "107384729102-mockgoogleclientid.apps.googleusercontent.com",
+                    callback: window.handleGoogleCredential
+                });
+                google.accounts.id.renderButton(
+                    googleSignInContainer,
+                    { theme: "filled_black", size: "large", shape: "pill", width: "240" }
+                );
+            }
+        }
+        
+        // Load GIS Button
+        setTimeout(initGoogleSignIn, 500);
 
-        // STEP 2: Timezone and dynamic scheduling slot conversions (India Standard Time Constraint)
-        if (backToStep1) backToStep1.addEventListener('click', () => navigateToStep(1));
+        // STEP 2: Timezone and dynamic scheduling slot database checking
+        if (backToStep1) {
+            backToStep1.addEventListener('click', () => navigateToStep(1));
+        }
 
         function setupSmartScheduler() {
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
@@ -491,7 +476,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 days.push(nextDay);
             }
 
-            // Render localized calendar cards
             days.forEach((day, index) => {
                 const tab = document.createElement('button');
                 tab.className = `day-tab ${index === 0 ? 'active' : ''}`;
@@ -503,66 +487,92 @@ document.addEventListener('DOMContentLoaded', () => {
                 tab.addEventListener('click', () => {
                     document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
-                    renderSlotsForDate(new Date(tab.dataset.dateString));
+                    fetchBookedSlotsAndRender(new Date(tab.dataset.dateString));
                 });
                 
                 if (daysWrapper) daysWrapper.appendChild(tab);
             });
 
-            // Initial slots render
-            renderSlotsForDate(days[0]);
+            fetchBookedSlotsAndRender(days[0]);
         }
 
-        function renderSlotsForDate(dateObj) {
+        function fetchBookedSlotsAndRender(dateObj) {
+            userState.selectedDate = dateObj.toDateString();
+            if (slotsWrapper) {
+                slotsWrapper.innerHTML = `<div style="grid-column: 1/-1; color: var(--jasmine-dim); font-size:0.9rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:8px;"></i>Checking availability...</div>`;
+            }
+            
+            fetch(`http://localhost:5000/api/check-slots?date=${encodeURIComponent(dateObj.toDateString())}`)
+                .then(res => res.json())
+                .then(data => {
+                    const bookedSlots = data.booked_slots || [];
+                    renderSlotsForDate(dateObj, bookedSlots);
+                })
+                .catch(() => {
+                    renderSlotsForDate(dateObj, []);
+                });
+        }
+
+        function renderSlotsForDate(dateObj, bookedSlots) {
             if (slotsWrapper) slotsWrapper.innerHTML = '';
             if (confirmBookingBtn) confirmBookingBtn.disabled = true;
-            userState.selectedDate = dateObj.toDateString();
 
-            // Mapped schedule slots in IST (10 AM to 6 PM IST)
+            // Operational times mapping
             const baseISTTimes = [
-                { hr: 10, min: 0 },
-                { hr: 11, min: 30 },
-                { hr: 14, min: 0 },
-                { hr: 15, min: 30 },
-                { hr: 17, min: 0 }
+                { hr: 10, min: 0, label: "10:00 AM IST" },
+                { hr: 11, min: 30, label: "11:30 AM IST" },
+                { hr: 14, min: 0, label: "02:00 PM IST" },
+                { hr: 15, min: 30, label: "03:30 PM IST" },
+                { hr: 17, min: 0, label: "05:00 PM IST" }
             ];
 
             baseISTTimes.forEach(time => {
-                // Construct Date object in Indian Standard Time (UTC+5:30)
                 const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}-${String(dateObj.getDate()).padStart(2,'0')}`;
                 const istISO = `${dateStr}T${String(time.hr).padStart(2,'0')}:${String(time.min).padStart(2,'0')}:00+05:30`;
                 const istDateObj = new Date(istISO);
 
-                // Convert to user local time
                 const localTimeString = istDateObj.toLocaleTimeString('en-US', {
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: true
                 });
 
-                const slotCard = document.createElement('div');
-                slotCard.className = 'slot-card';
-                slotCard.innerHTML = `
-                    <div style="font-weight:600; font-size:0.9rem;">${localTimeString}</div>
-                    <div style="font-size:0.7rem; color:var(--jasmine-faint); margin-top:3px;">${getTimeZoneAbbreviation(userState.timezone)}</div>
-                `;
+                const isBooked = bookedSlots.includes(time.label);
 
-                slotCard.addEventListener('click', () => {
-                    document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
-                    slotCard.classList.add('selected');
-                    userState.selectedTime = localTimeString;
-                    if (confirmBookingBtn) confirmBookingBtn.disabled = false;
-                });
+                const slotCard = document.createElement('div');
+                slotCard.className = `slot-card ${isBooked ? 'disabled' : ''}`;
+                
+                if (isBooked) {
+                    slotCard.style.cssText = 'opacity: 0.35; cursor: not-allowed; border-color: rgba(255,255,255,0.05);';
+                    slotCard.innerHTML = `
+                        <div style="font-weight:600; font-size:0.9rem; text-decoration: line-through; color: var(--jasmine-dim);">${localTimeString}</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:3px;">Booked</div>
+                    `;
+                } else {
+                    slotCard.innerHTML = `
+                        <div style="font-weight:600; font-size:0.9rem;">${localTimeString}</div>
+                        <div style="font-size:0.7rem; color:var(--jasmine-faint); margin-top:3px;">${getTimeZoneAbbreviation(userState.timezone)}</div>
+                    `;
+                    slotCard.addEventListener('click', () => {
+                        document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
+                        slotCard.classList.add('selected');
+                        userState.selectedTime = localTimeString;
+                        userState.selectedIstTime = time.label;
+                        if (confirmBookingBtn) confirmBookingBtn.disabled = false;
+                    });
+                }
 
                 if (slotsWrapper) slotsWrapper.appendChild(slotCard);
             });
         }
 
-        confirmBookingBtn.addEventListener('click', () => {
-            navigateToStep(3);
-        });
+        if (confirmBookingBtn) {
+            confirmBookingBtn.addEventListener('click', () => {
+                navigateToStep(3);
+            });
+        }
 
-        // STEP 3: Secure Checkout Elements
+        // STEP 3: Secure Stripe Hosted Checkout Redirect
         priceOptions.forEach(card => {
             card.addEventListener('click', () => {
                 priceOptions.forEach(opt => opt.classList.remove('active'));
@@ -594,19 +604,38 @@ document.addEventListener('DOMContentLoaded', () => {
             userState.name = cardName;
             
             if (paymentSpinner) paymentSpinner.classList.remove('hidden');
-            if (paymentLoadingText) paymentLoadingText.textContent = "Connecting Stripe gateway...";
+            if (paymentLoadingText) paymentLoadingText.textContent = "Locking slot & preparing Stripe checkout...";
             
-            setTimeout(() => {
-                if (paymentLoadingText) paymentLoadingText.textContent = "Processing credit card split-tokenization...";
-                setTimeout(() => {
-                    if (paymentLoadingText) paymentLoadingText.textContent = "Authorizing transaction...";
-                    setTimeout(() => {
-                        if (paymentSpinner) paymentSpinner.classList.add('hidden');
-                        navigateToStep(4);
-                        runWebhooksPipeline();
-                    }, 1000);
-                }, 800);
-            }, 1000);
+            fetch('http://localhost:5000/api/create-checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: userState.name,
+                    email: userState.email,
+                    date: userState.selectedDate,
+                    time: userState.selectedTime,
+                    timezone: userState.timezone,
+                    ist_time: userState.selectedIstTime,
+                    plan_name: userState.selectedPlanName,
+                    price: userState.selectedPlanPrice
+                })
+            })
+            .then(res => {
+                if (res.status === 409) {
+                    throw new Error('This slot was locked by another student. Please select another slot.');
+                }
+                if (!res.ok) throw new Error('Stripe Checkout redirection initiation failed.');
+                return res.json();
+            })
+            .then(data => {
+                if (paymentLoadingText) paymentLoadingText.textContent = "Redirecting to Stripe Gateway...";
+                // Redirect user directly to Stripe's payment page
+                window.location.href = data.url;
+            })
+            .catch(err => {
+                if (paymentSpinner) paymentSpinner.classList.add('hidden');
+                alert(err.message || 'Payment creation failed. Please try again.');
+            });
         });
 
 
@@ -623,7 +652,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const isWhatsAppOptedIn = whatsappConsent ? whatsappConsent.checked : false;
 
-            // Custom device payloads updates
             const emailToName = document.getElementById('email-to-name');
             const waToName = document.getElementById('wa-to-name');
             if (emailToName) emailToName.textContent = userState.name.split(' ')[0] || userState.name;
@@ -729,8 +757,63 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Initialize first step on load for standalone registration page
-        navigateToStep(1);
+        // CHECKOUT VERIFICATION PIPELINE ON LOAD
+        function checkCheckoutStatus() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionId = urlParams.get('session_id');
+            const cancel = urlParams.get('cancel');
+            
+            if (cancel) {
+                alert('Payment cancellation detected. You can pick another slot.');
+                navigateToStep(3);
+                return;
+            }
+            
+            if (sessionId) {
+                navigateToStep(4);
+                if (webhookOnScreen) {
+                    webhookOnScreen.innerHTML = '<span class="webhook-status"><i class="fa-solid fa-spinner fa-spin"></i></span> Verifying secure payment...';
+                }
+                
+                fetch(`http://localhost:5000/api/confirm-booking?session_id=${encodeURIComponent(sessionId)}`)
+                    .then(res => {
+                        if (!res.ok) throw new Error('Payment confirmation failed');
+                        return res.json();
+                    })
+                    .then(data => {
+                        userState.name = data.booking.name;
+                        userState.email = data.booking.email;
+                        userState.timezone = data.booking.timezone;
+                        userState.selectedDate = data.booking.date;
+                        userState.selectedTime = data.booking.time;
+                        userState.selectedPlanName = data.booking.plan_name;
+                        userState.selectedPlanPrice = data.booking.price;
+                        
+                        runWebhooksPipeline();
+                    })
+                    .catch(err => {
+                        if (webhookOnScreen) {
+                            webhookOnScreen.className = 'webhook-item';
+                            webhookOnScreen.innerHTML = '❌ Verification error: Please contact support.';
+                        }
+                    });
+            } else {
+                navigateToStep(1);
+            }
+        }
+
+        function getTimeZoneAbbreviation(timezoneString) {
+            try {
+                return new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timeZone: timezoneString })
+                    .formatToParts(new Date())
+                    .find(part => part.type === 'timeZoneName').value;
+            } catch (e) {
+                return 'GMT';
+            }
+        }
+
+        // Initialize Checkout redirect validation checks
+        checkCheckoutStatus();
     }
 
 

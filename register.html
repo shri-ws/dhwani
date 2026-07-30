@@ -109,6 +109,8 @@
     color: #8ce8a4;
   }
 </style>
+<!-- Google Identity Services SDK -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -189,8 +191,8 @@
         <input type="email" id="reg-email" placeholder="sarah.jenkins@gmail.com" value="sarah.jenkins@gmail.com">
       </div>
       
-      <div style="margin-top: 30px;">
-        <button id="google-auth-btn" class="btn btn-primary" style="padding: 14px 30px; font-size: 0.95rem;">Continue with Google <i class="fa-solid fa-arrow-right" style="margin-left: 8px;"></i></button>
+      <div style="margin-top: 30px; display: flex; justify-content: center;" id="google-signin-container">
+        <!-- Real Google Button renders here -->
       </div>
       <div id="auth-spinner" class="hidden" style="margin-top: 15px; color: var(--gold-bright);">
         <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i>Connecting Profile...
