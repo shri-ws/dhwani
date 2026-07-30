@@ -439,19 +439,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function initGoogleSignIn() {
             if (window.google && googleSignInContainer) {
-                google.accounts.id.initialize({
-                    client_id: "107384729102-mockgoogleclientid.apps.googleusercontent.com",
-                    callback: window.handleGoogleCredential
-                });
-                google.accounts.id.renderButton(
-                    googleSignInContainer,
-                    { theme: "filled_black", size: "large", shape: "pill", width: "240" }
-                );
+                fetch('http://localhost:5000/api/config')
+                    .then(res => res.json())
+                    .then(config => {
+                        const clientId = config.google_client_id;
+                        google.accounts.id.initialize({
+                            client_id: clientId,
+                            callback: window.handleGoogleCredential
+                        });
+                        google.accounts.id.renderButton(
+                            googleSignInContainer,
+                            { theme: "filled_black", size: "large", shape: "pill", width: "240" }
+                        );
+                    })
+                    .catch(err => {
+                        console.error("Failed to load backend client config:", err);
+                        google.accounts.id.initialize({
+                            client_id: "107384729102-mockgoogleclientid.apps.googleusercontent.com",
+                            callback: window.handleGoogleCredential
+                        });
+                        google.accounts.id.renderButton(
+                            googleSignInContainer,
+                            { theme: "filled_black", size: "large", shape: "pill", width: "240" }
+                        );
+                    });
             }
         }
         
         // Load GIS Button
         setTimeout(initGoogleSignIn, 500);
+
+        // Handle developer sandbox bypass
+        const devSandboxLogin = document.getElementById('dev-sandbox-login');
+        if (devSandboxLogin) {
+            devSandboxLogin.addEventListener('click', () => {
+                window.handleGoogleCredential({
+                    credential: 'mock_jwt_token_bypass_auth'
+                });
+            });
+        }
 
         // STEP 2: Timezone and dynamic scheduling slot database checking
         if (backToStep1) {

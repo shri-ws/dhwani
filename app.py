@@ -84,6 +84,13 @@ def send_whatsapp_notification(name, email, date, time_val, tz, ist_time):
         return False
 
 
+@app.route('/api/config', methods=['GET'])
+def get_config():
+    return jsonify({
+        'google_client_id': os.getenv('GOOGLE_CLIENT_ID', '107384729102-mockgoogleclientid.apps.googleusercontent.com')
+    })
+
+
 @app.route('/api/google-auth', methods=['POST'])
 def google_auth():
     data = request.json or {}
