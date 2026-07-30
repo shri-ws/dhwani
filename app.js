@@ -7,8 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
         name: 'Sarah Jenkins',
         email: 'sarah.jenkins@gmail.com',
         timezone: '',
-        selectedDate: '',
-        selectedTime: '',
+        selectedSlots: [],
         selectedPlanName: '3-Day Pass',
         selectedPlanPrice: '$50.00',
         currentStep: 1
@@ -199,8 +198,23 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Populating student dashboard details
             if (dashUsername) dashUsername.textContent = session.name.split(' ')[0] || session.name;
-            if (dashDay) dashDay.textContent = session.date.split(',').slice(0, 2).join(',');
-            if (dashTime) dashTime.textContent = session.time;
+            if (dashDay) {
+                if (session.slots && session.slots.length > 0) {
+                    dashDay.innerHTML = session.slots.map(s => {
+                        const d = new Date(s.date);
+                        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    }).join(', ');
+                } else if (session.date) {
+                    dashDay.textContent = session.date.split(',').slice(0, 2).join(',');
+                }
+            }
+            if (dashTime) {
+                if (session.slots && session.slots.length > 0) {
+                    dashTime.innerHTML = session.slots.map(s => s.time).join('<br>');
+                } else if (session.time) {
+                    dashTime.textContent = session.time;
+                }
+            }
             if (dashTz) dashTz.textContent = getTimeZoneAbbreviation(session.timezone);
             if (dashPlanName) dashPlanName.textContent = session.planName;
             if (dashPlanPrice) dashPlanPrice.textContent = session.planPrice;
@@ -521,48 +535,141 @@ document.addEventListener('DOMContentLoaded', () => {
             backToStep1.addEventListener('click', () => navigateToStep(1));
         }
 
+        let currentCalendarYear = new Date().getFullYear();
+        let currentCalendarMonth = new Date().getMonth();
+        let selectedCalendarDate = new Date();
+
         function setupSmartScheduler() {
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
             userState.timezone = tz;
             if (clientTimezoneText) clientTimezoneText.textContent = `${tz} (${getTimeZoneAbbreviation(tz)})`;
 
-            if (daysWrapper) daysWrapper.innerHTML = '';
-            if (slotsWrapper) slotsWrapper.innerHTML = '';
-            if (confirmBookingBtn) confirmBookingBtn.disabled = true;
+            // Bind month navigators
+            const prevMonthBtn = document.getElementById('prev-month-btn');
+            const nextMonthBtn = document.getElementById('next-month-btn');
             
-            // Generate next 3 days
-            const days = [];
-            const baseDate = new Date();
-            for (let i = 1; i <= 3; i++) {
-                const nextDay = new Date(baseDate);
-                nextDay.setDate(baseDate.getDate() + i);
-                days.push(nextDay);
+            if (prevMonthBtn) {
+                prevMonthBtn.onclick = (e) => {
+                    e.preventDefault();
+                    adjustCalendarMonth(-1);
+                };
+            }
+            if (nextMonthBtn) {
+                nextMonthBtn.onclick = (e) => {
+                    e.preventDefault();
+                    adjustCalendarMonth(1);
+                };
             }
 
-            days.forEach((day, index) => {
-                const tab = document.createElement('button');
-                tab.className = `day-tab ${index === 0 ? 'active' : ''}`;
-                
-                const options = { weekday: 'short', month: 'short', day: 'numeric' };
-                tab.textContent = day.toLocaleDateString('en-US', options);
-                tab.dataset.dateString = day.toDateString();
-                
-                tab.addEventListener('click', () => {
-                    document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
-                    tab.classList.add('active');
-                    fetchBookedSlotsAndRender(new Date(tab.dataset.dateString));
-                });
-                
-                if (daysWrapper) daysWrapper.appendChild(tab);
-            });
+            renderCalendarWidget();
+            renderSelectedSlotsPanel();
+        }
 
-            fetchBookedSlotsAndRender(days[0]);
+        function adjustCalendarMonth(offset) {
+            const tempDate = new Date(currentCalendarYear, currentCalendarMonth + offset, 1);
+            const today = new Date();
+            const minDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            const maxDate = new Date(today.getFullYear(), today.getMonth() + 2, 0); // Current + Next Month
+
+            if (tempDate >= minDate && tempDate <= maxDate) {
+                currentCalendarYear = tempDate.getFullYear();
+                currentCalendarMonth = tempDate.getMonth();
+                renderCalendarWidget();
+            }
+        }
+
+        function renderCalendarWidget() {
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const monthTitle = document.getElementById('calendar-month-title');
+            if (monthTitle) {
+                monthTitle.textContent = `${monthNames[currentCalendarMonth]} ${currentCalendarYear}`;
+            }
+
+            const daysGrid = document.getElementById('calendar-days-grid');
+            if (!daysGrid) return;
+            daysGrid.innerHTML = '';
+
+            const firstDayIndex = new Date(currentCalendarYear, currentCalendarMonth, 1).getDay();
+            const totalDays = new Date(currentCalendarYear, currentCalendarMonth + 1, 0).getDate();
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            // Spacer offsets
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                daysGrid.appendChild(emptyCell);
+            }
+
+            // Month days rendering loop
+            for (let day = 1; day <= totalDays; day++) {
+                const dateObj = new Date(currentCalendarYear, currentCalendarMonth, day);
+                const dayCell = document.createElement('button');
+                dayCell.className = 'calendar-day-cell';
+                dayCell.style.cssText = `
+                    background: none;
+                    border: 1px solid rgba(255,255,255,0.05);
+                    color: var(--jasmine);
+                    padding: 8px;
+                    border-radius: 4px;
+                    font-size: 0.85rem;
+                    cursor: pointer;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    position: relative;
+                    font-family: 'Space Grotesk', sans-serif;
+                `;
+
+                dayCell.innerHTML = `<span>${day}</span>`;
+
+                const isSunday = dateObj.getDay() === 0;
+                if (isSunday) {
+                    dayCell.style.color = 'var(--gold-bright)';
+                }
+
+                // Check standard date constraints: between today and end of next month
+                const nextMonthEnd = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+                const isPast = dateObj < today;
+                const isTooFar = dateObj > nextMonthEnd;
+
+                if (isPast || isTooFar) {
+                    dayCell.disabled = true;
+                    dayCell.style.opacity = '0.15';
+                    dayCell.style.cursor = 'not-allowed';
+                    dayCell.style.borderColor = 'transparent';
+                } else {
+                    const isSelected = dateObj.toDateString() === selectedCalendarDate.toDateString();
+                    if (isSelected) {
+                        dayCell.style.background = 'var(--gold-bright)';
+                        dayCell.style.color = '#000000';
+                        dayCell.style.fontWeight = '700';
+                    }
+
+                    const hasSlotsChosen = userState.selectedSlots.some(s => s.date === dateObj.toDateString());
+                    if (hasSlotsChosen && !isSelected) {
+                        const dot = document.createElement('div');
+                        dot.style.cssText = 'width: 4px; height: 4px; border-radius: 50%; background: var(--gold-bright); position: absolute; bottom: 3px;';
+                        dayCell.appendChild(dot);
+                    }
+
+                    dayCell.onclick = (e) => {
+                        e.preventDefault();
+                        selectedCalendarDate = dateObj;
+                        renderCalendarWidget();
+                        fetchBookedSlotsAndRender(dateObj);
+                    };
+                }
+
+                daysGrid.appendChild(dayCell);
+            }
+
+            fetchBookedSlotsAndRender(selectedCalendarDate);
         }
 
         function fetchBookedSlotsAndRender(dateObj) {
-            userState.selectedDate = dateObj.toDateString();
             if (slotsWrapper) {
-                slotsWrapper.innerHTML = `<div style="grid-column: 1/-1; color: var(--jasmine-dim); font-size:0.9rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:8px;"></i>Checking availability...</div>`;
+                slotsWrapper.innerHTML = `<div style="color: var(--jasmine-dim); font-size:0.85rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:8px;"></i>Checking availability...</div>`;
             }
             
             callAPI(`/api/check-slots?date=${encodeURIComponent(dateObj.toDateString())}`, {}, {
@@ -579,16 +686,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function renderSlotsForDate(dateObj, bookedSlots) {
             if (slotsWrapper) slotsWrapper.innerHTML = '';
-            if (confirmBookingBtn) confirmBookingBtn.disabled = true;
 
-            // Operational times mapping
-            const baseISTTimes = [
-                { hr: 10, min: 0, label: "10:00 AM IST" },
-                { hr: 11, min: 30, label: "11:30 AM IST" },
-                { hr: 14, min: 0, label: "02:00 PM IST" },
-                { hr: 15, min: 30, label: "03:30 PM IST" },
-                { hr: 17, min: 0, label: "05:00 PM IST" }
-            ];
+            const isSunday = dateObj.getDay() === 0;
+            let baseISTTimes = [];
+
+            if (isSunday) {
+                // Sunday: Fully open
+                baseISTTimes = [
+                    { hr: 10, min: 0, label: "10:00 AM IST" },
+                    { hr: 11, min: 30, label: "11:30 AM IST" },
+                    { hr: 13, min: 0, label: "01:00 PM IST" },
+                    { hr: 14, min: 30, label: "02:30 PM IST" },
+                    { hr: 16, min: 0, label: "04:00 PM IST" },
+                    { hr: 17, min: 30, label: "05:30 PM IST" },
+                    { hr: 19, min: 0, label: "07:00 PM IST" }
+                ];
+            } else {
+                // Mon-Sat: Block 8 AM - 3 PM IST. Open from 3:30 PM IST onwards.
+                baseISTTimes = [
+                    { hr: 15, min: 30, label: "03:30 PM IST" },
+                    { hr: 17, min: 0, label: "05:00 PM IST" },
+                    { hr: 18, min: 30, label: "06:30 PM IST" },
+                    { hr: 20, min: 0, label: "08:00 PM IST" }
+                ];
+            }
 
             baseISTTimes.forEach(time => {
                 const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}-${String(dateObj.getDate()).padStart(2,'0')}`;
@@ -602,32 +723,121 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 const isBooked = bookedSlots.includes(time.label);
+                const isSelected = userState.selectedSlots.some(s => s.date === dateObj.toDateString() && s.istTime === time.label);
 
                 const slotCard = document.createElement('div');
-                slotCard.className = `slot-card ${isBooked ? 'disabled' : ''}`;
+                slotCard.className = `slot-card ${isBooked ? 'disabled' : ''} ${isSelected ? 'selected' : ''}`;
+                slotCard.style.cssText = `
+                    padding: 10px;
+                    border: 1px solid rgba(255,255,255,0.08);
+                    border-radius: 6px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    font-family: 'Space Grotesk', sans-serif;
+                    background: ${isSelected ? 'var(--gold-bright)' : 'none'};
+                    color: ${isSelected ? '#000000' : 'var(--jasmine)'};
+                `;
                 
                 if (isBooked) {
-                    slotCard.style.cssText = 'opacity: 0.35; cursor: not-allowed; border-color: rgba(255,255,255,0.05);';
+                    slotCard.style.opacity = '0.35';
+                    slotCard.style.cursor = 'not-allowed';
+                    slotCard.style.borderColor = 'rgba(255,255,255,0.03)';
                     slotCard.innerHTML = `
-                        <div style="font-weight:600; font-size:0.9rem; text-decoration: line-through; color: var(--jasmine-dim);">${localTimeString}</div>
+                        <div style="font-weight:600; font-size:0.85rem; text-decoration: line-through; color: var(--jasmine-dim);">${localTimeString}</div>
                         <div style="font-size:0.7rem; color:var(--text-muted); margin-top:3px;">Booked</div>
                     `;
                 } else {
                     slotCard.innerHTML = `
-                        <div style="font-weight:600; font-size:0.9rem;">${localTimeString}</div>
-                        <div style="font-size:0.7rem; color:var(--jasmine-faint); margin-top:3px;">${getTimeZoneAbbreviation(userState.timezone)}</div>
+                        <div style="font-weight:600; font-size:0.85rem;">${localTimeString}</div>
+                        <div style="font-size:0.7rem; opacity:0.8;">${getTimeZoneAbbreviation(userState.timezone)}</div>
                     `;
-                    slotCard.addEventListener('click', () => {
-                        document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
-                        slotCard.classList.add('selected');
-                        userState.selectedTime = localTimeString;
-                        userState.selectedIstTime = time.label;
-                        if (confirmBookingBtn) confirmBookingBtn.disabled = false;
-                    });
+                    
+                    slotCard.onclick = (e) => {
+                        e.preventDefault();
+                        handleSlotSelection(dateObj, localTimeString, time.label);
+                    };
                 }
 
                 if (slotsWrapper) slotsWrapper.appendChild(slotCard);
             });
+        }
+
+        function handleSlotSelection(dateObj, localTime, istTime) {
+            const dateStr = dateObj.toDateString();
+            const existingIndex = userState.selectedSlots.findIndex(s => s.date === dateStr && s.istTime === istTime);
+
+            if (existingIndex !== -1) {
+                userState.selectedSlots.splice(existingIndex, 1);
+            } else {
+                if (userState.selectedSlots.length >= 3) {
+                    alert("You have already selected 3 slots! Remove a slot from the panel to select a different one.");
+                    return;
+                }
+                userState.selectedSlots.push({
+                    date: dateStr,
+                    time: localTime,
+                    istTime: istTime
+                });
+            }
+
+            renderCalendarWidget();
+            renderSelectedSlotsPanel();
+        }
+
+        function renderSelectedSlotsPanel() {
+            const countSpan = document.getElementById('selected-slots-count');
+            if (countSpan) countSpan.textContent = userState.selectedSlots.length;
+
+            const listContainer = document.getElementById('selected-slots-list');
+            if (!listContainer) return;
+            listContainer.innerHTML = '';
+
+            if (userState.selectedSlots.length === 0) {
+                listContainer.innerHTML = `<div style="color: var(--jasmine-dim); font-size: 0.85rem; font-style: italic;">No slots selected yet. Please pick 3 sessions from the calendar/slots below.</div>`;
+                if (confirmBookingBtn) confirmBookingBtn.disabled = true;
+                return;
+            }
+
+            userState.selectedSlots.forEach((slot, index) => {
+                const card = document.createElement('div');
+                card.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    background: rgba(255,255,255,0.03);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                    padding: 8px 12px;
+                    font-size: 0.85rem;
+                    font-family: 'Space Grotesk', sans-serif;
+                `;
+                
+                const formattedDate = new Date(slot.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+                
+                card.innerHTML = `
+                    <div>
+                        <strong style="color: var(--gold-bright);">Slot ${index + 1}:</strong> 
+                        <span style="color: var(--jasmine);">${formattedDate}</span> @ 
+                        <span style="color: var(--jasmine-bright); font-weight:600;">${slot.time} (${getTimeZoneAbbreviation(userState.timezone)})</span>
+                    </div>
+                    <button style="background: none; border: none; color: #ff5252; cursor: pointer; padding: 4px; font-size: 0.95rem; display: flex; align-items: center; justify-content: center;" title="Remove Slot"><i class="fa-solid fa-circle-xmark"></i></button>
+                `;
+
+                card.querySelector('button').onclick = (e) => {
+                    e.preventDefault();
+                    userState.selectedSlots.splice(index, 1);
+                    renderCalendarWidget();
+                    renderSelectedSlotsPanel();
+                };
+
+                listContainer.appendChild(card);
+            });
+
+            if (confirmBookingBtn) {
+                confirmBookingBtn.disabled = userState.selectedSlots.length !== 3;
+            }
         }
 
         if (confirmBookingBtn) {
@@ -668,7 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
             userState.name = cardName;
             
             if (paymentSpinner) paymentSpinner.classList.remove('hidden');
-            if (paymentLoadingText) paymentLoadingText.textContent = "Locking slot & generating Razorpay order...";
+            if (paymentLoadingText) paymentLoadingText.textContent = "Locking slots & generating Razorpay order...";
             
             callAPI('/api/create-razorpay-order', {
                 method: 'POST',
@@ -676,10 +886,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     name: userState.name,
                     email: userState.email,
-                    date: userState.selectedDate,
-                    time: userState.selectedTime,
+                    slots: userState.selectedSlots,
                     timezone: userState.timezone,
-                    ist_time: userState.selectedIstTime,
                     plan_name: userState.selectedPlanName,
                     price: userState.selectedPlanPrice
                 })
@@ -754,8 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: userState.name,
                     email: userState.email,
                     timezone: userState.timezone,
-                    date: userState.selectedDate,
-                    time: userState.selectedTime,
+                    slots: userState.selectedSlots,
                     plan_name: userState.selectedPlanName,
                     price: userState.selectedPlanPrice
                 }
@@ -768,8 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 userState.name = data.booking.name;
                 userState.email = data.booking.email;
                 userState.timezone = data.booking.timezone;
-                userState.selectedDate = data.booking.date;
-                userState.selectedTime = data.booking.time;
+                userState.selectedSlots = data.booking.slots;
                 userState.selectedPlanName = data.booking.plan_name;
                 userState.selectedPlanPrice = data.booking.price;
 

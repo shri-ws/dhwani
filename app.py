@@ -56,16 +56,20 @@ def verify_google_token(token):
         return None
 
 # Dispatches WhatsApp SMS Alert notifications to Owner
-def send_whatsapp_notification(name, email, date, time_val, tz, ist_time):
+def send_whatsapp_notification(name, email, slots, tz):
     account_sid = os.getenv('TWILIO_ACCOUNT_SID')
     auth_token = os.getenv('TWILIO_AUTH_TOKEN')
     from_number = os.getenv('TWILIO_WHATSAPP_NUMBER', 'whatsapp:+14155238886')
     to_number = os.getenv('OWNER_WHATSAPP_NUMBER', 'whatsapp:+918874826336')
     
+    slots_text = ""
+    for idx, s in enumerate(slots):
+        slots_text += f"\n*Session {idx+1}:*\n  📅 Date: {s['date']}\n  ⏰ Local: {s['time']}\n  🇮🇳 IST: {s['ist_time']}\n"
+        
     if not account_sid or not auth_token or 'mock' in account_sid:
         print("\n=== [MOCK WHATSAPP PIPELINE DISPATCH] ===")
         print(f"To: {to_number}")
-        print(f"Body: 🌟 New Booking Notification!\nStudent: {name} ({email})\nDate: {date}\nCustomer Time: {time_val} ({tz})\nIndian Time: {ist_time}")
+        print(f"Body: 🌟 New Booking Notification!\nStudent: {name} ({email})\nTimezone: {tz}\nSessions:\n{slots_text}")
         print("==========================================\n")
         return True
         
@@ -75,9 +79,8 @@ def send_whatsapp_notification(name, email, date, time_val, tz, ist_time):
             f"🌟 *New Trial Booking Confirmation* 🌟\n\n"
             f"👤 *Student Name:* {name}\n"
             f"📧 *Email:* {email}\n"
-            f"📅 *Date:* {date}\n"
-            f"⏰ *Customer Local Time:* {time_val} ({tz})\n"
-            f"🇮🇳 *India Standard Time:* {ist_time}\n\n"
+            f"🌍 *Timezone:* {tz}\n"
+            f"📅 *Selected Sessions:* {slots_text}\n"
             f"Coordinate video classroom invitations accordingly."
         )
         message = client.messages.create(
@@ -154,10 +157,8 @@ def create_razorpay_order():
     data = request.json or {}
     name = data.get('name')
     email = data.get('email')
-    date = data.get('date')
-    time_val = data.get('time')
+    slots = data.get('slots', [])
     timezone = data.get('timezone')
-    ist_time = data.get('ist_time')
     plan_name = data.get('plan_name')
     price_str = data.get('price', '50.00').replace('$', '').replace(',', '').strip()
     
@@ -166,24 +167,25 @@ def create_razorpay_order():
     except ValueError:
         price_amount = 50.00
 
-    # 1. Double Booking check at database level
+    # 1. Double Booking check for all slots at database level
     conn = get_db_connection()
-    existing = conn.execute(
-        "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending')",
-        (date, ist_time)
-    ).fetchone()
-    
-    if existing:
-        conn.close()
-        return jsonify({'error': 'This time slot was just booked by another student. Please pick another slot.'}), 409
+    for s in slots:
+        existing = conn.execute(
+            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending')",
+            (s.get('date'), s.get('istTime'))
+        ).fetchone()
+        if existing:
+            conn.close()
+            return jsonify({'error': f"The slot {s.get('date')} @ {s.get('istTime')} was just booked by another student. Please pick another slot."}), 409
         
-    # Create temporary slot reservation to lock it during checkout
+    # Create temporary slot reservations to lock them during checkout
     temp_order_id = f"order_temp_{int(time.time())}"
     try:
-        conn.execute('''
-            INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-        ''', (email, date, time_val, timezone, ist_time, plan_name, int(price_amount), temp_order_id))
+        for s in slots:
+            conn.execute('''
+                INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+            ''', (email, s.get('date'), s.get('time'), timezone, s.get('istTime'), plan_name, int(price_amount), temp_order_id))
         conn.commit()
     except Exception as e:
         conn.close()
@@ -219,11 +221,11 @@ def create_razorpay_order():
             'amount': amount_in_cents,
             'currency': 'USD',
             'receipt': f"receipt_{int(time.time())}",
-            'payment_capture': 1 # auto-capture payment on authorization
+            'payment_capture': 1
         }
         order = razorpay_client.order.create(data=order_data)
         
-        # Link real Razorpay order ID to booking
+        # Link real Razorpay order ID to bookings
         conn = get_db_connection()
         conn.execute('UPDATE bookings SET razorpay_order_id = ? WHERE razorpay_order_id = ?', (order['id'], temp_order_id))
         conn.commit()
@@ -240,7 +242,7 @@ def create_razorpay_order():
             }
         })
     except Exception as e:
-        # Release the lock if order creation fails
+        # Release the locks if order creation fails
         conn = get_db_connection()
         conn.execute('DELETE FROM bookings WHERE razorpay_order_id = ?', (temp_order_id,))
         conn.commit()
@@ -259,27 +261,28 @@ def verify_razorpay_payment():
         return jsonify({'error': 'Order ID or Payment ID missing'}), 400
         
     conn = get_db_connection()
-    booking = conn.execute('SELECT * FROM bookings WHERE razorpay_order_id = ?', (order_id,)).fetchone()
+    bookings = conn.execute('SELECT * FROM bookings WHERE razorpay_order_id = ?', (order_id,)).fetchall()
     
-    if not booking:
+    if not bookings:
         conn.close()
         return jsonify({'error': 'Booking order not found'}), 404
         
+    ref_booking = bookings[0]
+    
     # Check if payment is already confirmed
-    if booking['payment_status'] == 'completed':
-        user = conn.execute('SELECT name FROM users WHERE email = ?', (booking['user_email'],)).fetchone()
+    if ref_booking['payment_status'] == 'completed':
+        user = conn.execute('SELECT name FROM users WHERE email = ?', (ref_booking['user_email'],)).fetchone()
+        slots_list = [{'date': b['date'], 'time': b['time'], 'ist_time': b['ist_time']} for b in bookings]
         conn.close()
         return jsonify({
             'status': 'success',
             'booking': {
                 'name': user['name'] if user else 'Student',
-                'email': booking['user_email'],
-                'date': booking['date'],
-                'time': booking['time'],
-                'timezone': booking['timezone'],
-                'ist_time': booking['ist_time'],
-                'plan_name': booking['plan_name'],
-                'price': f"${booking['amount']}.00"
+                'email': ref_booking['user_email'],
+                'slots': slots_list,
+                'timezone': ref_booking['timezone'],
+                'plan_name': ref_booking['plan_name'],
+                'price': f"${ref_booking['amount']}.00"
             }
         })
         
@@ -289,7 +292,6 @@ def verify_razorpay_payment():
         is_valid = True
     else:
         try:
-            # Check signature hash integrity using Razorpay SDK
             params_dict = {
                 'razorpay_order_id': order_id,
                 'razorpay_payment_id': payment_id,
@@ -308,16 +310,16 @@ def verify_razorpay_payment():
         conn.commit()
         
         # Send WhatsApp Alert
-        user = conn.execute('SELECT name FROM users WHERE email = ?', (booking['user_email'],)).fetchone()
+        user = conn.execute('SELECT name FROM users WHERE email = ?', (ref_booking['user_email'],)).fetchone()
         name = user['name'] if user else 'Student'
+        
+        slots_list = [{'date': b['date'], 'time': b['time'], 'ist_time': b['ist_time']} for b in bookings]
         
         send_whatsapp_notification(
             name=name,
-            email=booking['user_email'],
-            date=booking['date'],
-            time_val=booking['time'],
-            tz=booking['timezone'],
-            ist_time=booking['ist_time']
+            email=ref_booking['user_email'],
+            slots=slots_list,
+            tz=ref_booking['timezone']
         )
         
         conn.close()
@@ -325,13 +327,11 @@ def verify_razorpay_payment():
             'status': 'success',
             'booking': {
                 'name': name,
-                'email': booking['user_email'],
-                'date': booking['date'],
-                'time': booking['time'],
-                'timezone': booking['timezone'],
-                'ist_time': booking['ist_time'],
-                'plan_name': booking['plan_name'],
-                'price': f"${booking['amount']}.00"
+                'email': ref_booking['user_email'],
+                'slots': slots_list,
+                'timezone': ref_booking['timezone'],
+                'plan_name': ref_booking['plan_name'],
+                'price': f"${ref_booking['amount']}.00"
             }
         })
     else:

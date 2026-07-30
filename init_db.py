@@ -29,7 +29,7 @@ def init_db():
         plan_name TEXT NOT NULL,
         amount INTEGER NOT NULL,
         payment_status TEXT NOT NULL DEFAULT 'pending',
-        razorpay_order_id TEXT UNIQUE,
+        razorpay_order_id TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(date, ist_time),
         FOREIGN KEY(user_email) REFERENCES users(email)
