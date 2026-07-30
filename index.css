@@ -1148,13 +1148,15 @@ footer { padding: 70px 0 0; }
   opacity: 0.05;
   pointer-events: none;
   z-index: -1;
-  mix-blend-mode: luminosity; /* Renders transparent-like, removing background colors! */
+  filter: invert(1); /* Inverts white background to black and dark ink to light */
+  mix-blend-mode: screen; /* Knocks out the black background completely in dark mode! */
   transition: transform 0.15s ease-out; /* Smooth transition */
 }
 
 body.light-theme .mudra-sticker {
-  opacity: 0.035;
+  filter: none; /* Keep original dark-on-light look */
   mix-blend-mode: multiply; /* Multiplies white background away on light theme! */
+  opacity: 0.035;
 }
 
 /* Shimmery Glitter particles keyframe loop */
