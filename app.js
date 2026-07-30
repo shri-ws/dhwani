@@ -668,9 +668,9 @@ document.addEventListener('DOMContentLoaded', () => {
             userState.name = cardName;
             
             if (paymentSpinner) paymentSpinner.classList.remove('hidden');
-            if (paymentLoadingText) paymentLoadingText.textContent = "Locking slot & preparing Stripe checkout...";
+            if (paymentLoadingText) paymentLoadingText.textContent = "Locking slot & generating Razorpay order...";
             
-            callAPI('/api/create-checkout-session', {
+            callAPI('/api/create-razorpay-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -684,19 +684,102 @@ document.addEventListener('DOMContentLoaded', () => {
                     price: userState.selectedPlanPrice
                 })
             }, {
-                // Production fallback automatically redirects to success with simulated sessionId
-                url: `register.html?session_id=mock_sess_${Date.now()}`
+                order_id: `order_mock_${Date.now()}`,
+                amount: userState.selectedPlanPrice === '$50.00' ? 5000 : 159900,
+                currency: 'USD',
+                key: 'rzp_test_MockRazorpayKeyId12345'
             })
             .then(data => {
-                if (paymentLoadingText) paymentLoadingText.textContent = "Redirecting to Stripe Gateway...";
-                // Redirect user directly to Stripe's payment page
-                window.location.href = data.url;
+                if (paymentLoadingText) paymentLoadingText.textContent = "Launching secure Razorpay portal...";
+                
+                // Sandbox bypass for mock configurations (prevents JavaScript errors in the browser when not locally hosting the server)
+                if (data.order_id.startsWith('order_mock_')) {
+                    setTimeout(() => {
+                        verifyRazorpayPayment({
+                            razorpay_order_id: data.order_id,
+                            razorpay_payment_id: 'pay_mock_' + Date.now(),
+                            razorpay_signature: 'sig_mock_' + Date.now()
+                        });
+                    }, 1200);
+                    return;
+                }
+
+                // Initialize standard Razorpay overlay Checkout widget
+                const options = {
+                    key: data.key,
+                    amount: data.amount,
+                    currency: data.currency,
+                    name: "Dhwani Dance School",
+                    description: `Enrollment: ${userState.selectedPlanName}`,
+                    order_id: data.order_id,
+                    handler: function(response) {
+                        verifyRazorpayPayment(response);
+                    },
+                    prefill: {
+                        name: userState.name,
+                        email: userState.email
+                    },
+                    theme: {
+                        color: "#801a2b"
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            if (paymentSpinner) paymentSpinner.classList.add('hidden');
+                        }
+                    }
+                };
+                const rzp = new window.Razorpay(options);
+                rzp.open();
             })
             .catch(err => {
                 if (paymentSpinner) paymentSpinner.classList.add('hidden');
-                alert(err.message || 'Payment creation failed. Please try again.');
+                alert(err.message || 'Razorpay order creation failed. Please try again.');
             });
         });
+
+        function verifyRazorpayPayment(paymentResponse) {
+            if (paymentLoadingText) paymentLoadingText.textContent = "Verifying secure signatures...";
+            
+            callAPI('/api/verify-razorpay-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    razorpay_order_id: paymentResponse.razorpay_order_id,
+                    razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                    razorpay_signature: paymentResponse.razorpay_signature
+                })
+            }, {
+                status: 'success',
+                booking: {
+                    name: userState.name,
+                    email: userState.email,
+                    timezone: userState.timezone,
+                    date: userState.selectedDate,
+                    time: userState.selectedTime,
+                    plan_name: userState.selectedPlanName,
+                    price: userState.selectedPlanPrice
+                }
+            })
+            .then(data => {
+                if (paymentSpinner) paymentSpinner.classList.add('hidden');
+                navigateToStep(4);
+                
+                // Update final session states
+                userState.name = data.booking.name;
+                userState.email = data.booking.email;
+                userState.timezone = data.booking.timezone;
+                userState.selectedDate = data.booking.date;
+                userState.selectedTime = data.booking.time;
+                userState.selectedPlanName = data.booking.plan_name;
+                userState.selectedPlanPrice = data.booking.price;
+
+                runWebhooksPipeline();
+            })
+            .catch(err => {
+                if (paymentSpinner) paymentSpinner.classList.add('hidden');
+                alert(err.message || 'Signature verification failed. Please contact support.');
+            });
+        }
 
 
         /* STEP 4: Success Redirection & Webhooks Simulation */
@@ -819,54 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // CHECKOUT VERIFICATION PIPELINE ON LOAD
         function checkCheckoutStatus() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const sessionId = urlParams.get('session_id');
-            const cancel = urlParams.get('cancel');
-            
-            if (cancel) {
-                alert('Payment cancellation detected. You can pick another slot.');
-                navigateToStep(3);
-                return;
-            }
-            
-            if (sessionId) {
-                navigateToStep(4);
-                if (webhookOnScreen) {
-                    webhookOnScreen.innerHTML = '<span class="webhook-status"><i class="fa-solid fa-spinner fa-spin"></i></span> Verifying secure payment...';
-                }
-                
-                callAPI(`/api/confirm-booking?session_id=${encodeURIComponent(sessionId)}`, {}, {
-                    status: 'success',
-                    booking: {
-                        name: userState.name || 'Sarah Jenkins',
-                        email: userState.email || 'sarah.jenkins@gmail.com',
-                        timezone: userState.timezone || 'America/New_York',
-                        date: userState.selectedDate || new Date().toDateString(),
-                        time: userState.selectedTime || '02:00 PM',
-                        plan_name: userState.selectedPlanName || '3-Day Trial Pass',
-                        price: userState.selectedPlanPrice || '$50.00'
-                    }
-                })
-                .then(data => {
-                    userState.name = data.booking.name;
-                    userState.email = data.booking.email;
-                    userState.timezone = data.booking.timezone;
-                    userState.selectedDate = data.booking.date;
-                    userState.selectedTime = data.booking.time;
-                    userState.selectedPlanName = data.booking.plan_name;
-                    userState.selectedPlanPrice = data.booking.price;
-                    
-                    runWebhooksPipeline();
-                })
-                .catch(err => {
-                    if (webhookOnScreen) {
-                        webhookOnScreen.className = 'webhook-item';
-                        webhookOnScreen.innerHTML = '❌ Verification error: Please contact support.';
-                    }
-                });
-            } else {
-                navigateToStep(1);
-            }
+            navigateToStep(1);
         }
 
         function getTimeZoneAbbreviation(timezoneString) {

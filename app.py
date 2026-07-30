@@ -3,7 +3,7 @@ import time
 import sqlite3
 from flask import Flask, jsonify, request
 from dotenv import load_dotenv
-import stripe
+import razorpay
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from twilio.rest import Client
@@ -12,8 +12,17 @@ load_dotenv()
 
 app = Flask(__name__)
 
-# Configure Stripe Publishable/Secret Keys
-stripe.api_key = os.getenv('STRIPE_SECRET_KEY')
+# Configure Razorpay Client
+razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', 'rzp_test_MockRazorpayKeyId12345')
+razorpay_key_secret = os.getenv('RAZORPAY_KEY_SECRET', 'MockRazorpayKeySecret67890')
+
+is_mock_razorpay = 'mock' in razorpay_key_id.lower() or 'mock' in razorpay_key_secret.lower()
+
+if not is_mock_razorpay:
+    razorpay_client = razorpay.Client(auth=(razorpay_key_id, razorpay_key_secret))
+else:
+    razorpay_client = None
+    print("[DEVELOPER MODE] Razorpay is in Mock Sandbox Mode.")
 
 DB_PATH = '/Users/shridharmac/.gemini/antigravity/scratch/ddss/bookings.db'
 
@@ -22,7 +31,7 @@ def get_db_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
-# CORS Response Header Configuration (Allows localhost frontend to call backend port)
+# CORS Response Header Configuration
 @app.after_request
 def add_cors_headers(response):
     response.headers.add('Access-Control-Allow-Origin', '*')
@@ -30,11 +39,10 @@ def add_cors_headers(response):
     response.headers.add('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
     return response
 
-# Verify Google Client ID ID token
+# Verify Google client ID token
 def verify_google_token(token):
     google_client_id = os.getenv('GOOGLE_CLIENT_ID')
     if not google_client_id or 'mock' in google_client_id:
-        # Mock payload fallback for development
         return {
             'email': 'sarah.jenkins@gmail.com',
             'name': 'Sarah Jenkins',
@@ -47,7 +55,7 @@ def verify_google_token(token):
         print("Google OAuth verification failed:", e)
         return None
 
-# Dispatches Template SMS/WhatsApp Booking notifications to Owner
+# Dispatches WhatsApp SMS Alert notifications to Owner
 def send_whatsapp_notification(name, email, date, time_val, tz, ist_time):
     account_sid = os.getenv('TWILIO_ACCOUNT_SID')
     auth_token = os.getenv('TWILIO_AUTH_TOKEN')
@@ -80,14 +88,15 @@ def send_whatsapp_notification(name, email, date, time_val, tz, ist_time):
         print(f"Real Twilio WhatsApp notification sent successfully! SID: {message.sid}")
         return True
     except Exception as e:
-        print("Failed to dispatchTwilio WhatsApp notification:", e)
+        print("Failed to dispatch Twilio WhatsApp notification:", e)
         return False
 
 
 @app.route('/api/config', methods=['GET'])
 def get_config():
     return jsonify({
-        'google_client_id': os.getenv('GOOGLE_CLIENT_ID', '107384729102-mockgoogleclientid.apps.googleusercontent.com')
+        'google_client_id': os.getenv('GOOGLE_CLIENT_ID', '107384729102-mockgoogleclientid.apps.googleusercontent.com'),
+        'razorpay_key_id': razorpay_key_id
     })
 
 
@@ -105,7 +114,6 @@ def google_auth():
     email = user_info.get('email')
     name = user_info.get('name', 'Student')
     
-    # Save user details to database
     conn = get_db_connection()
     try:
         conn.execute('INSERT OR REPLACE INTO users (email, name) VALUES (?, ?)', (email, name))
@@ -131,7 +139,6 @@ def check_slots():
         return jsonify({'error': 'Date parameter missing'}), 400
         
     conn = get_db_connection()
-    # Query only completed or pending locked transactions
     bookings = conn.execute(
         "SELECT ist_time FROM bookings WHERE date = ? AND payment_status IN ('completed', 'pending')",
         (date,)
@@ -142,8 +149,8 @@ def check_slots():
     return jsonify({'booked_slots': booked_slots})
 
 
-@app.route('/api/create-checkout-session', methods=['POST'])
-def create_checkout_session():
+@app.route('/api/create-razorpay-order', methods=['POST'])
+def create_razorpay_order():
     data = request.json or {}
     name = data.get('name')
     email = data.get('email')
@@ -171,87 +178,95 @@ def create_checkout_session():
         return jsonify({'error': 'This time slot was just booked by another student. Please pick another slot.'}), 409
         
     # Create temporary slot reservation to lock it during checkout
-    stripe_session_id = f"sess_temp_{int(time.time())}"
+    temp_order_id = f"order_temp_{int(time.time())}"
     try:
         conn.execute('''
-            INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, stripe_session_id)
+            INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-        ''', (email, date, time_val, timezone, ist_time, plan_name, int(price_amount), stripe_session_id))
+        ''', (email, date, time_val, timezone, ist_time, plan_name, int(price_amount), temp_order_id))
         conn.commit()
     except Exception as e:
         conn.close()
         return jsonify({'error': 'Slot locking failed. It might have been selected just now.'}), 409
     conn.close()
 
-    # 2. Redirect to Stripe
-    if not stripe.api_key or 'mock' in stripe.api_key:
-        # Mock payment verification URL for local development
-        mock_id = f"mock_sess_{int(time.time())}"
-        # Update session ID in db
+    # 2. Generate Razorpay Order
+    amount_in_cents = int(price_amount * 100)
+    
+    if is_mock_razorpay:
+        # Simulate Razorpay Order payload for local dev
+        mock_id = f"order_mock_{int(time.time())}"
+        
         conn = get_db_connection()
-        conn.execute('UPDATE bookings SET stripe_session_id = ? WHERE stripe_session_id = ?', (mock_id, stripe_session_id))
+        conn.execute('UPDATE bookings SET razorpay_order_id = ? WHERE razorpay_order_id = ?', (mock_id, temp_order_id))
         conn.commit()
         conn.close()
         
-        mock_url = f"http://localhost:8080/register.html?session_id={mock_id}"
-        return jsonify({'id': mock_id, 'url': mock_url})
+        return jsonify({
+            'order_id': mock_id,
+            'amount': amount_in_cents,
+            'currency': 'USD',
+            'key': razorpay_key_id,
+            'prefill': {
+                'name': name,
+                'email': email
+            }
+        })
 
     try:
-        checkout_session = stripe.checkout.Session.create(
-            payment_method_types=['card'],
-            line_items=[
-                {
-                    'price_data': {
-                        'currency': 'usd',
-                        'product_data': {
-                            'name': f"Dhwani - {plan_name}",
-                            'description': f"Trial Lesson on {date} at {time_val} ({timezone}) / {ist_time}",
-                        },
-                        'unit_amount': int(price_amount * 100),
-                    },
-                    'quantity': 1,
-                },
-            ],
-            mode='payment',
-            success_url=f"http://localhost:8080/register.html?session_id={{CHECKOUT_SESSION_ID}}",
-            cancel_url="http://localhost:8080/register.html?cancel=true",
-            metadata={
-                'temp_session_id': stripe_session_id
-            }
-        )
+        # Create real Razorpay order in USD
+        order_data = {
+            'amount': amount_in_cents,
+            'currency': 'USD',
+            'receipt': f"receipt_{int(time.time())}",
+            'payment_capture': 1 # auto-capture payment on authorization
+        }
+        order = razorpay_client.order.create(data=order_data)
         
-        # Link real Stripe checkout session id
+        # Link real Razorpay order ID to booking
         conn = get_db_connection()
-        conn.execute('UPDATE bookings SET stripe_session_id = ? WHERE stripe_session_id = ?', (checkout_session.id, stripe_session_id))
+        conn.execute('UPDATE bookings SET razorpay_order_id = ? WHERE razorpay_order_id = ?', (order['id'], temp_order_id))
         conn.commit()
         conn.close()
         
-        return jsonify({'id': checkout_session.id, 'url': checkout_session.url})
+        return jsonify({
+            'order_id': order['id'],
+            'amount': amount_in_cents,
+            'currency': 'USD',
+            'key': razorpay_key_id,
+            'prefill': {
+                'name': name,
+                'email': email
+            }
+        })
     except Exception as e:
-        # Release the lock if Stripe session creation fails
+        # Release the lock if order creation fails
         conn = get_db_connection()
-        conn.execute('DELETE FROM bookings WHERE stripe_session_id = ?', (stripe_session_id,))
+        conn.execute('DELETE FROM bookings WHERE razorpay_order_id = ?', (temp_order_id,))
         conn.commit()
         conn.close()
         return jsonify({'error': str(e)}), 400
 
 
-@app.route('/api/confirm-booking', methods=['GET'])
-def confirm_booking():
-    session_id = request.args.get('session_id')
-    if not session_id:
-        return jsonify({'error': 'session_id missing'}), 400
+@app.route('/api/verify-razorpay-payment', methods=['POST'])
+def verify_razorpay_payment():
+    data = request.json or {}
+    order_id = data.get('razorpay_order_id')
+    payment_id = data.get('razorpay_payment_id')
+    signature = data.get('razorpay_signature')
+    
+    if not order_id or not payment_id:
+        return jsonify({'error': 'Order ID or Payment ID missing'}), 400
         
     conn = get_db_connection()
-    booking = conn.execute('SELECT * FROM bookings WHERE stripe_session_id = ?', (session_id,)).fetchone()
+    booking = conn.execute('SELECT * FROM bookings WHERE razorpay_order_id = ?', (order_id,)).fetchone()
     
     if not booking:
         conn.close()
-        return jsonify({'error': 'Booking session not found'}), 404
+        return jsonify({'error': 'Booking order not found'}), 404
         
     # Check if payment is already confirmed
     if booking['payment_status'] == 'completed':
-        # Retrieve user email
         user = conn.execute('SELECT name FROM users WHERE email = ?', (booking['user_email'],)).fetchone()
         conn.close()
         return jsonify({
@@ -268,22 +283,27 @@ def confirm_booking():
             }
         })
         
-    # Verify transaction payment status
-    is_paid = False
-    if session_id.startswith('mock_sess_'):
-        is_paid = True
+    # Verify transaction signature authenticity
+    is_valid = False
+    if order_id.startswith('order_mock_') or is_mock_razorpay:
+        is_valid = True
     else:
         try:
-            session = stripe.checkout.Session.retrieve(session_id)
-            if session.payment_status == 'paid':
-                is_paid = True
+            # Check signature hash integrity using Razorpay SDK
+            params_dict = {
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': payment_id,
+                'razorpay_signature': signature
+            }
+            razorpay_client.utility.verify_payment_signature(params_dict)
+            is_valid = True
         except Exception as e:
-            print("Stripe retrieval error:", e)
+            print("Razorpay signature validation failed:", e)
             
-    if is_paid:
+    if is_valid:
         conn.execute(
-            "UPDATE bookings SET payment_status = 'completed' WHERE stripe_session_id = ?",
-            (session_id,)
+            "UPDATE bookings SET payment_status = 'completed' WHERE razorpay_order_id = ?",
+            (order_id,)
         )
         conn.commit()
         
@@ -316,8 +336,7 @@ def confirm_booking():
         })
     else:
         conn.close()
-        return jsonify({'status': 'pending', 'error': 'Payment not completed yet'}), 402
+        return jsonify({'status': 'failed', 'error': 'Signature verification failed'}), 400
 
 if __name__ == '__main__':
-    # Start Flask API server locally on Port 5000
     app.run(port=5000, debug=True)
