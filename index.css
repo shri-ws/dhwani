@@ -217,6 +217,10 @@ nav {
   cursor: pointer;
 }
 
+.mobile-menu {
+  display: none;
+}
+
 @media (max-width: 840px) {
   .nav-links, .nav-cta.desktop { display: none; }
   .nav-toggle { display: block; }
