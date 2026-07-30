@@ -105,7 +105,7 @@
           </div>
         </div>
 
-        <button class="nav-cta desktop open-booking-trigger">Book Trial ↗</button>
+        <a href="register.html" class="nav-cta desktop">Book Trial ↗</a>
       </div>
 
       <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
@@ -117,7 +117,7 @@
       <a href="#founder">Founder</a>
       <a href="#social">Watch</a>
       <a href="#pricing">Pricing</a>
-      <a href="#" class="open-booking-trigger">Book Trial ↗</a>
+      <a href="register.html">Book Trial ↗</a>
     </div>
   </div>
 </header>
@@ -133,7 +133,7 @@
     <h1>Experience Bharatanatyam,<br>taught one dancer at a time.</h1>
     <p class="lede">A private, live, one-on-one classical dance education platform — connecting a 15-year Carnatic-trained guru in India with students anywhere in the world.</p>
     <div class="hero-actions">
-      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"></path></svg></button>
+      <a href="register.html" class="btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px;">Book a 3-Day Trial <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"></path></svg></a>
       <a class="btn-secondary" href="classes.html">Explore programs</a>
     </div>
   </div>
@@ -213,13 +213,13 @@
 </section>
 
 <!-- Split Columns Block -->
-<div class="split">
+<div id="pricing" class="split">
   <div class="split-dots" id="splitDots"></div>
   <div class="split-grid wrap" style="max-width:1180px;padding:0;">
     <div class="split-col reveal">
       <span class="eyebrow">Start light</span>
       <h2>New to Bharatanatyam?<br>Begin with a trial.</h2>
-      <button class="btn-primary open-booking-trigger">Book a 3-Day Trial</button>
+      <a href="register.html" class="btn-primary" style="display: inline-flex; align-items: center; justify-content: center;">Book a 3-Day Trial</a>
     </div>
     <div class="split-col reveal">
       <span class="eyebrow">Bring the family</span>
@@ -271,86 +271,6 @@
 </section>
 
 <!-- Inserted: Booking modal, Login modal, Lightbox, Classroom modal, and Member Dashboard required by app.js -->
-
-<!-- BOOKING / REGISTRATION MODAL (multi-step) -->
-<div id="modal-backdrop" class="modal-backdrop" aria-hidden="true">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
-    <button id="modal-close-btn" aria-label="Close modal" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
-    <h3 id="booking-title">Book a Trial</h3>
-
-    <!-- Step indicators -->
-    <div style="display:flex; gap:12px; align-items:center; margin:12px 0 18px 0;">
-      <div id="step-1-indicator" class="step-indicator">1</div>
-      <div id="line-1" class="step-line"></div>
-      <div id="step-2-indicator" class="step-indicator">2</div>
-      <div id="line-2" class="step-line"></div>
-      <div id="step-3-indicator" class="step-indicator">3</div>
-      <div id="line-3" class="step-line"></div>
-      <div id="step-4-indicator" class="step-indicator">4</div>
-    </div>
-
-    <!-- Step contents -->
-    <div id="step-1-content" class="step-content">
-      <p>Sign in to continue.</p>
-      <button id="google-auth-btn" class="btn">Continue with Google</button>
-      <div id="auth-spinner" class="hidden">Connecting...</div>
-    </div>
-
-    <div id="step-2-content" class="step-content hidden">
-      <h4>Select date & time</h4>
-      <div>Detected timezone: <span id="client-timezone">—</span></div>
-      <div id="days-wrapper" style="display:flex; gap:8px; margin-top:12px;"></div>
-      <div id="slots-wrapper" style="display:flex; gap:8px; margin-top:12px;"></div>
-      <div style="margin-top:12px;">
-        <button id="back-to-step-1" class="btn">Back</button>
-        <button id="confirm-booking-btn" class="btn btn-primary" disabled>Confirm</button>
-      </div>
-    </div>
-
-    <div id="step-3-content" class="step-content hidden">
-      <h4>Payment</h4>
-      <div style="margin-bottom:8px;">
-        <div class="pricing-card-option" data-price="50" data-name="3-Day Pass">3-Day Pass — $50</div>
-        <div class="pricing-card-option" data-price="1599" data-name="Certification Year">Certification — $1,599</div>
-        <div class="pricing-card-option" data-price="local" data-name="Local Course">Local Course (choose)</div>
-      </div>
-
-      <div id="local-course-container" style="margin-bottom:8px; display:none;">
-        <label for="local-course-select">Choose local course</label>
-        <select id="local-course-select"></select>
-      </div>
-
-      <div style="margin:8px 0;">Amount: <span id="checkout-amount-display">$50.00</span></div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button id="submit-payment-btn" class="btn btn-primary">Authorize & Secure Spot</button>
-        <div id="payment-spinner" class="hidden">...</div>
-        <div id="payment-loading-text"></div>
-      </div>
-
-      <div style="margin-top:12px;">
-        <input type="checkbox" id="whatsapp-consent"><label for="whatsapp-consent">Receive WhatsApp updates</label>
-      </div>
-      <div style="margin-top:12px;"><button id="back-to-step-2" class="btn">Back</button></div>
-    </div>
-
-    <div id="step-4-content" class="step-content hidden">
-      <h4>You're booked — running post-booking hooks</h4>
-      <div id="webhook-on-screen" class="webhook-item pending"><div class="webhook-status">⏳</div><div>On-screen booking rendered</div></div>
-      <div id="webhook-email" class="webhook-item pending"><div class="webhook-status">⏳</div><div>Email delivery</div></div>
-      <div id="webhook-whatsapp" class="webhook-item pending"><div class="webhook-status">⏳</div><div id="wa-webhook-description">WhatsApp delivery</div></div>
-
-      <div id="mock-email-device" class="hidden" style="margin-top:12px; padding:8px; border:1px solid #eee; border-radius:6px;">Mock email preview: <span id="email-to-name"></span> (<span id="webhook-email-val"></span>)</div>
-      <div id="mock-whatsapp-device" class="hidden" style="margin-top:8px; padding:8px; border:1px solid #eee; border-radius:6px;">Mock WA preview: <span id="wa-to-name"></span></div>
-
-      <div style="margin-top:12px; display:flex; align-items:center; gap:10px;">
-        <div>Redirecting in <span id="redirect-counter">5</span>s</div>
-        <div style="flex:1; background:#eee; height:6px; border-radius:3px; overflow:hidden;"><div id="countdown-progress" style="height:6px; background:#EACB7C; width:100%;"></div></div>
-        <button id="bypass-redirect-btn" class="btn btn-secondary">Go now</button>
-      </div>
-    </div>
-
-  </div>
-</div>
 
 <!-- LOGIN MODAL -->
 <div id="login-modal-backdrop" class="modal-backdrop">
@@ -423,11 +343,6 @@
         <h4>Elsewhere</h4>
         <a href="https://instagram.com/dds.artists" target="_blank" rel="noopener">Instagram</a>
         <a href="https://youtube.com/@ShriPallavi9" target="_blank" rel="noopener">YouTube</a>
-      </div>
-      <div class="footer-col">
-        <h4>Trust</h4>
-        <a href="classes.html">Guardian participation</a>
-        <a href="classes.html">Pricing details</a>
       </div>
     </div>
   </div>

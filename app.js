@@ -323,377 +323,376 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
-    /* --- REGISTRATION MODAL CONTROLLER (STEP-BY-STEP) --- */
+    /* --- REGISTRATION MODAL / PAGE CONTROLLER (STEP-BY-STEP) --- */
     
-    const openModal = () => {
-        modalBackdrop.classList.add('active');
-        navigateToStep(1);
-    };
-
-    const closeModal = () => {
-        modalBackdrop.classList.remove('active');
-    };
-
-    openBookingTriggers.forEach(btn => btn.addEventListener('click', openModal));
-    modalCloseBtn.addEventListener('click', closeModal);
-    
-    modalBackdrop.addEventListener('click', (e) => {
-        if (e.target === modalBackdrop) closeModal();
-    });
-
-    function navigateToStep(stepNum) {
-        userState.currentStep = stepNum;
+    if (googleAuthBtn && confirmBookingBtn && submitPaymentBtn) {
         
-        stepContents.forEach((content, index) => {
-            if (index === stepNum - 1) {
-                content.classList.remove('hidden');
-            } else {
-                content.classList.add('hidden');
-            }
-        });
-
-        stepIndicators.forEach((indicator, index) => {
-            if (index < stepNum) {
-                indicator.classList.add('active');
-            } else {
-                indicator.classList.remove('active');
-            }
-        });
-
-        stepLines.forEach((line, index) => {
-            if (index < stepNum - 1) {
-                line.classList.add('active');
-            } else {
-                line.classList.remove('active');
-            }
-        });
-
-        if (stepNum === 2) {
-            setupSmartScheduler();
-        }
-    }
-
-    // STEP 1: Google OAuth (Simulated browser identity popup chooser)
-    googleAuthBtn.addEventListener('click', () => {
-        const googleDialog = document.createElement('div');
-        googleDialog.style.cssText = `
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(10, 4, 5, 0.85);
-            z-index: 10000;
-            display: flex; align-items: center; justify-content: center;
-            backdrop-filter: blur(8px);
-        `;
-        googleDialog.innerHTML = `
-            <div style="background: #ffffff; color: #202124; width: 400px; border-radius: 8px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: 'Roboto', sans-serif; text-align: left; position: relative; border: 1px solid rgba(255,255,255,0.1);">
-                <div style="text-align: center; margin-bottom: 25px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" style="margin-bottom: 10px; display: inline-block;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.87-2.6-3.3-4.53-6.16-4.53z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                    <h3 style="font-size: 1.25rem; font-weight: 500; margin: 0; color: #202124; font-family: sans-serif;">Sign in with Google</h3>
-                    <p style="font-size: 0.85rem; color: #5f6368; margin-top: 5px; font-family: sans-serif;">to continue to Dhwani Dance Academy</p>
-                </div>
-                
-                <div style="border: 1px solid #dadce0; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s;" id="google-choose-jenkins">
-                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #801a2b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; font-family: sans-serif;">S</div>
-                    <div style="font-family: sans-serif;">
-                        <strong style="display: block; font-size: 0.85rem; color: #3c4043;">Sarah Jenkins</strong>
-                        <span style="font-size: 0.75rem; color: #5f6368;">sarah.jenkins@gmail.com</span>
-                    </div>
-                </div>
-
-                <div style="margin-top: 20px; font-size: 0.7rem; color: #5f6368; line-height: 1.4; font-family: sans-serif;">
-                    To continue, Google will share your name, email address, language preference, and profile picture with Dhwani Dance Academy.
-                </div>
-            </div>
-        `;
-        document.body.appendChild(googleDialog);
-        
-        googleDialog.querySelector('#google-choose-jenkins').addEventListener('click', () => {
-            googleDialog.querySelector('#google-choose-jenkins').innerHTML = `
-                <div style="margin: 0 auto; text-align: center; padding: 8px; width: 100%;">
-                    <div class="wh-spinner" style="border-top-color: #4285F4; width: 20px; height: 20px;"></div>
-                    <p style="font-size: 0.8rem; color: #5f6368; margin-top: 8px; font-family: sans-serif;">Connecting secure session...</p>
-                </div>
-            `;
-            setTimeout(() => {
-                googleDialog.remove();
-                webhookEmailVal.textContent = userState.email;
-                navigateToStep(2);
-            }, 1300);
-        });
-
-        googleDialog.addEventListener('click', (e) => {
-            if (e.target === googleDialog) googleDialog.remove();
-        });
-    });
-
-    // STEP 2: Timezone and dynamic scheduling slot conversions (India Standard Time Constraint)
-    backToStep1.addEventListener('click', () => navigateToStep(1));
-
-    function setupSmartScheduler() {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
-        userState.timezone = tz;
-        clientTimezoneText.textContent = `${tz} (${getTimeZoneAbbreviation(tz)})`;
-
-        daysWrapper.innerHTML = '';
-        slotsWrapper.innerHTML = '';
-        confirmBookingBtn.disabled = true;
-        
-        // Generate next 3 days
-        const days = [];
-        const baseDate = new Date();
-        for (let i = 1; i <= 3; i++) {
-            const nextDay = new Date(baseDate);
-            nextDay.setDate(baseDate.getDate() + i);
-            days.push(nextDay);
-        }
-
-        // Render localized calendar cards
-        days.forEach((date, i) => {
-            const dayOption = document.createElement('div');
-            dayOption.classList.add('day-option');
-            if (i === 0) dayOption.classList.add('active');
-            
-            const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
-            const dayDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-            
-            dayOption.innerHTML = `
-                <span class="day-name">${dayName}</span>
-                <span class="day-date">${dayDate}</span>
-            `;
-            
-            dayOption.dataset.fullDate = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            daysWrapper.appendChild(dayOption);
-
-            dayOption.addEventListener('click', () => {
-                document.querySelectorAll('.day-option').forEach(opt => opt.classList.remove('active'));
-                dayOption.classList.add('active');
-                userState.selectedDate = dayOption.dataset.fullDate;
-                renderTimeSlots(date, tz);
-            });
-        });
-
-        userState.selectedDate = days[0].toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        renderTimeSlots(days[0], tz);
-    }
-
-    // Dynamic slot renderer mapping India Standard Time (IST) operational windows (07:30 AM to 09:30 PM IST)
-    function renderTimeSlots(dateObj, timezone) {
-        slotsWrapper.innerHTML = '';
-        confirmBookingBtn.disabled = true;
-
-        // School operates at selective slots in IST (UTC+5.5)
-        // E.g., 08:30 AM IST (03:00 AM UTC), 01:30 PM IST (08:00 AM UTC), 05:30 PM IST (12:00 PM UTC), 08:30 PM IST (03:00 PM UTC)
-        const istHours = [8.5, 13.5, 17.5, 20.5]; 
-
-        istHours.forEach(istHour => {
-            const tempDate = new Date(dateObj);
-            
-            // Convert IST hours to UTC hours (IST is UTC + 5.5)
-            const decUtcHour = istHour - 5.5;
-            const utcHour = Math.floor(decUtcHour);
-            const utcMin = (decUtcHour % 1) * 60;
-            
-            tempDate.setUTCHours(utcHour, utcMin, 0, 0);
-
-            // Format hours using the student's local timezone
-            const formattedTime = tempDate.toLocaleTimeString('en-US', {
-                timeZone: timezone,
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
-
-            const slotOpt = document.createElement('div');
-            slotOpt.classList.add('slot-option');
-            slotOpt.textContent = formattedTime;
-            
-            slotsWrapper.appendChild(slotOpt);
-
-            slotOpt.addEventListener('click', () => {
-                document.querySelectorAll('.slot-option').forEach(opt => opt.classList.remove('active'));
-                slotOpt.classList.add('active');
-                userState.selectedTime = formattedTime;
-                confirmBookingBtn.disabled = false;
-            });
-        });
-    }
-
-    confirmBookingBtn.addEventListener('click', () => {
-        navigateToStep(3);
-    });
-
-    // Helper for timezone abbreviation
-    function getTimeZoneAbbreviation(timezoneString) {
-        try {
-            return new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timeZone: timezoneString })
-                .formatToParts(new Date())
-                .find(part => part.type === 'timeZoneName').value;
-        } catch (e) {
-            return 'EST';
-        }
-    }
-
-
-    /* STEP 3: Premium Checkout UI */
-    
-    backToStep2.addEventListener('click', () => navigateToStep(2));
-
-    priceOptions.forEach(card => {
-        card.addEventListener('click', () => {
-            priceOptions.forEach(opt => opt.classList.remove('active'));
-            card.classList.add('active');
-            
-            const price = card.dataset.price;
-            const name = card.dataset.name;
-            
-            if (price === '50') {
-                userState.selectedPlanName = name;
-                userState.selectedPlanPrice = '$50.00';
-                checkoutAmountDisplay.textContent = '$50.00';
-                submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
-            } else if (price === '1599') {
-                userState.selectedPlanName = name;
-                userState.selectedPlanPrice = '$1,599.00';
-                checkoutAmountDisplay.textContent = '$1,599.00';
-                submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Set Up 0% EMI ($133.25/mo)';
-            } else if (price === 'local') {
-                updateLocalSelection();
-            }
-        });
-    });
-
-    submitPaymentBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const cardNameInput = document.getElementById('card-name').value || 'Sarah Jenkins';
-        userState.name = cardNameInput;
-        
-        paymentSpinner.classList.remove('hidden');
-        paymentLoadingText.textContent = "Connecting Stripe gateway...";
-        
-        setTimeout(() => {
-            paymentLoadingText.textContent = "Processing credit card split-tokenization...";
-            setTimeout(() => {
-                paymentLoadingText.textContent = "Authorizing transaction...";
-                setTimeout(() => {
-                    paymentSpinner.classList.add('hidden');
-                    navigateToStep(4);
-                    runWebhooksPipeline();
-                }, 1000);
-            }, 800);
-        }, 1000);
-    });
-
-
-    /* STEP 4: Success Redirection & Webhooks Simulation */
-    
-    function runWebhooksPipeline() {
-        // Reset webhooks visual states
-        webhookOnScreen.className = 'webhook-item pending';
-        webhookEmail.className = 'webhook-item pending';
-        webhookWhatsapp.className = 'webhook-item pending';
-        mockEmailDevice.classList.add('hidden');
-        mockWhatsappDevice.classList.add('hidden');
-        bypassRedirectBtn.disabled = true;
-
-        const isWhatsAppOptedIn = whatsappConsent.checked;
-
-        // Custom device payloads updates
-        document.getElementById('email-to-name').textContent = userState.name;
-        document.getElementById('wa-to-name').textContent = userState.name;
-        document.querySelectorAll('.email-time-val').forEach(el => {
-            el.textContent = `${userState.selectedDate} at ${userState.selectedTime}`;
-        });
-
-        // Trigger logs
-        setTimeout(() => {
-            // 1. Success on-screen
-            webhookOnScreen.className = 'webhook-item success';
-            webhookOnScreen.querySelector('.webhook-status').innerHTML = '<i class="fa-solid fa-circle-check wh-check"></i>';
-            
-            setTimeout(() => {
-                // 2. Email pipeline
-                webhookEmail.className = 'webhook-item success';
-                webhookEmail.querySelector('.webhook-status').innerHTML = '<i class="fa-solid fa-circle-check wh-check"></i>';
-                mockEmailDevice.classList.remove('hidden');
-                
-                setTimeout(() => {
-                    // 3. WhatsApp pipeline dependent on GDPR opt-in checkbox
-                    if (isWhatsAppOptedIn) {
-                        webhookWhatsapp.className = 'webhook-item success';
-                        webhookWhatsapp.querySelector('.webhook-status').innerHTML = '<i class="fa-solid fa-circle-check wh-check"></i>';
-                        waWebhookDescription.textContent = "Push notification verification successful. Message delivered.";
-                        mockWhatsappDevice.classList.remove('hidden');
-                    } else {
-                        webhookWhatsapp.className = 'webhook-item';
-                        webhookWhatsapp.querySelector('.webhook-icon').style.color = 'var(--text-muted)';
-                        webhookWhatsapp.querySelector('.webhook-icon').style.background = 'rgba(255,255,255,0.02)';
-                        webhookWhatsapp.querySelector('.webhook-status').innerHTML = '<i class="fa-solid fa-circle-minus" style="color: var(--text-muted);"></i>';
-                        waWebhookDescription.textContent = "Skipped. Customer opted out of WhatsApp updates (GDPR Compliance).";
-                        mockWhatsappDevice.classList.add('hidden');
-                    }
-                    
-                    bypassRedirectBtn.disabled = false;
-                    startRedirectTimer();
-                }, 1200);
-            }, 1200);
-        }, 800);
-    }
-
-    let redirectTimer = null;
-    function startRedirectTimer() {
-        let secondsLeft = 5;
-        redirectCounter.textContent = secondsLeft;
-        countdownProgress.style.width = '100%';
-        
-        let width = 100;
-        const intervalTime = 100;
-        const stepWidth = 100 / (5000 / intervalTime);
-
-        clearInterval(redirectTimer);
-        
-        redirectTimer = setInterval(() => {
-            width -= stepWidth;
-            countdownProgress.style.width = `${Math.max(0, width)}%`;
-
-            if (width % 20 === 0) {
-                secondsLeft = Math.ceil((width / 100) * 5);
-                redirectCounter.textContent = Math.max(0, secondsLeft);
-            }
-
-            if (width <= 0) {
-                clearInterval(redirectTimer);
-                redirectToDashboard();
-            }
-        }, intervalTime);
-    }
-
-    bypassRedirectBtn.addEventListener('click', () => {
-        clearInterval(redirectTimer);
-        redirectToDashboard();
-    });
-
-    function redirectToDashboard() {
-        closeModal();
-        
-        // Define session object to save in localstorage
-        const newSession = {
-            name: userState.name,
-            email: userState.email,
-            timezone: userState.timezone,
-            date: userState.selectedDate,
-            time: userState.selectedTime,
-            planName: userState.selectedPlanName,
-            planPrice: userState.selectedPlanPrice
+        const openModal = () => {
+            if (modalBackdrop) modalBackdrop.classList.add('active');
+            navigateToStep(1);
         };
 
-        localStorage.setItem('userSession', JSON.stringify(newSession));
-        activeSession = newSession;
-        updateAuthUI(newSession);
+        const closeModal = () => {
+            if (modalBackdrop) modalBackdrop.classList.remove('active');
+        };
 
-        // Smooth scroll to dashboard
-        setTimeout(() => {
-            memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 300);
+        if (openBookingTriggers) {
+            openBookingTriggers.forEach(btn => btn.addEventListener('click', openModal));
+        }
+        if (modalCloseBtn) {
+            modalCloseBtn.addEventListener('click', closeModal);
+        }
+        
+        if (modalBackdrop) {
+            modalBackdrop.addEventListener('click', (e) => {
+                if (e.target === modalBackdrop) closeModal();
+            });
+        }
+
+        function navigateToStep(stepNum) {
+            userState.currentStep = stepNum;
+            
+            stepContents.forEach((content, index) => {
+                if (content) {
+                    if (index === stepNum - 1) {
+                        content.classList.remove('hidden');
+                    } else {
+                        content.classList.add('hidden');
+                    }
+                }
+            });
+
+            stepIndicators.forEach((indicator, index) => {
+                if (indicator) {
+                    if (index < stepNum) {
+                        indicator.classList.add('active');
+                    } else {
+                        indicator.classList.remove('active');
+                    }
+                }
+            });
+
+            stepLines.forEach((line, index) => {
+                if (line) {
+                    if (index < stepNum - 1) {
+                        line.classList.add('active');
+                    } else {
+                        line.classList.remove('active');
+                    }
+                }
+            });
+
+            if (stepNum === 2) {
+                setupSmartScheduler();
+            }
+        }
+
+        // STEP 1: Google OAuth (Dynamic Student identity popup chooser)
+        googleAuthBtn.addEventListener('click', () => {
+            const regNameInput = document.getElementById('reg-name');
+            const regEmailInput = document.getElementById('reg-email');
+            
+            const nameVal = (regNameInput ? regNameInput.value : '').trim() || 'Sarah Jenkins';
+            const emailVal = (regEmailInput ? regEmailInput.value : '').trim() || 'sarah.jenkins@gmail.com';
+            
+            userState.name = nameVal;
+            userState.email = emailVal;
+
+            const googleDialog = document.createElement('div');
+            googleDialog.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(10, 4, 5, 0.85);
+                z-index: 10000;
+                display: flex; align-items: center; justify-content: center;
+                backdrop-filter: blur(8px);
+            `;
+            googleDialog.innerHTML = `
+                <div style="background: #ffffff; color: #202124; width: 400px; border-radius: 8px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: 'Roboto', sans-serif; text-align: left; position: relative; border: 1px solid rgba(255,255,255,0.1);">
+                    <div style="text-align: center; margin-bottom: 25px;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" style="margin-bottom: 10px; display: inline-block;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.87-2.6-3.3-4.53-6.16-4.53z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                        <h3 style="font-size: 1.25rem; font-weight: 500; margin: 0; color: #202124; font-family: sans-serif;">Sign in with Google</h3>
+                        <p style="font-size: 0.85rem; color: #5f6368; margin-top: 5px; font-family: sans-serif;">to continue to Dhwani Dance Academy</p>
+                    </div>
+                    
+                    <div style="border: 1px solid #dadce0; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s;" id="google-choose-jenkins">
+                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #801a2b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; font-family: sans-serif;">${nameVal[0] || 'S'}</div>
+                        <div style="font-family: sans-serif;">
+                            <strong style="display: block; font-size: 0.85rem; color: #3c4043;">${nameVal}</strong>
+                            <span style="font-size: 0.75rem; color: #5f6368;">${emailVal}</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px; font-size: 0.7rem; color: #5f6368; line-height: 1.4; font-family: sans-serif;">
+                        To continue, Google will share your name, email address, language preference, and profile picture with Dhwani Dance Academy.
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(googleDialog);
+            
+            googleDialog.querySelector('#google-choose-jenkins').addEventListener('click', () => {
+                googleDialog.querySelector('#google-choose-jenkins').innerHTML = `
+                    <div style="margin: 0 auto; text-align: center; padding: 8px; width: 100%;">
+                        <div class="wh-spinner" style="border-top-color: #4285F4; width: 20px; height: 20px;"></div>
+                        <p style="font-size: 0.8rem; color: #5f6368; margin-top: 8px; font-family: sans-serif;">Connecting secure session...</p>
+                    </div>
+                `;
+                setTimeout(() => {
+                    googleDialog.remove();
+                    if (webhookEmailVal) webhookEmailVal.textContent = userState.email;
+                    navigateToStep(2);
+                }, 1300);
+            });
+
+            googleDialog.addEventListener('click', (e) => {
+                if (e.target === googleDialog) googleDialog.remove();
+            });
+        });
+
+        // STEP 2: Timezone and dynamic scheduling slot conversions (India Standard Time Constraint)
+        backToStep1.addEventListener('click', () => navigateToStep(1));
+
+        function setupSmartScheduler() {
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+            userState.timezone = tz;
+            if (clientTimezoneText) clientTimezoneText.textContent = `${tz} (${getTimeZoneAbbreviation(tz)})`;
+
+            daysWrapper.innerHTML = '';
+            slotsWrapper.innerHTML = '';
+            confirmBookingBtn.disabled = true;
+            
+            // Generate next 3 days
+            const days = [];
+            const baseDate = new Date();
+            for (let i = 1; i <= 3; i++) {
+                const nextDay = new Date(baseDate);
+                nextDay.setDate(baseDate.getDate() + i);
+                days.push(nextDay);
+            }
+
+            // Render localized calendar cards
+            days.forEach((day, index) => {
+                const tab = document.createElement('button');
+                tab.className = `day-tab ${index === 0 ? 'active' : ''}`;
+                
+                const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                tab.textContent = day.toLocaleDateString('en-US', options);
+                tab.dataset.dateString = day.toDateString();
+                
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    renderSlotsForDate(new Date(tab.dataset.dateString));
+                });
+                
+                daysWrapper.appendChild(tab);
+            });
+
+            // Initial slots render
+            renderSlotsForDate(days[0]);
+        }
+
+        function renderSlotsForDate(dateObj) {
+            slotsWrapper.innerHTML = '';
+            confirmBookingBtn.disabled = true;
+            userState.selectedDate = dateObj.toDateString();
+
+            // Mapped schedule slots in IST (10 AM to 6 PM IST)
+            const baseISTTimes = [
+                { hr: 10, min: 0 },
+                { hr: 11, min: 30 },
+                { hr: 14, min: 0 },
+                { hr: 15, min: 30 },
+                { hr: 17, min: 0 }
+            ];
+
+            baseISTTimes.forEach(time => {
+                // Construct Date object in Indian Standard Time (UTC+5:30)
+                const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}-${String(dateObj.getDate()).padStart(2,'0')}`;
+                const istISO = `${dateStr}T${String(time.hr).padStart(2,'0')}:${String(time.min).padStart(2,'0')}:00+05:30`;
+                const istDateObj = new Date(istISO);
+
+                // Convert to user local time
+                const localTimeString = istDateObj.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+
+                const slotCard = document.createElement('div');
+                slotCard.className = 'slot-card';
+                slotCard.innerHTML = `
+                    <div style="font-weight:600; font-size:0.9rem;">${localTimeString}</div>
+                    <div style="font-size:0.7rem; color:var(--jasmine-faint); margin-top:3px;">${getTimeZoneAbbreviation(userState.timezone)}</div>
+                `;
+
+                slotCard.addEventListener('click', () => {
+                    document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
+                    slotCard.classList.add('selected');
+                    userState.selectedTime = localTimeString;
+                    confirmBookingBtn.disabled = false;
+                });
+
+                slotsWrapper.appendChild(slotCard);
+            });
+        }
+
+        confirmBookingBtn.addEventListener('click', () => {
+            navigateToStep(3);
+        });
+
+        // STEP 3: Secure Checkout Elements
+        priceOptions.forEach(card => {
+            card.addEventListener('click', () => {
+                priceOptions.forEach(opt => opt.classList.remove('active'));
+                card.classList.add('active');
+                
+                const price = card.dataset.price;
+                const name = card.dataset.name;
+                
+                if (price === '50') {
+                    userState.selectedPlanName = name;
+                    userState.selectedPlanPrice = '$50.00';
+                    checkoutAmountDisplay.textContent = '$50.00';
+                    submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
+                } else if (price === '1599') {
+                    userState.selectedPlanName = name;
+                    userState.selectedPlanPrice = '$1,599.00';
+                    checkoutAmountDisplay.textContent = '$1,599.00';
+                    submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Set Up 0% EMI ($133.25/mo)';
+                } else if (price === 'local') {
+                    updateLocalSelection();
+                }
+            });
+        });
+
+        submitPaymentBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const cardNameInput = document.getElementById('card-name').value || userState.name;
+            userState.name = cardNameInput;
+            
+            paymentSpinner.classList.remove('hidden');
+            paymentLoadingText.textContent = "Connecting Stripe gateway...";
+            
+            setTimeout(() => {
+                paymentLoadingText.textContent = "Processing credit card split-tokenization...";
+                setTimeout(() => {
+                    paymentLoadingText.textContent = "Authorizing transaction...";
+                    setTimeout(() => {
+                        paymentSpinner.classList.add('hidden');
+                        navigateToStep(4);
+                        runWebhooksPipeline();
+                    }, 1000);
+                }, 800);
+            }, 1000);
+        });
+
+
+        /* STEP 4: Success Redirection & Webhooks Simulation */
+        
+        function runWebhooksPipeline() {
+            // Reset webhooks visual states
+            webhookOnScreen.className = 'webhook-item pending';
+            webhookEmail.className = 'webhook-item pending';
+            webhookWhatsapp.className = 'webhook-item pending';
+            mockEmailDevice.classList.add('hidden');
+            mockWhatsappDevice.classList.add('hidden');
+            bypassRedirectBtn.disabled = true;
+
+            const isWhatsAppOptedIn = whatsappConsent.checked;
+
+            // Custom device payloads updates
+            document.getElementById('email-to-name').textContent = userState.name.split(' ')[0] || userState.name;
+            document.getElementById('wa-to-name').textContent = userState.name.split(' ')[0] || userState.name;
+
+            setTimeout(() => {
+                webhookOnScreen.className = 'webhook-item success';
+                webhookOnScreen.querySelector('.webhook-status').innerHTML = '✅';
+                
+                setTimeout(() => {
+                    webhookEmail.className = 'webhook-item success';
+                    webhookEmail.innerHTML = '✅ Email dispatch logs confirmed';
+                    mockEmailDevice.classList.remove('hidden');
+                    
+                    if (isWhatsAppOptedIn) {
+                        setTimeout(() => {
+                            webhookWhatsapp.className = 'webhook-item success';
+                            webhookWhatsapp.innerHTML = '✅ SMS / WhatsApp webhook triggered';
+                            mockWhatsappDevice.classList.remove('hidden');
+                            
+                            setTimeout(() => {
+                                bypassRedirectBtn.disabled = false;
+                                startCountdownRedirect();
+                            }, 500);
+                        }, 1000);
+                    } else {
+                        webhookWhatsapp.className = 'webhook-item';
+                        webhookWhatsapp.innerHTML = '➖ WhatsApp notifications skipped';
+                        setTimeout(() => {
+                            bypassRedirectBtn.disabled = false;
+                            startCountdownRedirect();
+                        }, 500);
+                    }
+                }, 1000);
+            }, 800);
+        }
+
+        let redirectTimer = null;
+        function startCountdownRedirect() {
+            let width = 100;
+            let secondsLeft = 5;
+            const intervalTime = 50; 
+            const stepWidth = 100 / (5000 / intervalTime);
+
+            clearInterval(redirectTimer);
+            
+            redirectTimer = setInterval(() => {
+                width -= stepWidth;
+                countdownProgress.style.width = `${Math.max(0, width)}%`;
+
+                if (width % 20 === 0) {
+                    secondsLeft = Math.ceil((width / 100) * 5);
+                    redirectCounter.textContent = Math.max(0, secondsLeft);
+                }
+
+                if (width <= 0) {
+                    clearInterval(redirectTimer);
+                    redirectToDashboard();
+                }
+            }, intervalTime);
+        }
+
+        bypassRedirectBtn.addEventListener('click', () => {
+            clearInterval(redirectTimer);
+            redirectToDashboard();
+        });
+
+        function redirectToDashboard() {
+            closeModal();
+            
+            // Define session object to save in localstorage
+            const newSession = {
+                name: userState.name,
+                email: userState.email,
+                timezone: userState.timezone,
+                date: userState.selectedDate,
+                time: userState.selectedTime,
+                planName: userState.selectedPlanName,
+                planPrice: userState.selectedPlanPrice
+            };
+
+            localStorage.setItem('userSession', JSON.stringify(newSession));
+            activeSession = newSession;
+            updateAuthUI(newSession);
+
+            if (window.location.pathname.includes('register.html')) {
+                window.location.href = 'index.html#member-dashboard';
+            } else {
+                if (memberDashboard) {
+                    memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
     }
 
 

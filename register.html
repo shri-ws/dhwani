@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register & Book Trial — Dhwani Dance School</title>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marcellus&family=Karla:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- FontAwesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="index.css?v=1.1">
+
+<style>
+  .register-card {
+    background: var(--panel, #2C1319);
+    border: 1px solid var(--border, rgba(199,154,60,.22));
+    border-radius: var(--radius-lg, 20px);
+    box-shadow: var(--shadow);
+    padding: 40px;
+    max-width: 680px;
+    width: 100%;
+    margin: 40px auto;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+  
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    transition: var(--transition);
+  }
+  .step-line.active {
+    background: var(--gold-bright);
+  }
+
+  .pricing-card-option {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    padding: 18px 14px;
+    border-radius: 8px;
+    background: var(--bg);
+    transition: var(--transition);
+  }
+  .pricing-card-option.active {
+    border-color: var(--gold-bright);
+    box-shadow: 0 6px 18px rgba(234,203,124,0.12);
+  }
+  
+  .form-group {
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .form-group label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.05em;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--jasmine);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: var(--transition);
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--gold-bright);
+  }
+
+  .card-inputs-grid {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  .webhook-item {
+    padding: 12px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-family: 'Space Grotesk', monospace;
+    font-size: 0.8rem;
+  }
+  .webhook-item.pending {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    color: var(--jasmine-dim);
+  }
+  .webhook-item.success {
+    background: rgba(34,139,34,0.15);
+    border: 1px solid rgba(34,139,34,0.4);
+    color: #8ce8a4;
+  }
+</style>
+</head>
+<body>
+
+<!-- Background Parallax Mudra Stickers -->
+<div id="mudra-container" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1;">
+  <div class="mudra-sticker" id="mudra-1" style="right: 5%; top: 15%; background-image: url('background_mudra.jpg');"></div>
+  <div class="mudra-sticker" id="mudra-2" style="left: 4%; top: 40%; background-image: url('mudra_pataka.jpg');"></div>
+  <div class="mudra-sticker" id="mudra-3" style="right: 8%; top: 65%; background-image: url('mudra_kartarimukha.jpg');"></div>
+</div>
+
+<!-- Header Navigation -->
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html#top">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#EACB7C" stroke-width="1.2"/><circle cx="12" cy="12" r="3" fill="#EACB7C"/></svg>
+        Dhwani Dance School
+      </a>
+      
+      <ul class="nav-links">
+        <li><a href="index.html#top">Home</a></li>
+        <li><a href="index.html#founder">Founder</a></li>
+        <li><a href="index.html#social">Watch</a></li>
+        <li><a href="index.html#pricing">Pricing</a></li>
+      </ul>
+
+      <div class="header-auth-controls">
+        <!-- Theme Toggle Button -->
+        <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+      </div>
+
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="index.html#top">Home</a>
+      <a href="index.html#founder">Founder</a>
+      <a href="index.html#social">Watch</a>
+      <a href="index.html#pricing">Pricing</a>
+    </div>
+  </div>
+</header>
+
+<!-- Main Container -->
+<main class="wrap" style="padding: 140px 20px 80px 20px; min-height: 80vh; display: flex; flex-direction: column; justify-content: center;">
+  
+  <div class="section-head reveal" style="text-align: center; margin-bottom: 20px;">
+    <span class="eyebrow">Enrollment Center</span>
+    <h2>Secure Your One-on-One Session</h2>
+  </div>
+
+  <div class="register-card reveal">
+    <!-- Step indicators -->
+    <div style="display:flex; gap:12px; align-items:center; justify-content: center; margin-bottom: 35px;">
+      <div id="step-1-indicator" class="step-indicator active">1</div>
+      <div id="line-1" class="step-line"></div>
+      <div id="step-2-indicator" class="step-indicator">2</div>
+      <div id="line-2" class="step-line"></div>
+      <div id="step-3-indicator" class="step-indicator">3</div>
+      <div id="line-3" class="step-line"></div>
+      <div id="step-4-indicator" class="step-indicator">4</div>
+    </div>
+
+    <!-- STEP 1: Account Info -->
+    <div id="step-1-content" class="step-content active">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Create Your Account</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">Register your details to coordinate your personal student calendar dashboard.</p>
+      
+      <div class="form-group">
+        <label for="reg-name">Student Full Name</label>
+        <input type="text" id="reg-name" placeholder="Sarah Jenkins" value="Sarah Jenkins">
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email Address</label>
+        <input type="email" id="reg-email" placeholder="sarah.jenkins@gmail.com" value="sarah.jenkins@gmail.com">
+      </div>
+      
+      <div style="margin-top: 30px;">
+        <button id="google-auth-btn" class="btn btn-primary" style="padding: 14px 30px; font-size: 0.95rem;">Continue with Google <i class="fa-solid fa-arrow-right" style="margin-left: 8px;"></i></button>
+      </div>
+      <div id="auth-spinner" class="hidden" style="margin-top: 15px; color: var(--gold-bright);">
+        <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i>Connecting Profile...
+      </div>
+    </div>
+
+    <!-- STEP 2: Scheduler Tab -->
+    <div id="step-2-content" class="step-content hidden">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Select Date & Time</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">
+        Detected Timezone: <strong id="client-timezone" style="color: var(--gold-bright);">UTC</strong>
+      </p>
+      <div id="days-wrapper" class="day-tabs" style="justify-content: center; margin-bottom: 25px; flex-wrap: wrap;"></div>
+      <div id="slots-wrapper" class="slot-grid" style="margin-bottom: 30px;"></div>
+      
+      <div style="display:flex; gap:16px; justify-content: center;">
+        <button id="back-to-step-1" class="btn btn-outline" style="padding: 12px 24px;">Back</button>
+        <button id="confirm-booking-btn" class="btn btn-primary" style="padding: 12px 24px;" disabled>Confirm Slot</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Stripe secure Checkout Form -->
+    <div id="step-3-content" class="step-content hidden">
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Secure Storefront Checkout</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">
+        Dhwani uses **Stripe**, the optimal processing gateway for secure credit/debit card transactions across the **US, Canada, Europe, and Australia**.
+      </p>
+
+      <!-- Selection cards -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:25px;">
+        <div class="pricing-card-option active" data-price="50" data-name="3-Day Pass">
+          <strong style="color: var(--gold-bright); display: block; font-family: 'Marcellus', serif; font-size: 1.05rem;">3-Day Trial</strong>
+          <span style="font-size: 1.4rem; font-weight: 600; display: block; margin-top: 6px; color: var(--jasmine);">$50</span>
+          <span style="font-size: 0.75rem; color: var(--jasmine-dim); display: block; margin-top: 6px;">1-on-1 private lessons</span>
+        </div>
+        <div class="pricing-card-option" data-price="1599" data-name="Certification Year">
+          <strong style="color: var(--gold-bright); display: block; font-family: 'Marcellus', serif; font-size: 1.05rem;">1-Year Course</strong>
+          <span style="font-size: 1.4rem; font-weight: 600; display: block; margin-top: 6px; color: var(--jasmine);">$1,599</span>
+          <span style="font-size: 0.75rem; color: var(--jasmine-dim); display: block; margin-top: 6px;">Instalments available</span>
+        </div>
+        <div class="pricing-card-option" data-price="local" data-name="Local Course" id="pass-local">
+          <strong style="color: var(--gold-bright); display: block; font-family: 'Marcellus', serif; font-size: 1.05rem;">Regional Track</strong>
+          <span style="font-size: 1.4rem; font-weight: 600; display: block; margin-top: 6px; color: var(--jasmine);">Varies</span>
+          <span style="font-size: 0.75rem; color: var(--jasmine-dim); display: block; margin-top: 6px;">Choose local currency</span>
+        </div>
+      </div>
+
+      <div id="local-course-container" class="form-group" style="display:none;">
+        <label for="local-course-select">Choose Regional Program</label>
+        <select id="local-course-select"></select>
+      </div>
+
+      <!-- Stripe Form Inputs -->
+      <div class="card-inputs-grid">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 15px;">
+          <span style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--gold-bright); letter-spacing: 0.05em;">Stripe Checkout</span>
+          <!-- Brand Icons -->
+          <div style="display: flex; gap: 8px; color: var(--jasmine-dim); font-size: 1.15rem;">
+            <i class="fa-brands fa-cc-stripe" title="Stripe Secured"></i>
+            <i class="fa-brands fa-cc-visa" title="Visa"></i>
+            <i class="fa-brands fa-cc-mastercard" title="Mastercard"></i>
+            <i class="fa-brands fa-cc-amex" title="American Express"></i>
+            <i class="fa-brands fa-cc-discover" title="Discover"></i>
+            <i class="fa-brands fa-apple-pay" title="Apple Pay"></i>
+          </div>
+        </div>
+        
+        <div style="margin-bottom: 12px;">
+          <label for="card-name" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Name on Card</label>
+          <input type="text" id="card-name" placeholder="Sarah Jenkins" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label for="card-number" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Card Number</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="text" id="card-number" placeholder="4242 4242 4242 4242" maxlength="19" style="width: 100%; padding: 10px 35px 10px 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
+            <i class="fa-solid fa-lock" style="position: absolute; right: 12px; color: var(--gold-bright); font-size: 0.8rem;"></i>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 15px;">
+          <div style="flex: 1;">
+            <label for="card-expiry" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Expiry Date</label>
+            <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
+          </div>
+          <div style="flex: 1;">
+            <label for="card-cvc" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">CVC / CVV</label>
+            <input type="text" id="card-cvc" placeholder="123" maxlength="4" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Summary -->
+      <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 600; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 20px;">
+        <span>Amount Due:</span>
+        <span id="checkout-amount-display" style="color: var(--gold-bright);">$50.00</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 25px; text-align: left;">
+        <input type="checkbox" id="whatsapp-consent" checked style="margin-top: 4px;">
+        <label for="whatsapp-consent" style="font-size: 0.8rem; color: var(--jasmine-dim); line-height: 1.4; cursor: pointer;">
+          Sync schedules to my WhatsApp device and accept session dispatch alerts.
+        </label>
+      </div>
+
+      <div id="payment-spinner" class="hidden" style="margin: 15px 0; text-align: center; color: var(--gold-bright);">
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.5rem; margin-bottom: 8px;"></i>
+        <div id="payment-loading-text" style="font-size: 0.8rem; color: var(--jasmine-faint);">Processing with Stripe...</div>
+      </div>
+
+      <div style="display:flex; gap:16px; justify-content: center;">
+        <button id="back-to-step-2" class="btn btn-outline" style="padding: 12px 24px;">Back</button>
+        <button id="submit-payment-btn" class="btn btn-primary" style="padding: 12px 24px;"><i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Checkout Completed webhooks -->
+    <div id="step-4-content" class="step-content hidden">
+      <i class="fa-solid fa-circle-check" style="color: var(--gold-bright); font-size: 3.5rem; margin-bottom: 20px;"></i>
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif; color: var(--gold-bright);">Booking Confirmed!</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.95rem; margin-bottom: 25px;">Your Stripe payment transaction completed successfully. Running post-booking hooks...</p>
+      
+      <div id="webhook-on-screen" class="webhook-item pending" style="text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 20px; font-family: monospace; font-size: 0.8rem; line-height: 1.6;">
+        <div style="color: var(--gold-bright); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; font-weight: 600;">[Stripe Webhook Event Status]</div>
+        <div id="webhook-email">⏳ Waiting for email dispatch...</div>
+        <div id="webhook-whatsapp" style="margin-top: 8px;">⏳ Waiting for WhatsApp push...</div>
+      </div>
+
+      <div id="mock-email-device" class="hidden" style="text-align: left; margin-bottom: 15px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-size: 0.85rem; line-height: 1.4;">
+        <i class="fa-solid fa-envelope" style="color: var(--gold-bright); margin-right: 8px;"></i>
+        <strong>Mock Email Inbox:</strong> Welcome to Dhwani! A secure classroom passcode has been sent to <span id="webhook-email-val"></span>.
+      </div>
+      <div id="mock-whatsapp-device" class="hidden" style="text-align: left; margin-bottom: 25px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-size: 0.85rem; line-height: 1.4;">
+        <i class="fa-brands fa-whatsapp" style="color: #25d366; margin-right: 8px;"></i>
+        <strong>Mock WhatsApp:</strong> Hey <span id="wa-to-name">Sarah</span>, your trial classes are synchronized.
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content: center; gap:12px; margin-bottom: 20px;">
+        <div style="font-size: 0.85rem;">Redirecting to student dashboard in <span id="redirect-counter" style="color: var(--gold-bright); font-weight: 600;">5</span>s</div>
+        <div style="width: 140px; background: var(--border); height:6px; border-radius:3px; overflow:hidden;"><div id="countdown-progress" style="height:6px; background:var(--gold-bright); width:100%;"></div></div>
+      </div>
+      <button id="bypass-redirect-btn" class="btn btn-primary" style="padding: 12px 24px; width: 100%;">Go to Dashboard Now</button>
+    </div>
+  </div>
+</main>
+
+<!-- Footer Area -->
+<footer>
+  <div class="wrap">
+    <div class="footer-links">
+      <div class="footer-col">
+        <h4>Dhwani</h4>
+        <a href="index.html#top">Home</a>
+        <a href="index.html#founder">Founder</a>
+        <a href="index.html#social">Watch</a>
+        <a href="index.html#pricing">Pricing</a>
+      </div>
+      <div class="footer-col">
+        <h4>Elsewhere</h4>
+        <a href="https://instagram.com/dds.artists" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://youtube.com/@ShriPallavi9" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
+  <div class="wordmark">Dhwani</div>
+  <div class="wrap footer-bottom">
+    <span>Concept design — live student credentials sync via Google storefront authentication.</span>
+    <span>© Dhwani Dance School</span>
+  </div>
+</footer>
+
+<script>
+  const navToggle = document.getElementById('navToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  if (navToggle && mobileMenu) {
+    navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+  }
+
+  // Dynamic Scroll Parallax for Mudra Constellation (Rising Upwards)
+  const mudraElements = [
+    { el: document.getElementById('mudra-1'), speedX: 0.05, speedY: -0.12, rotSpeed: 0.02, scaleSpeed: 0.00008, baseRot: 0, flip: 1 },
+    { el: document.getElementById('mudra-2'), speedX: -0.06, speedY: -0.09, rotSpeed: -0.015, scaleSpeed: 0.00006, baseRot: 15, flip: 1 },
+    { el: document.getElementById('mudra-3'), speedX: 0.04, speedY: -0.15, rotSpeed: 0.03, scaleSpeed: 0.0001, baseRot: -10, flip: 1 }
+  ];
+
+  let currentY = 0;
+  let targetY = 0;
+  const ease = 0.08;
+
+  window.addEventListener('scroll', () => {
+    targetY = window.scrollY;
+  });
+
+  function updateMudraParallax() {
+    currentY += (targetY - currentY) * ease;
+    
+    mudraElements.forEach((m, idx) => {
+      if (m.el) {
+        const driftY = currentY * m.speedY;
+        const driftX = Math.sin(currentY * 0.003 + idx) * 12 + (currentY * m.speedX);
+        const rotation = m.baseRot + currentY * m.rotSpeed;
+        const scale = (m.flip === -1 ? -1 : 1) * (1 + currentY * m.scaleSpeed);
+        
+        m.el.style.transform = `translate3d(${driftX}px, ${driftY}px, 0) rotate(${rotation}deg) scale(${scale}, ${Math.abs(scale)})`;
+      }
+    });
+    
+    requestAnimationFrame(updateMudraParallax);
+  }
+  updateMudraParallax();
+</script>
+
+<!-- Bind Main Application Core Interactive Logic -->
+<script src="app.js?v=1.1"></script>
+
+</body>
+</html>
