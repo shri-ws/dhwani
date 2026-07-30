@@ -193,31 +193,33 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update login status and UI displays
     function updateAuthUI(session) {
         if (session) {
-            loggedOutActions.classList.add('hidden');
-            userProfileMenu.classList.remove('hidden');
-            headerUsername.textContent = session.name.split(' ')[0] || session.name;
+            if (loggedOutActions) loggedOutActions.classList.add('hidden');
+            if (userProfileMenu) userProfileMenu.classList.remove('hidden');
+            if (headerUsername) headerUsername.textContent = session.name.split(' ')[0] || session.name;
             
             // Populating student dashboard details
-            dashUsername.textContent = session.name.split(' ')[0] || session.name;
-            dashDay.textContent = session.date.split(',').slice(0, 2).join(',');
-            dashTime.textContent = session.time;
-            dashTz.textContent = getTimeZoneAbbreviation(session.timezone);
-            dashPlanName.textContent = session.planName;
-            dashPlanPrice.textContent = session.planPrice;
+            if (dashUsername) dashUsername.textContent = session.name.split(' ')[0] || session.name;
+            if (dashDay) dashDay.textContent = session.date.split(',').slice(0, 2).join(',');
+            if (dashTime) dashTime.textContent = session.time;
+            if (dashTz) dashTz.textContent = getTimeZoneAbbreviation(session.timezone);
+            if (dashPlanName) dashPlanName.textContent = session.planName;
+            if (dashPlanPrice) dashPlanPrice.textContent = session.planPrice;
 
             if (session.planName.includes('Certification')) {
-                document.getElementById('dash-status-text').textContent = 'Certification Pass Active';
-                upgradePromoBox.classList.add('hidden');
+                const dashStatus = document.getElementById('dash-status-text');
+                if (dashStatus) dashStatus.textContent = 'Certification Pass Active';
+                if (upgradePromoBox) upgradePromoBox.classList.add('hidden');
             } else {
-                document.getElementById('dash-status-text').textContent = '3-Day Pass Active';
-                upgradePromoBox.classList.remove('hidden');
+                const dashStatus = document.getElementById('dash-status-text');
+                if (dashStatus) dashStatus.textContent = '3-Day Pass Active';
+                if (upgradePromoBox) upgradePromoBox.classList.remove('hidden');
             }
 
-            memberDashboard.classList.remove('hidden');
+            if (memberDashboard) memberDashboard.classList.remove('hidden');
         } else {
-            loggedOutActions.classList.remove('hidden');
-            userProfileMenu.classList.add('hidden');
-            memberDashboard.classList.add('hidden');
+            if (loggedOutActions) loggedOutActions.classList.remove('hidden');
+            if (userProfileMenu) userProfileMenu.classList.add('hidden');
+            if (memberDashboard) memberDashboard.classList.add('hidden');
         }
     }
 
@@ -225,79 +227,95 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAuthUI(activeSession);
 
     // Profile Trigger Menu Toggle
-    profileTriggerBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        userProfileMenu.classList.toggle('open');
-    });
+    if (profileTriggerBtn && userProfileMenu) {
+        profileTriggerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            userProfileMenu.classList.toggle('open');
+        });
+    }
 
     // Close Dropdowns on outside click
     document.addEventListener('click', () => {
-        userProfileMenu.classList.remove('open');
+        if (userProfileMenu) userProfileMenu.classList.remove('open');
     });
 
     // Handle scroll on dashboard dropdown link click
-    dropdownDashLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        userProfileMenu.classList.remove('open');
-        memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    if (dropdownDashLink && userProfileMenu && memberDashboard) {
+        dropdownDashLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            userProfileMenu.classList.remove('open');
+            memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
 
     // Log out Trigger
-    headerLogoutBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        localStorage.removeItem('userSession');
-        activeSession = null;
-        updateAuthUI(null);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    if (headerLogoutBtn) {
+        headerLogoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            localStorage.removeItem('userSession');
+            activeSession = null;
+            updateAuthUI(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
 
 
     /* --- LOGIN MODAL LOGIC --- */
     
-    headerLoginTrigger.addEventListener('click', () => {
-        loginModalBackdrop.classList.add('active');
-    });
+    if (headerLoginTrigger && loginModalBackdrop) {
+        headerLoginTrigger.addEventListener('click', () => {
+            loginModalBackdrop.classList.add('active');
+        });
+    }
 
-    loginModalCloseBtn.addEventListener('click', () => {
-        loginModalBackdrop.classList.remove('active');
-    });
-
-    loginModalBackdrop.addEventListener('click', (e) => {
-        if (e.target === loginModalBackdrop) loginModalBackdrop.classList.remove('active');
-    });
-
-    loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const enteredEmail = document.getElementById('login-email').value;
-        
-        loginSpinner.classList.remove('hidden');
-        
-        setTimeout(() => {
-            loginSpinner.classList.add('hidden');
+    if (loginModalCloseBtn && loginModalBackdrop) {
+        loginModalCloseBtn.addEventListener('click', () => {
             loginModalBackdrop.classList.remove('active');
+        });
+    }
+
+    if (loginModalBackdrop) {
+        loginModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === loginModalBackdrop) loginModalBackdrop.classList.remove('active');
+        });
+    }
+
+    if (loginForm && loginSpinner && loginModalBackdrop) {
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredEmail = document.getElementById('login-email').value;
             
-            // Generate standard session credentials
-            const sessionData = {
-                name: enteredEmail.includes('jenkins') ? 'Sarah Jenkins' : 'Dance Scholar',
-                email: enteredEmail,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-                date: 'Tuesday, August 11, 2026',
-                time: '02:00 PM',
-                planName: '3-Day Pass',
-                planPrice: '$50.00'
-            };
+            loginSpinner.classList.remove('hidden');
             
-            localStorage.setItem('userSession', JSON.stringify(sessionData));
-            activeSession = sessionData;
-            updateAuthUI(sessionData);
-            
-            // Redirect smooth
             setTimeout(() => {
-                memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 300);
-            
-        }, 1200);
-    });
+                loginSpinner.classList.add('hidden');
+                loginModalBackdrop.classList.remove('active');
+                
+                // Generate standard session credentials
+                const sessionData = {
+                    name: enteredEmail.includes('jenkins') ? 'Sarah Jenkins' : 'Dance Scholar',
+                    email: enteredEmail,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+                    date: 'Tuesday, August 11, 2026',
+                    time: '02:00 PM',
+                    planName: '3-Day Pass',
+                    planPrice: '$50.00'
+                };
+                
+                localStorage.setItem('userSession', JSON.stringify(sessionData));
+                activeSession = sessionData;
+                updateAuthUI(sessionData);
+                
+                // Redirect smooth
+                setTimeout(() => {
+                    if (memberDashboard) {
+                        memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }, 300);
+                
+            }, 1200);
+        });
+    }
 
 
     /* --- FAQ ACCORDION LOGIC --- */
@@ -312,12 +330,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // Close all active FAQs
             document.querySelectorAll('.faq-item').forEach(item => {
                 item.classList.remove('active');
-                item.querySelector('.faq-answer').style.maxHeight = null;
+                const answer = item.querySelector('.faq-answer');
+                if (answer) answer.style.maxHeight = null;
             });
 
             if (!isActive) {
                 faqItem.classList.add('active');
-                faqAnswer.style.maxHeight = faqAnswer.scrollHeight + 'px';
+                if (faqAnswer) faqAnswer.style.maxHeight = faqAnswer.scrollHeight + 'px';
             }
         });
     });
@@ -450,16 +469,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // STEP 2: Timezone and dynamic scheduling slot conversions (India Standard Time Constraint)
-        backToStep1.addEventListener('click', () => navigateToStep(1));
+        if (backToStep1) backToStep1.addEventListener('click', () => navigateToStep(1));
 
         function setupSmartScheduler() {
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
             userState.timezone = tz;
             if (clientTimezoneText) clientTimezoneText.textContent = `${tz} (${getTimeZoneAbbreviation(tz)})`;
 
-            daysWrapper.innerHTML = '';
-            slotsWrapper.innerHTML = '';
-            confirmBookingBtn.disabled = true;
+            if (daysWrapper) daysWrapper.innerHTML = '';
+            if (slotsWrapper) slotsWrapper.innerHTML = '';
+            if (confirmBookingBtn) confirmBookingBtn.disabled = true;
             
             // Generate next 3 days
             const days = [];
@@ -485,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderSlotsForDate(new Date(tab.dataset.dateString));
                 });
                 
-                daysWrapper.appendChild(tab);
+                if (daysWrapper) daysWrapper.appendChild(tab);
             });
 
             // Initial slots render
@@ -493,8 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function renderSlotsForDate(dateObj) {
-            slotsWrapper.innerHTML = '';
-            confirmBookingBtn.disabled = true;
+            if (slotsWrapper) slotsWrapper.innerHTML = '';
+            if (confirmBookingBtn) confirmBookingBtn.disabled = true;
             userState.selectedDate = dateObj.toDateString();
 
             // Mapped schedule slots in IST (10 AM to 6 PM IST)
@@ -530,10 +549,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
                     slotCard.classList.add('selected');
                     userState.selectedTime = localTimeString;
-                    confirmBookingBtn.disabled = false;
+                    if (confirmBookingBtn) confirmBookingBtn.disabled = false;
                 });
 
-                slotsWrapper.appendChild(slotCard);
+                if (slotsWrapper) slotsWrapper.appendChild(slotCard);
             });
         }
 
@@ -553,13 +572,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (price === '50') {
                     userState.selectedPlanName = name;
                     userState.selectedPlanPrice = '$50.00';
-                    checkoutAmountDisplay.textContent = '$50.00';
-                    submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
+                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = '$50.00';
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
                 } else if (price === '1599') {
                     userState.selectedPlanName = name;
                     userState.selectedPlanPrice = '$1,599.00';
-                    checkoutAmountDisplay.textContent = '$1,599.00';
-                    submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Set Up 0% EMI ($133.25/mo)';
+                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = '$1,599.00';
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Set Up 0% EMI ($133.25/mo)';
                 } else if (price === 'local') {
                     updateLocalSelection();
                 }
@@ -568,18 +587,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         submitPaymentBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            const cardNameInput = document.getElementById('card-name').value || userState.name;
-            userState.name = cardNameInput;
+            const cardNameInput = document.getElementById('card-name');
+            const cardName = cardNameInput ? cardNameInput.value : userState.name;
+            userState.name = cardName;
             
-            paymentSpinner.classList.remove('hidden');
-            paymentLoadingText.textContent = "Connecting Stripe gateway...";
+            if (paymentSpinner) paymentSpinner.classList.remove('hidden');
+            if (paymentLoadingText) paymentLoadingText.textContent = "Connecting Stripe gateway...";
             
             setTimeout(() => {
-                paymentLoadingText.textContent = "Processing credit card split-tokenization...";
+                if (paymentLoadingText) paymentLoadingText.textContent = "Processing credit card split-tokenization...";
                 setTimeout(() => {
-                    paymentLoadingText.textContent = "Authorizing transaction...";
+                    if (paymentLoadingText) paymentLoadingText.textContent = "Authorizing transaction...";
                     setTimeout(() => {
-                        paymentSpinner.classList.add('hidden');
+                        if (paymentSpinner) paymentSpinner.classList.add('hidden');
                         navigateToStep(4);
                         runWebhooksPipeline();
                     }, 1000);
@@ -592,44 +612,55 @@ document.addEventListener('DOMContentLoaded', () => {
         
         function runWebhooksPipeline() {
             // Reset webhooks visual states
-            webhookOnScreen.className = 'webhook-item pending';
-            webhookEmail.className = 'webhook-item pending';
-            webhookWhatsapp.className = 'webhook-item pending';
-            mockEmailDevice.classList.add('hidden');
-            mockWhatsappDevice.classList.add('hidden');
-            bypassRedirectBtn.disabled = true;
+            if (webhookOnScreen) webhookOnScreen.className = 'webhook-item pending';
+            if (webhookEmail) webhookEmail.className = 'webhook-item pending';
+            if (webhookWhatsapp) webhookWhatsapp.className = 'webhook-item pending';
+            if (mockEmailDevice) mockEmailDevice.classList.add('hidden');
+            if (mockWhatsappDevice) mockWhatsappDevice.classList.add('hidden');
+            if (bypassRedirectBtn) bypassRedirectBtn.disabled = true;
 
-            const isWhatsAppOptedIn = whatsappConsent.checked;
+            const isWhatsAppOptedIn = whatsappConsent ? whatsappConsent.checked : false;
 
             // Custom device payloads updates
-            document.getElementById('email-to-name').textContent = userState.name.split(' ')[0] || userState.name;
-            document.getElementById('wa-to-name').textContent = userState.name.split(' ')[0] || userState.name;
+            const emailToName = document.getElementById('email-to-name');
+            const waToName = document.getElementById('wa-to-name');
+            if (emailToName) emailToName.textContent = userState.name.split(' ')[0] || userState.name;
+            if (waToName) waToName.textContent = userState.name.split(' ')[0] || userState.name;
 
             setTimeout(() => {
-                webhookOnScreen.className = 'webhook-item success';
-                webhookOnScreen.querySelector('.webhook-status').innerHTML = '✅';
+                if (webhookOnScreen) {
+                    webhookOnScreen.className = 'webhook-item success';
+                    const status = webhookOnScreen.querySelector('.webhook-status');
+                    if (status) status.innerHTML = '✅';
+                }
                 
                 setTimeout(() => {
-                    webhookEmail.className = 'webhook-item success';
-                    webhookEmail.innerHTML = '✅ Email dispatch logs confirmed';
-                    mockEmailDevice.classList.remove('hidden');
+                    if (webhookEmail) {
+                        webhookEmail.className = 'webhook-item success';
+                        webhookEmail.innerHTML = '✅ Email dispatch logs confirmed';
+                    }
+                    if (mockEmailDevice) mockEmailDevice.classList.remove('hidden');
                     
                     if (isWhatsAppOptedIn) {
                         setTimeout(() => {
-                            webhookWhatsapp.className = 'webhook-item success';
-                            webhookWhatsapp.innerHTML = '✅ SMS / WhatsApp webhook triggered';
-                            mockWhatsappDevice.classList.remove('hidden');
+                            if (webhookWhatsapp) {
+                                webhookWhatsapp.className = 'webhook-item success';
+                                webhookWhatsapp.innerHTML = '✅ SMS / WhatsApp webhook triggered';
+                            }
+                            if (mockWhatsappDevice) mockWhatsappDevice.classList.remove('hidden');
                             
                             setTimeout(() => {
-                                bypassRedirectBtn.disabled = false;
+                                if (bypassRedirectBtn) bypassRedirectBtn.disabled = false;
                                 startCountdownRedirect();
                             }, 500);
                         }, 1000);
                     } else {
-                        webhookWhatsapp.className = 'webhook-item';
-                        webhookWhatsapp.innerHTML = '➖ WhatsApp notifications skipped';
+                        if (webhookWhatsapp) {
+                            webhookWhatsapp.className = 'webhook-item';
+                            webhookWhatsapp.innerHTML = '➖ WhatsApp notifications skipped';
+                        }
                         setTimeout(() => {
-                            bypassRedirectBtn.disabled = false;
+                            if (bypassRedirectBtn) bypassRedirectBtn.disabled = false;
                             startCountdownRedirect();
                         }, 500);
                     }
@@ -648,11 +679,11 @@ document.addEventListener('DOMContentLoaded', () => {
             
             redirectTimer = setInterval(() => {
                 width -= stepWidth;
-                countdownProgress.style.width = `${Math.max(0, width)}%`;
+                if (countdownProgress) countdownProgress.style.width = `${Math.max(0, width)}%`;
 
                 if (width % 20 === 0) {
                     secondsLeft = Math.ceil((width / 100) * 5);
-                    redirectCounter.textContent = Math.max(0, secondsLeft);
+                    if (redirectCounter) redirectCounter.textContent = Math.max(0, secondsLeft);
                 }
 
                 if (width <= 0) {
@@ -662,10 +693,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }, intervalTime);
         }
 
-        bypassRedirectBtn.addEventListener('click', () => {
-            clearInterval(redirectTimer);
-            redirectToDashboard();
-        });
+        if (bypassRedirectBtn) {
+            bypassRedirectBtn.addEventListener('click', () => {
+                clearInterval(redirectTimer);
+                redirectToDashboard();
+            });
+        }
 
         function redirectToDashboard() {
             closeModal();
@@ -693,6 +726,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         }
+
+        // Initialize first step on load for standalone registration page
+        navigateToStep(1);
     }
 
 
@@ -979,26 +1015,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const lightboxIframe = document.getElementById('lightbox-iframe');
     const socialLinks = document.querySelectorAll('.social-card-link');
 
-    socialLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            const videoUrl = link.getAttribute('data-video');
-            if (videoUrl) {
-                e.preventDefault();
-                lightboxIframe.src = videoUrl;
-                lightboxModal.classList.add('active');
-            }
+    if (socialLinks && lightboxModal && lightboxIframe) {
+        socialLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                const videoUrl = link.getAttribute('data-video');
+                if (videoUrl) {
+                    e.preventDefault();
+                    lightboxIframe.src = videoUrl;
+                    lightboxModal.classList.add('active');
+                }
+            });
         });
-    });
-
-    function closeLightbox() {
-        lightboxModal.classList.remove('active');
-        lightboxIframe.src = '';
     }
 
-    lightboxClose.addEventListener('click', closeLightbox);
-    lightboxModal.addEventListener('click', (e) => {
-        if (e.target === lightboxModal) closeLightbox();
-    });
+    function closeLightbox() {
+        if (lightboxModal) lightboxModal.classList.remove('active');
+        if (lightboxIframe) lightboxIframe.src = '';
+    }
+
+    if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+    if (lightboxModal) {
+        lightboxModal.addEventListener('click', (e) => {
+            if (e.target === lightboxModal) closeLightbox();
+        });
+    }
 
     // Interactive Video Call Classroom Simulator
     const classroomModal = document.getElementById('classroom-modal-backdrop');
@@ -1018,7 +1058,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let micMuted = false;
     let camMuted = false;
 
-    if (btnEnterClassroom) {
+    if (btnEnterClassroom && classroomModal) {
         btnEnterClassroom.addEventListener('click', () => {
             classroomModal.classList.add('active');
             startWebcamFeed();
@@ -1027,22 +1067,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startWebcamFeed() {
-        webcamVideo.style.display = 'none';
-        webcamFallback.style.display = 'block';
+        if (webcamVideo) webcamVideo.style.display = 'none';
+        if (webcamFallback) webcamFallback.style.display = 'block';
         
         navigator.mediaDevices.getUserMedia({ video: true, audio: false })
             .then(stream => {
                 localStream = stream;
-                webcamVideo.srcObject = stream;
-                webcamVideo.style.display = 'block';
-                webcamFallback.style.display = 'none';
+                if (webcamVideo) {
+                    webcamVideo.srcObject = stream;
+                    webcamVideo.style.display = 'block';
+                }
+                if (webcamFallback) webcamFallback.style.display = 'none';
                 camMuted = false;
-                btnToggleCam.classList.remove('muted');
+                if (btnToggleCam) btnToggleCam.classList.remove('muted');
             })
             .catch(err => {
                 console.warn("Webcam access failed or denied: ", err);
-                webcamVideo.style.display = 'none';
-                webcamFallback.style.display = 'block';
+                if (webcamVideo) webcamVideo.style.display = 'none';
+                if (webcamFallback) webcamFallback.style.display = 'block';
             });
     }
 
@@ -1051,10 +1093,11 @@ document.addEventListener('DOMContentLoaded', () => {
             localStream.getTracks().forEach(track => track.stop());
             localStream = null;
         }
-        webcamVideo.srcObject = null;
+        if (webcamVideo) webcamVideo.srcObject = null;
     }
 
     function appendChatBubble(sender, message, type = 'guru') {
+        if (!chatLog) return;
         const bubble = document.createElement('div');
         if (type === 'system') {
             bubble.className = 'chat-bubble system';
@@ -1071,6 +1114,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startGuruChatSimulation() {
+        if (!chatLog) return;
         // Clear previous logs
         chatLog.innerHTML = `
             <div class="chat-bubble system">
@@ -1103,48 +1147,56 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function leaveClassroom() {
-        classroomModal.classList.remove('active');
+        if (classroomModal) classroomModal.classList.remove('active');
         stopWebcamFeed();
         clearChatTimers();
     }
 
     // Toggle Mic
-    btnToggleMic.addEventListener('click', () => {
-        micMuted = !micMuted;
-        if (micMuted) {
-            btnToggleMic.classList.add('muted');
-            btnToggleMic.querySelector('i').className = 'fa-solid fa-microphone-slash';
-            appendChatBubble('System', 'Your microphone has been muted.', 'system');
-        } else {
-            btnToggleMic.classList.remove('muted');
-            btnToggleMic.querySelector('i').className = 'fa-solid fa-microphone';
-            appendChatBubble('System', 'Your microphone is active.', 'system');
-        }
-    });
+    if (btnToggleMic) {
+        btnToggleMic.addEventListener('click', () => {
+            micMuted = !micMuted;
+            if (micMuted) {
+                btnToggleMic.classList.add('muted');
+                const icon = btnToggleMic.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-microphone-slash';
+                appendChatBubble('System', 'Your microphone has been muted.', 'system');
+            } else {
+                btnToggleMic.classList.remove('muted');
+                const icon = btnToggleMic.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-microphone';
+                appendChatBubble('System', 'Your microphone is active.', 'system');
+            }
+        });
+    }
 
     // Toggle Camera
-    btnToggleCam.addEventListener('click', () => {
-        camMuted = !camMuted;
-        if (camMuted) {
-            btnToggleCam.classList.add('muted');
-            btnToggleCam.querySelector('i').className = 'fa-solid fa-video-slash';
-            webcamVideo.style.display = 'none';
-            webcamFallback.style.display = 'block';
-            if (localStream) {
-                localStream.getVideoTracks().forEach(track => track.enabled = false);
+    if (btnToggleCam) {
+        btnToggleCam.addEventListener('click', () => {
+            camMuted = !camMuted;
+            if (camMuted) {
+                btnToggleCam.classList.add('muted');
+                const icon = btnToggleCam.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-video-slash';
+                if (webcamVideo) webcamVideo.style.display = 'none';
+                if (webcamFallback) webcamFallback.style.display = 'block';
+                if (localStream) {
+                    localStream.getVideoTracks().forEach(track => track.enabled = false);
+                }
+                appendChatBubble('System', 'Your video feed is turned off.', 'system');
+            } else {
+                btnToggleCam.classList.remove('muted');
+                const icon = btnToggleCam.querySelector('i');
+                if (icon) icon.className = 'fa-solid fa-video';
+                if (webcamVideo) webcamVideo.style.display = 'block';
+                if (webcamFallback) webcamFallback.style.display = 'none';
+                if (localStream) {
+                    localStream.getVideoTracks().forEach(track => track.enabled = true);
+                }
+                appendChatBubble('System', 'Your video feed is active.', 'system');
             }
-            appendChatBubble('System', 'Your video feed is turned off.', 'system');
-        } else {
-            btnToggleCam.classList.remove('muted');
-            btnToggleCam.querySelector('i').className = 'fa-solid fa-video';
-            webcamVideo.style.display = 'block';
-            webcamFallback.style.display = 'none';
-            if (localStream) {
-                localStream.getVideoTracks().forEach(track => track.enabled = true);
-            }
-            appendChatBubble('System', 'Your video feed is active.', 'system');
-        }
-    });
+        });
+    }
 
     if (classroomClose) classroomClose.addEventListener('click', leaveClassroom);
     if (btnLeaveClassroom) btnLeaveClassroom.addEventListener('click', leaveClassroom);
