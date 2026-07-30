@@ -375,8 +375,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (content) {
                     if (index === stepNum - 1) {
                         content.classList.remove('hidden');
+                        content.classList.add('active');
                     } else {
                         content.classList.add('hidden');
+                        content.classList.remove('active');
                     }
                 }
             });
@@ -991,7 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                entry.target.classList.add('active');
+                entry.target.classList.add('active', 'in');
                 revealObserver.unobserve(entry.target);
             }
         });
