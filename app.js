@@ -476,7 +476,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function initGoogleSignIn() {
             if (window.google && googleSignInContainer) {
                 callAPI('/api/config', {}, {
-                    google_client_id: '107384729102-mockgoogleclientid.apps.googleusercontent.com'
+                    google_client_id: '820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com'
                 })
                 .then(config => {
                     const clientId = config.google_client_id;
@@ -492,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .catch(() => {
                     console.error("Failed to load backend client config");
                     google.accounts.id.initialize({
-                        client_id: "107384729102-mockgoogleclientid.apps.googleusercontent.com",
+                        client_id: "820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com",
                         callback: window.handleGoogleCredential
                     });
                     google.accounts.id.renderButton(
