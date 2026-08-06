@@ -12,6 +12,10 @@ load_dotenv(override=True)
 
 app = Flask(__name__)
 
+# Admin and Trainer email lists for dynamic login role mapping
+ADMIN_EMAILS = [e.strip() for e in os.getenv('ADMIN_EMAILS', 'shriee@gmail.com,admin@dhwanidanceschool.com').split(',') if e.strip()]
+TRAINER_EMAILS = [e.strip() for e in os.getenv('TRAINER_EMAILS', 'trainer@dhwanidanceschool.com').split(',') if e.strip()]
+
 # Configure Razorpay Client
 razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', 'rzp_test_MockRazorpayKeyId12345')
 razorpay_key_secret = os.getenv('RAZORPAY_KEY_SECRET', 'MockRazorpayKeySecret67890')
@@ -41,6 +45,21 @@ def add_cors_headers(response):
 
 # Verify Google client ID token
 def verify_google_token(token):
+    if token in ['mock_jwt_token_bypass_auth', 'mock_token_admin', 'mock_token_trainer']:
+        email = 'sarah.jenkins@gmail.com'
+        name = 'Sarah Jenkins'
+        if token == 'mock_token_admin':
+            email = 'shriee@gmail.com'
+            name = 'Shri (Admin)'
+        elif token == 'mock_token_trainer':
+            email = 'trainer@dhwanidanceschool.com'
+            name = 'Trainer Person'
+        return {
+            'email': email,
+            'name': name,
+            'sub': 'mock_google_id_123'
+        }
+        
     google_client_id = os.getenv('GOOGLE_CLIENT_ID')
     if not google_client_id or 'mock' in google_client_id:
         return {
@@ -119,10 +138,21 @@ def google_auth():
     
     conn = get_db_connection()
     try:
-        conn.execute('INSERT OR REPLACE INTO users (email, name) VALUES (?, ?)', (email, name))
-        conn.commit()
+        # Check if user already exists
+        existing = conn.execute('SELECT role FROM users WHERE email = ?', (email,)).fetchone()
+        if not existing:
+            role = 'learner'
+            if email in ADMIN_EMAILS:
+                role = 'admin'
+            elif email in TRAINER_EMAILS:
+                role = 'trainer'
+            conn.execute('INSERT INTO users (email, name, role) VALUES (?, ?, ?)', (email, name, role))
+            conn.commit()
+        else:
+            role = existing['role']
     except Exception as e:
         print("Error saving user:", e)
+        role = 'learner'
     finally:
         conn.close()
         
@@ -130,7 +160,8 @@ def google_auth():
         'status': 'success',
         'user': {
             'email': email,
-            'name': name
+            'name': name,
+            'role': role
         }
     })
 
@@ -337,6 +368,122 @@ def verify_razorpay_payment():
     else:
         conn.close()
         return jsonify({'status': 'failed', 'error': 'Signature verification failed'}), 400
+# --- ADMIN & TRAINER MODULE ENDPOINTS ---
+
+@app.route('/api/admin/data', methods=['GET'])
+def admin_data():
+    conn = get_db_connection()
+    try:
+        # Fetch Users
+        users_rows = conn.execute('SELECT email, name, role, created_at FROM users').fetchall()
+        users = [dict(u) for u in users_rows]
+        
+        # Fetch Bookings with student details
+        bookings_rows = conn.execute('''
+            SELECT b.*, u.name as user_name 
+            FROM bookings b 
+            LEFT JOIN users u ON b.user_email = u.email 
+            ORDER BY b.created_at DESC
+        ''').fetchall()
+        bookings = [dict(b) for b in bookings_rows]
+        
+        # Calculate Stats
+        total_rev_row = conn.execute("SELECT SUM(amount) as rev FROM bookings WHERE payment_status = 'completed'").fetchone()
+        total_revenue = total_rev_row['rev'] if total_rev_row['rev'] else 0
+        
+        total_bookings = len(bookings)
+        total_users = len(users)
+        
+        active_trainers_row = conn.execute("SELECT COUNT(*) as count FROM users WHERE role = 'trainer'").fetchone()
+        active_trainers = active_trainers_row['count'] if active_trainers_row['count'] else 0
+        
+        stats = {
+            'total_revenue': total_revenue,
+            'total_bookings': total_bookings,
+            'total_users': total_users,
+            'active_trainers': active_trainers
+        }
+        
+        return jsonify({
+            'status': 'success',
+            'users': users,
+            'bookings': bookings,
+            'stats': stats
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/update-role', methods=['POST'])
+def admin_update_role():
+    data = request.json or {}
+    email = data.get('email')
+    role = data.get('role')
+    
+    if not email or not role:
+        return jsonify({'error': 'Email or role missing'}), 400
+        
+    if role not in ['learner', 'trainer', 'admin']:
+        return jsonify({'error': 'Invalid role specified'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute('UPDATE users SET role = ? WHERE email = ?', (role, email))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': f'Role updated successfully for {email}'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/bookings', methods=['GET'])
+def trainer_bookings():
+    conn = get_db_connection()
+    try:
+        # Fetch all paid bookings
+        bookings_rows = conn.execute('''
+            SELECT b.*, u.name as user_name 
+            FROM bookings b 
+            LEFT JOIN users u ON b.user_email = u.email 
+            WHERE b.payment_status = 'completed'
+            ORDER BY b.date DESC, b.ist_time DESC
+        ''').fetchall()
+        bookings = [dict(b) for b in bookings_rows]
+        return jsonify({
+            'status': 'success',
+            'bookings': bookings
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/update-class', methods=['POST'])
+def trainer_update_class():
+    data = request.json or {}
+    booking_id = data.get('booking_id')
+    class_status = data.get('class_status')
+    
+    if not booking_id or not class_status:
+        return jsonify({'error': 'Booking ID or class status missing'}), 400
+        
+    if class_status not in ['scheduled', 'attended', 'missed']:
+        return jsonify({'error': 'Invalid class status specified'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute('UPDATE bookings SET class_status = ? WHERE id = ?', (class_status, booking_id))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Class status updated successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
 
 if __name__ == '__main__':
     app.run(port=5000, debug=True)

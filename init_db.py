@@ -12,6 +12,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS users (
         email TEXT PRIMARY KEY,
         name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'learner',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     ''')
@@ -29,6 +30,7 @@ def init_db():
         plan_name TEXT NOT NULL,
         amount INTEGER NOT NULL,
         payment_status TEXT NOT NULL DEFAULT 'pending',
+        class_status TEXT NOT NULL DEFAULT 'scheduled',
         razorpay_order_id TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(date, ist_time),

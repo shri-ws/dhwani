@@ -305,26 +305,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 loginSpinner.classList.add('hidden');
                 loginModalBackdrop.classList.remove('active');
                 
+                let role = 'learner';
+                if (enteredEmail === 'shriee@gmail.com' || enteredEmail.toLowerCase().includes('admin')) {
+                    role = 'admin';
+                } else if (enteredEmail.toLowerCase().includes('trainer')) {
+                    role = 'trainer';
+                }
+                
                 // Generate standard session credentials
                 const sessionData = {
-                    name: enteredEmail.includes('jenkins') ? 'Sarah Jenkins' : 'Dance Scholar',
+                    name: role === 'admin' ? 'Shri (Admin)' : (role === 'trainer' ? 'Trainer Person' : (enteredEmail.includes('jenkins') ? 'Sarah Jenkins' : 'Dance Scholar')),
                     email: enteredEmail,
+                    role: role,
                     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
                     date: 'Tuesday, August 11, 2026',
                     time: '02:00 PM',
                     planName: '3-Day Pass',
-                    planPrice: '$50.00'
+                    planPrice: '$50.00',
+                    slots: [
+                        { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
+                        { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
+                        { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
+                    ]
                 };
                 
                 localStorage.setItem('userSession', JSON.stringify(sessionData));
                 activeSession = sessionData;
                 updateAuthUI(sessionData);
                 
-                // Redirect smooth
                 setTimeout(() => {
-                    if (memberDashboard) {
-                        memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
+                    window.location.href = 'dashboard.html';
                 }, 300);
                 
             }, 1200);
@@ -477,9 +487,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Set authenticated details
                 userState.name = data.user.name;
                 userState.email = data.user.email;
+                userState.role = data.user.role || 'learner';
                 if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
                 
-                navigateToStep(2);
+                // Cache session data
+                const sessionData = {
+                    name: data.user.name,
+                    email: data.user.email,
+                    role: data.user.role || 'learner',
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'
+                };
+                localStorage.setItem('userSession', JSON.stringify(sessionData));
+                activeSession = sessionData;
+                updateAuthUI(sessionData);
+                
+                if (userState.role === 'admin' || userState.role === 'trainer') {
+                    window.location.href = 'dashboard.html';
+                } else {
+                    navigateToStep(2);
+                }
             })
             .catch(err => {
                 if (authSpinner) authSpinner.classList.add('hidden');
@@ -1086,9 +1112,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const newSession = {
                 name: userState.name,
                 email: userState.email,
+                role: userState.role || 'learner',
                 timezone: userState.timezone,
-                date: userState.selectedDate,
-                time: userState.selectedTime,
+                slots: userState.selectedSlots,
                 planName: userState.selectedPlanName,
                 planPrice: userState.selectedPlanPrice
             };
@@ -1097,13 +1123,7 @@ document.addEventListener('DOMContentLoaded', () => {
             activeSession = newSession;
             updateAuthUI(newSession);
 
-            if (window.location.pathname.includes('register.html')) {
-                window.location.href = 'index.html#member-dashboard';
-            } else {
-                if (memberDashboard) {
-                    memberDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            }
+            window.location.href = 'dashboard.html';
         }
 
         // CHECKOUT VERIFICATION PIPELINE ON LOAD

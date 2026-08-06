@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dhwani Portal - Dashboard</title>
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CSS Variables & Layout -->
+  <style>
+    :root {
+      --bg-dark: #0f0809;
+      --bg-card: rgba(26, 12, 14, 0.6);
+      --border: rgba(234, 203, 124, 0.15);
+      --gold-bright: #eacb7c;
+      --gold-dim: #c5a964;
+      --jasmine: #fcedc5;
+      --jasmine-dim: rgba(252, 237, 197, 0.6);
+      --text-main: #fcf9f2;
+      --red-accent: #ff5252;
+      --green-accent: #69db7c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: radial-gradient(circle at 10% 20%, rgba(128, 26, 43, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 90% 80%, rgba(234, 203, 124, 0.05) 0%, transparent 50%);
+    }
+
+    /* Header styling */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 15px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 8, 9, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .logo-text {
+      font-family: 'Marcellus', serif;
+      color: var(--gold-bright);
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+    }
+
+    .user-profile-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--gold-bright);
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--jasmine-dim);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .logout-btn:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 40px 5%;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassmorphism Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 30px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      margin-bottom: 30px;
+    }
+
+    h2, h3 {
+      font-family: 'Marcellus', serif;
+      color: var(--gold-bright);
+      margin-bottom: 20px;
+    }
+
+    /* DEV SANDBOX LOGIN CONTAINER */
+    .sandbox-container {
+      max-width: 500px;
+      margin: 100px auto;
+      text-align: center;
+    }
+
+    .sandbox-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-top: 25px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background: var(--gold-bright);
+      border: 1px solid var(--gold-bright);
+      color: #0f0809;
+    }
+
+    .btn-primary:hover {
+      background: #fdf0d5;
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--jasmine);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* STATS GRID (Admin Portal) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-title {
+      font-size: 0.85rem;
+      color: var(--jasmine-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Marcellus', serif;
+      font-size: 2rem;
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    /* TABLES STYLE */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      border-bottom: 2px solid var(--border);
+      color: var(--gold-bright);
+      padding: 12px;
+      font-weight: 600;
+    }
+
+    td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 14px 12px;
+      color: var(--jasmine-dim);
+    }
+
+    tr:hover td {
+      color: var(--jasmine);
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-completed {
+      background: rgba(105, 219, 124, 0.1);
+      color: var(--green-accent);
+      border: 1px solid rgba(105, 219, 124, 0.2);
+    }
+
+    .badge-pending {
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+      border: 1px solid rgba(234, 203, 124, 0.2);
+    }
+
+    .badge-attended {
+      background: rgba(105, 219, 124, 0.15);
+      color: var(--green-accent);
+    }
+
+    .badge-missed {
+      background: rgba(255, 82, 82, 0.15);
+      color: var(--red-accent);
+    }
+
+    .badge-scheduled {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--jasmine-dim);
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--jasmine-dim);
+      padding: 8px 16px;
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 500;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+    }
+
+    /* SELECT CONTROLS */
+    select {
+      background: #1a0c0e;
+      border: 1px solid var(--border);
+      color: var(--jasmine);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: 'Space Grotesk', sans-serif;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--gold-bright);
+    }
+
+    /* Action Buttons in Tables */
+    .action-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .btn-attend {
+      background: rgba(105, 219, 124, 0.1);
+      color: var(--green-accent);
+      border-color: rgba(105, 219, 124, 0.2);
+    }
+
+    .btn-attend:hover {
+      background: var(--green-accent);
+      color: #000;
+    }
+
+    .btn-miss {
+      background: rgba(255, 82, 82, 0.1);
+      color: var(--red-accent);
+      border-color: rgba(255, 82, 82, 0.2);
+    }
+
+    .btn-miss:hover {
+      background: var(--red-accent);
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <a href="index.html" class="logo-container">
+      <span class="logo-text">DHWANI</span>
+    </a>
+    
+    <div class="user-profile-badge hidden" id="header-profile">
+      <div class="avatar" id="avatar-initial">U</div>
+      <div style="font-size: 0.85rem; text-align: left;" class="desktop">
+        <div id="username-display" style="font-weight: 600; color: var(--jasmine);">User Name</div>
+        <div id="role-display" style="font-size: 0.75rem; color: var(--gold-bright); text-transform: uppercase;">Learner</div>
+      </div>
+      <button class="logout-btn" id="logout-btn-trigger">
+        <i class="fa-solid fa-right-from-bracket"></i> Log Out
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main>
+    
+    <!-- DEV SANDBOX ROLE SELECTOR (Renders if no active user session exists) -->
+    <div class="card sandbox-container" id="sandbox-login-card">
+      <i class="fa-solid fa-user-shield" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 15px;"></i>
+      <h2>Dhwani Sandbox Portal</h2>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem;">
+        No active session detected. Select a role below to explore each distinct portal view instantly.
+      </p>
+      
+      <div class="sandbox-buttons">
+        <button class="btn btn-primary" onclick="triggerSandboxLogin('admin')">
+          <i class="fa-solid fa-gauge-high" style="margin-right: 8px;"></i> Log In as Admin (shriee@gmail.com)
+        </button>
+        <button class="btn btn-outline" onclick="triggerSandboxLogin('trainer')">
+          <i class="fa-solid fa-person-chalkboard" style="margin-right: 8px;"></i> Log In as Trainer
+        </button>
+        <button class="btn btn-outline" onclick="triggerSandboxLogin('learner')">
+          <i class="fa-solid fa-graduation-cap" style="margin-right: 8px;"></i> Log In as Learner (Sarah Jenkins)
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. LEARNER VIEW -->
+    <div class="hidden" id="learner-portal">
+      <div class="card">
+        <h2>Welcome to Dhwani, <span id="learner-name" style="color: var(--jasmine);">Student</span>!</h2>
+        <p style="color: var(--jasmine-dim); margin-bottom: 25px;">
+          Your 3-Day Trial Pass is active. Review your booked lesson schedule below. Connect with your trainer during the coordinated class times.
+        </p>
+        
+        <h3>Your Booked Trial Sessions</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Lesson</th>
+                <th>Date</th>
+                <th>Local Time</th>
+                <th>IST (India Time)</th>
+                <th>Class Status</th>
+              </tr>
+            </thead>
+            <tbody id="learner-slots-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. TRAINER VIEW -->
+    <div class="hidden" id="trainer-portal">
+      <div class="card">
+        <h2>Trainer Schedule Board</h2>
+        <p style="color: var(--jasmine-dim); margin-bottom: 25px;">
+          Track your upcoming trial lessons. Mark each session as **Attended** or **Missed** after class completion to update database record logs.
+        </p>
+        
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Date</th>
+                <th>IST Time</th>
+                <th>Local Time</th>
+                <th>Pass Plan</th>
+                <th>Attendance Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trainer-bookings-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ADMIN VIEW -->
+    <div class="hidden" id="admin-portal">
+      <!-- Stats Metrics Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-title">Total Revenue</div>
+          <div class="stat-value" id="stat-revenue">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Total Bookings</div>
+          <div class="stat-value" id="stat-bookings">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Registered Users</div>
+          <div class="stat-value" id="stat-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Active Trainers</div>
+          <div class="stat-value" id="stat-trainers">0</div>
+        </div>
+      </div>
+
+      <!-- Tab Buttons -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-bookings-trigger" onclick="switchAdminTab('bookings')">Bookings Ledger</button>
+        <button class="tab-btn" id="tab-users-trigger" onclick="switchAdminTab('users')">System User Roles</button>
+      </div>
+
+      <!-- Admin Bookings Tab -->
+      <div class="card" id="admin-bookings-tab">
+        <h3>Class Bookings Ledger</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>IST Time</th>
+                <th>Learner</th>
+                <th>Plan Name</th>
+                <th>Price Paid</th>
+                <th>Payment</th>
+                <th>Attendance</th>
+              </tr>
+            </thead>
+            <tbody id="admin-bookings-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Users Tab -->
+      <div class="card hidden" id="admin-users-tab">
+        <h3>User Account Registry</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Joined Date</th>
+                <th>Account Role</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- JavaScript Portal Integrator -->
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiBase = isLocalhost ? 'http://127.0.0.1:5000' : '';
+    
+    let activeUserSession = null;
+
+    // API Caller with fallback mock overrides for standalone deployments
+    function callAPI(endpoint, options = {}, mockFallback = null) {
+      if (!isLocalhost) {
+        console.log(`[Standalone Mock Sandbox] Graceful fallback serving mock data for ${endpoint}`);
+        return Promise.resolve(mockFallback);
+      }
+      return fetch(`${apiBase}${endpoint}`, options)
+        .then(res => {
+          if (!res.ok) {
+            return res.json().then(err => { throw new Error(err.error || 'Request failed') });
+          }
+          return res.json();
+        });
+    }
+
+    // Initialize layout and authentication
+    document.addEventListener('DOMContentLoaded', () => {
+      activeUserSession = JSON.parse(localStorage.getItem('userSession'));
+      
+      const logoutBtnTrigger = document.getElementById('logout-btn-trigger');
+      if (logoutBtnTrigger) {
+        logoutBtnTrigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          localStorage.removeItem('userSession');
+          window.location.reload();
+        });
+      }
+      
+      if (activeUserSession) {
+        renderPortalView(activeUserSession);
+      } else {
+        document.getElementById('sandbox-login-card').classList.remove('hidden');
+      }
+    });
+
+    // Mocks login when visits occur without direct registration triggers
+    function triggerSandboxLogin(role) {
+      let email = 'sarah.jenkins@gmail.com';
+      let name = 'Sarah Jenkins';
+      if (role === 'admin') {
+        email = 'shriee@gmail.com';
+        name = 'Shri (Admin)';
+      } else if (role === 'trainer') {
+        email = 'trainer@dhwanidanceschool.com';
+        name = 'Trainer Person';
+      }
+
+      const mockSession = {
+        name: name,
+        email: email,
+        role: role,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+        slots: [
+          { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
+          { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
+          { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
+        ],
+        planName: '3-Day Pass',
+        planPrice: '$50.00'
+      };
+
+      localStorage.setItem('userSession', JSON.stringify(mockSession));
+      activeUserSession = mockSession;
+      renderPortalView(mockSession);
+    }
+
+    function renderPortalView(session) {
+      // Hide login card
+      document.getElementById('sandbox-login-card').classList.add('hidden');
+      
+      // Update Header profile status details
+      document.getElementById('header-profile').classList.remove('hidden');
+      document.getElementById('username-display').textContent = session.name;
+      document.getElementById('role-display').textContent = session.role;
+      document.getElementById('avatar-initial').textContent = session.name.charAt(0).toUpperCase();
+
+      // Render role panel views
+      if (session.role === 'admin') {
+        document.getElementById('admin-portal').classList.remove('hidden');
+        loadAdminPortalData();
+      } else if (session.role === 'trainer') {
+        document.getElementById('trainer-portal').classList.remove('hidden');
+        loadTrainerPortalData();
+      } else {
+        document.getElementById('learner-portal').classList.remove('hidden');
+        loadLearnerPortalData(session);
+      }
+    }
+
+    // --- 1. LEARNER VIEW CONTROLLERS ---
+    function loadLearnerPortalData(session) {
+      document.getElementById('learner-name').textContent = session.name.split(' ')[0] || session.name;
+      const rowsContainer = document.getElementById('learner-slots-rows');
+      if (!rowsContainer) return;
+      rowsContainer.innerHTML = '';
+
+      const slots = session.slots || [];
+      if (slots.length === 0) {
+        rowsContainer.innerHTML = `<tr><td colspan="5" style="text-align:center; font-style:italic;">No active trial bookings found.</td></tr>`;
+        return;
+      }
+
+      slots.forEach((s, idx) => {
+        const row = document.createElement('tr');
+        const status = s.status || 'scheduled';
+        row.innerHTML = `
+          <td>Session ${idx + 1}</td>
+          <td>${s.date}</td>
+          <td style="color: var(--jasmine); font-weight:600;">${s.time}</td>
+          <td>${s.ist_time || 'N/A'}</td>
+          <td><span class="badge badge-${status}">${status}</span></td>
+        `;
+        rowsContainer.appendChild(row);
+      });
+    }
+
+    // --- 2. TRAINER VIEW CONTROLLERS ---
+    function loadTrainerPortalData() {
+      const rowsContainer = document.getElementById('trainer-bookings-rows');
+      if (!rowsContainer) return;
+      rowsContainer.innerHTML = '<tr><td colspan="7" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading schedule...</td></tr>';
+
+      callAPI('/api/trainer/bookings', {}, {
+        bookings: [
+          { id: 1, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' },
+          { id: 2, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' },
+          { id: 3, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' }
+        ]
+      })
+      .then(data => {
+        rowsContainer.innerHTML = '';
+        const bookings = data.bookings || [];
+        if (bookings.length === 0) {
+          rowsContainer.innerHTML = `<tr><td colspan="7" style="text-align:center; font-style:italic;">No active booked sessions found.</td></tr>`;
+          return;
+        }
+
+        bookings.forEach(b => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>
+              <div style="font-weight:600; color: var(--jasmine);">${b.user_name}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${b.user_email}</div>
+            </td>
+            <td>${b.date}</td>
+            <td style="color:var(--gold-bright); font-weight:600;">${b.ist_time}</td>
+            <td>${b.time}</td>
+            <td>${b.plan_name}</td>
+            <td><span class="badge badge-${b.class_status}" id="trainer-status-${b.id}">${b.class_status}</span></td>
+            <td>
+              <div class="action-btn-group">
+                <button class="action-btn btn-attend" onclick="updateClassStatus(${b.id}, 'attended')">Attended</button>
+                <button class="action-btn btn-miss" onclick="updateClassStatus(${b.id}, 'missed')">Missed</button>
+              </div>
+            </td>
+          `;
+          rowsContainer.appendChild(row);
+        });
+      });
+    }
+
+    function updateClassStatus(bookingId, status) {
+      callAPI('/api/trainer/update-class', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ booking_id: bookingId, class_status: status })
+      }, { status: 'success' })
+      .then(() => {
+        // Update local badge UI state
+        const badge = document.getElementById(`trainer-status-${bookingId}`);
+        if (badge) {
+          badge.className = `badge badge-${status}`;
+          badge.textContent = status;
+        }
+      })
+      .catch(err => alert(err.message));
+    }
+
+    // --- 3. ADMIN VIEW CONTROLLERS ---
+    function loadAdminPortalData() {
+      callAPI('/api/admin/data', {}, {
+        stats: { total_revenue: 50, total_bookings: 3, total_users: 3, active_trainers: 1 },
+        users: [
+          { name: 'Shri (Admin)', email: 'shriee@gmail.com', role: 'admin', created_at: '2026-07-30T12:00:00Z' },
+          { name: 'Trainer Person', email: 'trainer@dhwanidanceschool.com', role: 'trainer', created_at: '2026-07-30T12:05:00Z' },
+          { name: 'Sarah Jenkins', email: 'sarah.jenkins@gmail.com', role: 'learner', created_at: '2026-07-30T13:45:00Z' }
+        ],
+        bookings: [
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' }
+        ]
+      })
+      .then(data => {
+        // 1. Populate stats counters
+        document.getElementById('stat-revenue').textContent = `$${data.stats.total_revenue}.00`;
+        document.getElementById('stat-bookings').textContent = data.stats.total_bookings;
+        document.getElementById('stat-users').textContent = data.stats.total_users;
+        document.getElementById('stat-trainers').textContent = data.stats.active_trainers;
+
+        // 2. Populate bookings ledger table
+        const bookingsContainer = document.getElementById('admin-bookings-rows');
+        bookingsContainer.innerHTML = '';
+        const bookings = data.bookings || [];
+        bookings.forEach(b => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${b.date}</td>
+            <td style="color:var(--gold-bright); font-weight:600;">${b.ist_time}</td>
+            <td>
+              <div style="font-weight:600; color:var(--jasmine);">${b.user_name || 'N/A'}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${b.user_email}</div>
+            </td>
+            <td>${b.plan_name}</td>
+            <td>$${b.amount}.00</td>
+            <td><span class="badge badge-${b.payment_status}">${b.payment_status}</span></td>
+            <td><span class="badge badge-${b.class_status}">${b.class_status}</span></td>
+          `;
+          bookingsContainer.appendChild(row);
+        });
+
+        // 3. Populate user accounts registry table
+        const usersContainer = document.getElementById('admin-users-rows');
+        usersContainer.innerHTML = '';
+        const users = data.users || [];
+        users.forEach(u => {
+          const row = document.createElement('tr');
+          const isMe = u.email === activeUserSession.email;
+          const joinedDate = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          
+          row.innerHTML = `
+            <td style="font-weight:600; color: var(--jasmine);">${u.name}</td>
+            <td>${u.email}</td>
+            <td>${joinedDate}</td>
+            <td>
+              <select onchange="updateUserRole('${u.email}', this.value)" ${isMe ? 'disabled' : ''}>
+                <option value="learner" ${u.role === 'learner' ? 'selected' : ''}>Learner</option>
+                <option value="trainer" ${u.role === 'trainer' ? 'selected' : ''}>Trainer</option>
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+              </select>
+              ${isMe ? '<span style="font-size:0.7rem; color:var(--gold-bright); display:block; margin-top:2px;">(Active User)</span>' : ''}
+            </td>
+          `;
+          usersContainer.appendChild(row);
+        });
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function updateUserRole(userEmail, newRole) {
+      callAPI('/api/admin/update-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail, role: newRole })
+      }, { status: 'success' })
+      .then(() => {
+        // Refresh admin data
+        loadAdminPortalData();
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function switchAdminTab(tabName) {
+      const bookingsTab = document.getElementById('admin-bookings-tab');
+      const usersTab = document.getElementById('admin-users-tab');
+      const bookingsBtn = document.getElementById('tab-bookings-trigger');
+      const usersBtn = document.getElementById('tab-users-trigger');
+
+      if (tabName === 'bookings') {
+        bookingsTab.classList.remove('hidden');
+        usersTab.classList.add('hidden');
+        bookingsBtn.classList.add('active');
+        usersBtn.classList.remove('active');
+      } else {
+        bookingsTab.classList.add('hidden');
+        usersTab.classList.remove('hidden');
+        bookingsBtn.classList.remove('active');
+        usersBtn.classList.add('active');
+      }
+    }
+  </script>
+</body>
+</html>
