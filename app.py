@@ -1175,5 +1175,418 @@ def update_learner_profile():
         conn.close()
 
 
+@app.route('/api/trainer/overview', methods=['GET'])
+@role_required('trainer', 'admin')
+def get_trainer_overview():
+    conn = get_db_connection()
+    try:
+        t_id = current_user.id
+        
+        # 1. Active students count
+        stud_row = conn.execute('''
+            SELECT COUNT(DISTINCT e.learner_id) as count 
+            FROM enrollments e 
+            JOIN batches b ON e.batch_id = b.id 
+            JOIN courses c ON b.course_id = c.id 
+            WHERE c.trainer_id = ? AND e.status = 'active'
+        ''', (t_id,)).fetchone()
+        
+        # 2. Total courses
+        courses_row = conn.execute('SELECT COUNT(*) as count FROM courses WHERE trainer_id = ?', (t_id,)).fetchone()
+        
+        # 3. Monthly earnings (80% of completed course payments)
+        earnings_row = conn.execute('''
+            SELECT SUM(p.amount) as total 
+            FROM payments p 
+            JOIN enrollments e ON p.enrollment_id = e.id 
+            JOIN batches b ON e.batch_id = b.id 
+            JOIN courses c ON b.course_id = c.id 
+            WHERE c.trainer_id = ? AND p.status = 'completed'
+        ''', (t_id,)).fetchone()
+        earnings = round(earnings_row['total'] * 0.8, 2) if earnings_row and earnings_row['total'] else 0.0
+        
+        # 4. Average rating
+        rating_row = conn.execute('SELECT rating_avg FROM trainer_profiles WHERE user_id = ?', (t_id,)).fetchone()
+        rating = rating_row['rating_avg'] if rating_row and rating_row['rating_avg'] else 5.0
+        
+        # 5. Today's scheduled classes (mock or trial slots matching current date)
+        import datetime
+        today_str = datetime.date.today().strftime('%a %b %d %Y') # e.g. "Thu Aug 06 2026"
+        
+        slots_row = conn.execute("SELECT COUNT(*) as count FROM bookings WHERE date LIKE ? AND class_status = 'scheduled'", (f"%{today_str}%",)).fetchone()
+        today_classes = slots_row['count'] if slots_row else 0
+        
+        return jsonify({
+            'status': 'success',
+            'overview': {
+                'active_students': stud_row['count'] if stud_row else 0,
+                'total_courses': courses_row['count'] if courses_row else 0,
+                'monthly_earnings': earnings,
+                'average_rating': rating,
+                'today_classes': today_classes
+            }
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/courses', methods=['GET', 'POST'])
+@role_required('trainer', 'admin')
+def trainer_courses():
+    conn = get_db_connection()
+    t_id = current_user.id
+    
+    if request.method == 'GET':
+        try:
+            courses_rows = conn.execute('SELECT * FROM courses WHERE trainer_id = ?', (t_id,)).fetchall()
+            courses_list = []
+            for c in courses_rows:
+                batches_rows = conn.execute('SELECT * FROM batches WHERE course_id = ?', (c['id'],)).fetchall()
+                c_dict = dict(c)
+                c_dict['batches'] = [dict(b) for b in batches_rows]
+                courses_list.append(c_dict)
+            return jsonify({'status': 'success', 'courses': courses_list})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+            
+    elif request.method == 'POST':
+        data = request.json or {}
+        title = data.get('title')
+        description = data.get('description')
+        style = data.get('style')
+        level = data.get('level')
+        duration = data.get('duration_weeks', 8)
+        price = data.get('price', 0.0)
+        thumbnail_data = data.get('thumbnail_data') # base64
+        
+        if not title or not price:
+            conn.close()
+            return jsonify({'error': 'Course Title and Price are required'}), 400
+            
+        thumbnail_url = 'static/img/course_bh.jpg' # default
+        
+        if thumbnail_data:
+            try:
+                if ',' in thumbnail_data:
+                    thumbnail_data = thumbnail_data.split(',')[1]
+                import base64
+                import hashlib
+                img_bytes = base64.b64decode(thumbnail_data)
+                
+                os.makedirs('static/uploads/courses', exist_ok=True)
+                img_hash = hashlib.md5(f"{title}_{time.time()}".encode('utf-8')).hexdigest()
+                filename = f"{img_hash}.png"
+                filepath = os.path.join('static', 'uploads', 'courses', filename)
+                
+                with open(filepath, 'wb') as f:
+                    f.write(img_bytes)
+                thumbnail_url = f"static/uploads/courses/{filename}"
+            except Exception as e:
+                print("Error saving course thumbnail image:", e)
+                
+        try:
+            cursor = conn.execute('''
+                INSERT INTO courses (trainer_id, title, description, style, level, duration_weeks, price, thumbnail_url, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+            ''', (t_id, title, description, style, level, duration, price, thumbnail_url))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Course registered successfully', 'course_id': cursor.lastrowid})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
+@app.route('/api/trainer/batches', methods=['POST'])
+@role_required('trainer', 'admin')
+def trainer_create_batch():
+    data = request.json or {}
+    course_id = data.get('course_id')
+    schedule = data.get('schedule') # json string or dict
+    mode = data.get('mode', 'online')
+    max_seats = data.get('max_seats', 15)
+    start_date = data.get('start_date')
+    
+    if not course_id or not schedule or not start_date:
+        return jsonify({'error': 'Course ID, schedule layout, and start date are required'}), 400
+        
+    import json
+    if isinstance(schedule, dict):
+        schedule = json.dumps(schedule)
+        
+    conn = get_db_connection()
+    try:
+        # Verify trainer owns the course
+        course = conn.execute('SELECT trainer_id FROM courses WHERE id = ?', (course_id,)).fetchone()
+        if not course or course['trainer_id'] != current_user.id:
+            conn.close()
+            return jsonify({'error': 'Unauthorized course selection'}), 403
+            
+        conn.execute('''
+            INSERT INTO batches (course_id, schedule, mode, max_seats, seats_filled, start_date)
+            VALUES (?, ?, ?, ?, 0, ?)
+        ''', (course_id, schedule, mode, max_seats, start_date))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Course batch schedule added successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/students', methods=['GET'])
+@role_required('trainer', 'admin')
+def trainer_students_roster():
+    conn = get_db_connection()
+    t_id = current_user.id
+    try:
+        rows = conn.execute('''
+            SELECT u.id as learner_id, u.name, u.email, u.phone, c.title as course_title, e.id as enrollment_id
+            FROM enrollments e
+            JOIN users u ON e.learner_id = u.id
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            WHERE c.trainer_id = ? AND e.status = 'active'
+        ''', (t_id,)).fetchall()
+        
+        roster = []
+        for r in rows:
+            enroll_id = r['enrollment_id']
+            # Calculate attendance stats
+            att_row = conn.execute('SELECT COUNT(*) as total, SUM(present) as present FROM attendance WHERE enrollment_id = ?', (enroll_id,)).fetchone()
+            total = att_row['total'] if att_row else 0
+            present = att_row['present'] if att_row and att_row['present'] else 0
+            att_pct = round((present / total) * 100, 1) if total > 0 else 100.0
+            
+            r_dict = dict(r)
+            r_dict['attendance_pct'] = att_pct
+            roster.append(r_dict)
+            
+        return jsonify({'status': 'success', 'students': roster})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/attendance', methods=['GET', 'POST'])
+@role_required('trainer', 'admin')
+def trainer_attendance_controller():
+    conn = get_db_connection()
+    
+    if request.method == 'GET':
+        batch_id = request.args.get('batch_id')
+        date = request.args.get('date')
+        
+        if not batch_id or not date:
+            conn.close()
+            return jsonify({'error': 'Batch ID and Date parameters are required'}), 400
+            
+        try:
+            # Get enrolled students
+            students = conn.execute('''
+                SELECT e.id as enrollment_id, u.name, u.email
+                FROM enrollments e
+                JOIN users u ON e.learner_id = u.id
+                WHERE e.batch_id = ? AND e.status = 'active'
+            ''', (batch_id,)).fetchall()
+            
+            checklist = []
+            for s in students:
+                att_record = conn.execute('SELECT present FROM attendance WHERE enrollment_id = ? AND session_date = ?', (s['enrollment_id'], date)).fetchone()
+                
+                checklist.append({
+                    'enrollment_id': s['enrollment_id'],
+                    'name': s['name'],
+                    'email': s['email'],
+                    'marked': att_record is not None,
+                    'present': att_record['present'] == 1 if att_record else False
+                })
+                
+            return jsonify({'status': 'success', 'checklist': checklist})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+            
+    elif request.method == 'POST':
+        data = request.json or {}
+        batch_id = data.get('batch_id')
+        date = data.get('date')
+        records = data.get('records', []) # list of { enrollment_id, present }
+        
+        if not batch_id or not date:
+            conn.close()
+            return jsonify({'error': 'Batch ID and Date are required'}), 400
+            
+        try:
+            for r in records:
+                e_id = r['enrollment_id']
+                present = 1 if r['present'] else 0
+                
+                # Check if already marked
+                existing = conn.execute('SELECT id FROM attendance WHERE enrollment_id = ? AND session_date = ?', (e_id, date)).fetchone()
+                if existing:
+                    conn.execute('UPDATE attendance SET present = ? WHERE id = ?', (present, existing['id']))
+                else:
+                    conn.execute('INSERT INTO attendance (enrollment_id, session_date, present, marked_by) VALUES (?, ?, ?, ?)', (e_id, date, present, current_user.id))
+            
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Attendance registered successfully'})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
+@app.route('/api/trainer/messages', methods=['GET', 'POST'])
+@role_required('trainer', 'admin')
+def trainer_messages():
+    conn = get_db_connection()
+    t_id = current_user.id
+    
+    if request.method == 'GET':
+        try:
+            # Retrieve all chat history logs involving this trainer
+            rows = conn.execute('''
+                SELECT m.id, m.sender_id, m.receiver_id, m.content, m.sent_at, m.read_at,
+                       u.name as sender_name, u2.name as receiver_name
+                FROM messages m
+                JOIN users u ON m.sender_id = u.id
+                JOIN users u2 ON m.receiver_id = u2.id
+                WHERE m.sender_id = ? OR m.receiver_id = ?
+                ORDER BY m.sent_at ASC
+            ''', (t_id, t_id)).fetchall()
+            
+            # Organize messages into conversations
+            conversations = {}
+            for r in rows:
+                partner_id = r['receiver_id'] if r['sender_id'] == t_id else r['sender_id']
+                partner_name = r['receiver_name'] if r['sender_id'] == t_id else r['sender_name']
+                
+                if partner_id not in conversations:
+                    conversations[partner_id] = {
+                        'partner_id': partner_id,
+                        'partner_name': partner_name,
+                        'messages': []
+                    }
+                conversations[partner_id]['messages'].append(dict(r))
+                
+            return jsonify({'status': 'success', 'conversations': list(conversations.values())})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+            
+    elif request.method == 'POST':
+        data = request.json or {}
+        receiver_id = data.get('receiver_id')
+        content = data.get('content')
+        
+        if not receiver_id or not content:
+            conn.close()
+            return jsonify({'error': 'Receiver ID and content are required'}), 400
+            
+        try:
+            conn.execute('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', (t_id, receiver_id, content))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Message sent successfully'})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
+@app.route('/api/trainer/earnings', methods=['GET'])
+@role_required('trainer', 'admin')
+def get_trainer_earnings():
+    conn = get_db_connection()
+    t_id = current_user.id
+    try:
+        rows = conn.execute('''
+            SELECT p.id as payment_id, p.amount, p.created_at, p.status, c.title as course_title, u.name as learner_name
+            FROM payments p
+            JOIN enrollments e ON p.enrollment_id = e.id
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            JOIN users u ON e.learner_id = u.id
+            WHERE c.trainer_id = ?
+            ORDER BY p.created_at DESC
+        ''', (t_id,)).fetchall()
+        
+        earnings_list = []
+        for r in rows:
+            r_dict = dict(r)
+            # trainer payout represents 80% of course revenue
+            r_dict['payout'] = round(r['amount'] * 0.8, 2)
+            earnings_list.append(r_dict)
+            
+        return jsonify({'status': 'success', 'earnings': earnings_list})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/profile', methods=['GET', 'POST'])
+@role_required('trainer', 'admin')
+def trainer_profile_controller():
+    conn = get_db_connection()
+    t_id = current_user.id
+    
+    if request.method == 'GET':
+        try:
+            profile = conn.execute('''
+                SELECT u.name, u.email, u.phone, u.avatar_url,
+                       tp.bio, tp.specializations, tp.experience_years, tp.hourly_rate, tp.city, tp.availability, tp.verification_status, tp.intro_video_url
+                FROM users u
+                JOIN trainer_profiles tp ON u.id = tp.user_id
+                WHERE u.id = ?
+            ''', (t_id,)).fetchone()
+            return jsonify({'status': 'success', 'profile': dict(profile) if profile else {}})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+            
+    elif request.method == 'POST':
+        data = request.json or {}
+        bio = data.get('bio')
+        specs = data.get('specializations')
+        exp = data.get('experience_years', 0)
+        rate = data.get('hourly_rate', 0.0)
+        city = data.get('city')
+        avail = data.get('availability') # JSON text
+        video_url = data.get('intro_video_url')
+        
+        import json
+        if isinstance(avail, (dict, list)):
+            avail = json.dumps(avail)
+            
+        try:
+            conn.execute('''
+                INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, intro_video_url, verification_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+                ON CONFLICT(user_id) DO UPDATE SET
+                    bio = excluded.bio,
+                    specializations = excluded.specializations,
+                    experience_years = excluded.experience_years,
+                    hourly_rate = excluded.hourly_rate,
+                    city = excluded.city,
+                    availability = excluded.availability,
+                    intro_video_url = excluded.intro_video_url
+            ''', (t_id, bio, specs, exp, rate, city, avail, video_url))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Trainer profile updated successfully'})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
 if __name__ == '__main__':
     app.run(port=5000, debug=True)

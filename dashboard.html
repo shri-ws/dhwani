@@ -629,67 +629,369 @@
     </div>
 
     <!-- 2. TRAINER VIEW -->
+    <!-- 2. TRAINER VIEW -->
     <div class="hidden" id="trainer-portal">
-      <!-- Profile Card -->
-      <div class="profile-card">
-        <div class="profile-avatar-container" onclick="triggerAvatarUpload('trainer')">
-          <div class="profile-avatar" id="trainer-avatar-box">T</div>
-          <div class="camera-badge">
-            <i class="fa-solid fa-camera"></i>
+      <!-- Sub-Tabs Navigation for Trainer Portal -->
+      <div class="tabs" style="margin-bottom: 25px;">
+        <button class="tab-btn active" id="trainer-tab-overview" onclick="switchTrainerTab('overview')">Overview</button>
+        <button class="tab-btn" id="trainer-tab-courses" onclick="switchTrainerTab('courses')">My Courses</button>
+        <button class="tab-btn" id="trainer-tab-roster" onclick="switchTrainerTab('roster')">Student Roster</button>
+        <button class="tab-btn" id="trainer-tab-attendance" onclick="switchTrainerTab('attendance')">Attendance</button>
+        <button class="tab-btn" id="trainer-tab-messages" onclick="switchTrainerTab('messages')">Inbox Messages</button>
+        <button class="tab-btn" id="trainer-tab-earnings" onclick="switchTrainerTab('earnings')">Earnings Log</button>
+        <button class="tab-btn" id="trainer-tab-profile" onclick="switchTrainerTab('profile')">Trainer Profile</button>
+      </div>
+
+      <!-- Tab A: Overview -->
+      <div id="trainer-panel-overview">
+        <!-- Profile Card -->
+        <div class="profile-card">
+          <div class="profile-avatar-container" onclick="triggerAvatarUpload('trainer')">
+            <div class="profile-avatar" id="trainer-avatar-box">T</div>
+            <div class="camera-badge">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+            <input type="file" id="trainer-avatar-file-input" style="display: none;" accept="image/*" onchange="handleAvatarFileChange(this, 'trainer')">
           </div>
-          <input type="file" id="trainer-avatar-file-input" style="display: none;" accept="image/*" onchange="handleAvatarFileChange(this, 'trainer')">
+          <div>
+            <h3 id="trainer-profile-name" style="margin: 0; color: var(--jasmine);">Trainer Name</h3>
+            <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="trainer-profile-email">trainer@dhwanidanceschool.com</div>
+            <div style="margin-top: 5px;" id="trainer-verification-status-container">
+              <span class="badge badge-pending" id="trainer-verification-status-badge">Verification: pending</span>
+            </div>
+          </div>
         </div>
-        <div>
-          <h3 id="trainer-profile-name" style="margin: 0; color: var(--jasmine);">Trainer Name</h3>
-          <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="trainer-profile-email">trainer@dhwanidanceschool.com</div>
-          <div style="margin-top: 5px;" id="trainer-verification-status-container">
-            <span class="badge badge-pending" id="trainer-verification-status-badge">Verification: pending</span>
+
+        <!-- Performance Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-title">Total Class Allotments</div>
+            <div class="stat-value" id="trainer-allotted-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Attended Classes</div>
+            <div class="stat-value" id="trainer-attended-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Missed Classes</div>
+            <div class="stat-value" id="trainer-missed-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Attendance Rate</div>
+            <div class="stat-value" id="trainer-rate-value">0%</div>
+          </div>
+        </div>
+
+        <!-- Today's Classes Stats Summary Card -->
+        <div class="stats-grid" style="margin-bottom: 30px;">
+          <div class="stat-card" style="background:rgba(234,203,124,0.02); border:1px solid var(--border);">
+            <div class="stat-title" style="color:var(--gold-bright);">Active Students</div>
+            <div class="stat-value" id="trainer-stats-students">0</div>
+          </div>
+          <div class="stat-card" style="background:rgba(234,203,124,0.02); border:1px solid var(--border);">
+            <div class="stat-title" style="color:var(--gold-bright);">Total Courses</div>
+            <div class="stat-value" id="trainer-stats-courses">0</div>
+          </div>
+          <div class="stat-card" style="background:rgba(234,203,124,0.02); border:1px solid var(--border);">
+            <div class="stat-title" style="color:var(--gold-bright);">Estimated Payout</div>
+            <div class="stat-value" id="trainer-stats-earnings">$0.00</div>
+          </div>
+          <div class="stat-card" style="background:rgba(234,203,124,0.02); border:1px solid var(--border);">
+            <div class="stat-title" style="color:var(--gold-bright);">Lessons Today</div>
+            <div class="stat-value" id="trainer-stats-today">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Class Schedule Board (Trial Passes)</h3>
+          <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
+            Review trial reservations allotted to you. Select **Attended** or **Missed** after class completion to update logs.
+          </p>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Date</th>
+                  <th>IST Time</th>
+                  <th>Local Time</th>
+                  <th>Pass Plan</th>
+                  <th>Attendance</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trainer-bookings-rows">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
 
-      <!-- Performance Stats Grid -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-title">Total Class Allotments</div>
-          <div class="stat-value" id="trainer-allotted-count">0</div>
+      <!-- Tab B: My Courses -->
+      <div id="trainer-panel-courses" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+          <h3>Manage Courses & Batches</h3>
+          <button onclick="openCreateCourseModal()" class="btn btn-primary" style="width:auto; padding:8px 16px;"><i class="fa-solid fa-plus"></i> Create Course</button>
         </div>
-        <div class="stat-card">
-          <div class="stat-title">Attended Classes</div>
-          <div class="stat-value" id="trainer-attended-count">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">Missed Classes</div>
-          <div class="stat-value" id="trainer-missed-count">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">Attendance Rate</div>
-          <div class="stat-value" id="trainer-rate-value">0%</div>
+
+        <!-- Course Cards List -->
+        <div id="trainer-courses-list-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+          <!-- Populated dynamically -->
         </div>
       </div>
 
-      <div class="card">
-        <h3>Class Schedule Board</h3>
-        <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
-          Review trial reservations allotted to you. Select **Attended** or **Missed** after class completion to update logs.
-        </p>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Date</th>
-                <th>IST Time</th>
-                <th>Local Time</th>
-                <th>Pass Plan</th>
-                <th>Attendance</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="trainer-bookings-rows">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
+      <!-- Tab C: Student Roster -->
+      <div id="trainer-panel-roster" class="hidden">
+        <div class="card">
+          <h3>Active Student Registry</h3>
+          <p style="color:var(--jasmine-dim); font-size:0.85rem; margin-bottom:20px;">
+            Here are all learners enrolled in your marketplace course batches.
+          </p>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner Name</th>
+                  <th>Enrolled Course</th>
+                  <th>Attendance Rate</th>
+                  <th>Contact Info</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trainer-roster-rows">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab D: Attendance Mark Sheet -->
+      <div id="trainer-panel-attendance" class="hidden">
+        <div class="card">
+          <h3>Mark Session Attendance</h3>
+          
+          <div style="display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:180px;">
+              <label style="font-size:0.75rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Select Batch</label>
+              <select id="attendance-batch-select" onchange="loadAttendanceSheet()" style="width:100%; background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding:8px; border-radius:4px;"></select>
+            </div>
+            <div style="flex:1; min-width:180px;">
+              <label style="font-size:0.75rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Session Date</label>
+              <input type="date" id="attendance-date-select" onchange="loadAttendanceSheet()" style="width:100%; background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding:8px; border-radius:4px; font-family:'Space Grotesk',sans-serif;">
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner Name</th>
+                  <th>Email</th>
+                  <th>Attendance Mark</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-checklist-rows">
+                <!-- checklist elements -->
+              </tbody>
+            </table>
+          </div>
+
+          <button onclick="submitAttendanceSheet()" class="btn btn-primary" style="margin-top:20px; width:auto; padding:10px 20px;">Save Attendance Sheet</button>
+          <div id="attendance-save-success" style="color:var(--green-accent); font-size:0.85rem; margin-top:10px;" class="hidden">Attendance sheet saved successfully!</div>
+        </div>
+      </div>
+
+      <!-- Tab E: Messages Chat threads -->
+      <div id="trainer-panel-messages" class="hidden">
+        <div style="display:grid; grid-template-columns: 240px 1fr; gap: 20px; height: 500px; background: rgba(255,255,255,0.01); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
+          <!-- Left list: conversations list -->
+          <div style="border-right: 1px solid var(--border); background:rgba(0,0,0,0.1); overflow-y:auto;" id="chat-partners-list">
+            <!-- conversations will load here -->
+          </div>
+          <!-- Right list: chat messages log -->
+          <div style="display:flex; flex-direction:column; justify-content:space-between; height: 100%;">
+            <div id="chat-messages-log" style="flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px;">
+              <div style="text-align:center; color:var(--jasmine-dim); margin-top:100px;">Select a conversation to start messaging.</div>
+            </div>
+            
+            <form id="chat-send-form" style="display:flex; border-top:1px solid var(--border); background:#1a0c0e; padding:10px;" class="hidden">
+              <input type="text" id="chat-message-input" required placeholder="Type your message..." style="flex:1; background:none; border:none; color:var(--jasmine); outline:none; padding:10px; font-family:'Space Grotesk',sans-serif;">
+              <button type="submit" style="background:var(--gold-bright); border:none; color:#000; font-weight:bold; padding:0 20px; border-radius:4px; cursor:pointer;">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab F: Earnings ledger -->
+      <div id="trainer-panel-earnings" class="hidden">
+        <div class="card">
+          <h3>Payout & Earnings Ledger</h3>
+          <p style="color:var(--jasmine-dim); font-size:0.85rem; margin-bottom:20px;">
+            Track class commissions and payout details. Payout dispatches occur monthly.
+          </p>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Course enrolled</th>
+                  <th>Purchased By</th>
+                  <th>Paid Amount</th>
+                  <th>Your Payout (80%)</th>
+                  <th>Payment Status</th>
+                  <th>Transaction Date</th>
+                </tr>
+              </thead>
+              <tbody id="trainer-earnings-rows">
+                <!-- Dynamic payments -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab G: Trainer Profile Settings -->
+      <div id="trainer-panel-profile" class="hidden">
+        <div class="card" style="max-width: 650px; margin: 0 auto;">
+          <h3>Configure Trainer Profile</h3>
+          <p style="color:var(--jasmine-dim); font-size:0.85rem; margin-bottom:20px;">
+            Set your public teaching details, hourly rate, and weekly availability hours.
+          </p>
+          <form id="trainer-profile-update-form" style="display:flex; flex-direction:column; gap:20px; text-align:left;">
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">City Location</label>
+              <input type="text" id="trainer-profile-city" required placeholder="e.g. Delhi, Mumbai" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none;">
+            </div>
+            
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">Hourly rate (USD)</label>
+              <input type="number" id="trainer-profile-rate" required min="5" max="200" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">Biography</label>
+              <textarea id="trainer-profile-bio" rows="4" required placeholder="Describe your experience, teaching style, and goals..." style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none; resize:none; font-family:'Space Grotesk',sans-serif;"></textarea>
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">Specializations (comma-separated)</label>
+              <input type="text" id="trainer-profile-specs" required placeholder="e.g. Kathak, Bharatanatyam, Contemporary" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">Years of Experience</label>
+              <input type="number" id="trainer-profile-exp" required min="0" max="50" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:5px;">Introduction Video Link (Youtube/Vimeo URL)</label>
+              <input type="url" id="trainer-profile-video" placeholder="e.g. https://www.youtube.com/watch?v=..." style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:12px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="padding:12px; font-weight:600; margin-top:10px;">Save Profile Settings</button>
+          </form>
+          <div id="trainer-profile-update-success" style="color:var(--green-accent); font-size:0.85rem; margin-top:12px; text-align:center;" class="hidden">Trainer profile updated successfully!</div>
+        </div>
+      </div>
+      
+      <!-- CREATE COURSE MODAL -->
+      <div id="course-create-modal" class="modal-backdrop hidden" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:1600;">
+        <div class="card" style="max-width:550px; width:95%; max-height:90vh; overflow-y:auto; padding:30px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:20px;">
+            <h3 style="margin:0; font-family:'Marcellus',serif;">Create Marketplace Course</h3>
+            <button onclick="closeCreateCourseModal()" style="background:none; border:none; color:var(--jasmine-dim); font-size:1.5rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <form id="course-create-form" style="display:flex; flex-direction:column; gap:15px; text-align:left;">
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Course Title</label>
+              <input type="text" id="course-reg-title" required placeholder="e.g. Kathak Intermediate chakkars masterclass" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Course Description</label>
+              <textarea id="course-reg-desc" rows="3" required placeholder="Outline course syllabus and learning metrics..." style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none; resize:none; font-family:'Space Grotesk',sans-serif;"></textarea>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Dance Style</label>
+              <select id="course-reg-style" style="width:100%; background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding:10px; border-radius:4px;">
+                <option value="Bharatanatyam">Bharatanatyam</option>
+                <option value="Kathak">Kathak</option>
+                <option value="Contemporary">Contemporary</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Level</label>
+              <select id="course-reg-level" style="width:100%; background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding:10px; border-radius:4px;">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Duration (Weeks)</label>
+              <input type="number" id="course-reg-duration" required min="1" max="52" value="8" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Course Price (USD)</label>
+              <input type="number" id="course-reg-price" required min="5" max="1000" placeholder="120" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Upload Cover Image</label>
+              <input type="file" id="course-reg-thumbnail" accept="image/*" style="color:var(--jasmine-dim); font-size:0.85rem;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="padding:12px; font-weight:600; margin-top:10px;">Register Course</button>
+          </form>
+        </div>
+      </div>
+      
+      <!-- ADD BATCH MODAL -->
+      <div id="batch-create-modal" class="modal-backdrop hidden" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:1600;">
+        <div class="card" style="max-width:500px; width:95%; padding:30px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:20px;">
+            <h3 style="margin:0; font-family:'Marcellus',serif;">Schedule Class Batch</h3>
+            <button onclick="closeCreateBatchModal()" style="background:none; border:none; color:var(--jasmine-dim); font-size:1.5rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <form id="batch-create-form" style="display:flex; flex-direction:column; gap:15px; text-align:left;">
+            <input type="hidden" id="batch-reg-course-id">
+            
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Weekly Days</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:5px;" id="batch-reg-days-checkboxes">
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Mon"> Mon</label>
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Tue"> Tue</label>
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Wed"> Wed</label>
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Thu"> Thu</label>
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Fri"> Fri</label>
+                <label style="font-size:0.8rem;"><input type="checkbox" value="Sat"> Sat</label>
+              </div>
+            </div>
+            
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Daily Time Slot</label>
+              <input type="text" id="batch-reg-time" required placeholder="e.g. 05:00 PM" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Batch Mode</label>
+              <select id="batch-reg-mode" style="width:100%; background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding:10px; border-radius:4px;">
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Maximum Seats Limit</label>
+              <input type="number" id="batch-reg-max-seats" required min="1" max="100" value="15" style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none;">
+            </div>
+
+            <div>
+              <label style="font-size:0.8rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Start Date</label>
+              <input type="date" id="batch-reg-start-date" required style="width:100%; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:4px; padding:10px; color:var(--jasmine); outline:none; font-family:'Space Grotesk',sans-serif;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="padding:12px; font-weight:600; margin-top:10px;">Create Batch Schedule</button>
+          </form>
         </div>
       </div>
     </div>
@@ -902,6 +1204,144 @@
           .catch(err => alert(err.message));
         });
       }
+
+      // Bind trainer profile settings update submission
+      const trainerProfileForm = document.getElementById('trainer-profile-update-form');
+      if (trainerProfileForm) {
+        trainerProfileForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const city = document.getElementById('trainer-profile-city').value;
+          const rate = parseFloat(document.getElementById('trainer-profile-rate').value);
+          const bio = document.getElementById('trainer-profile-bio').value;
+          const specializations = document.getElementById('trainer-profile-specs').value;
+          const experience_years = parseInt(document.getElementById('trainer-profile-exp').value);
+          const intro_video_url = document.getElementById('trainer-profile-video').value;
+
+          callAPI('/api/trainer/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ city, hourly_rate: rate, bio, specializations, experience_years, intro_video_url })
+          })
+          .then(() => {
+            const successDiv = document.getElementById('trainer-profile-update-success');
+            successDiv.classList.remove('hidden');
+            setTimeout(() => successDiv.classList.add('hidden'), 3000);
+            
+            // Sync local state
+            activeUserSession.city = city;
+            activeUserSession.hourly_rate = rate;
+            activeUserSession.bio = bio;
+            activeUserSession.specializations = specializations;
+            activeUserSession.experience_years = experience_years;
+            activeUserSession.intro_video_url = intro_video_url;
+            localStorage.setItem('userSession', JSON.stringify(activeUserSession));
+          })
+          .catch(err => alert(err.message));
+        });
+      }
+
+      // Bind trainer course creation form submission
+      const courseCreateForm = document.getElementById('course-create-form');
+      if (courseCreateForm) {
+        courseCreateForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('course-reg-title').value;
+          const description = document.getElementById('course-reg-desc').value;
+          const style = document.getElementById('course-reg-style').value;
+          const level = document.getElementById('course-reg-level').value;
+          const duration_weeks = parseInt(document.getElementById('course-reg-duration').value);
+          const price = parseFloat(document.getElementById('course-reg-price').value);
+          
+          const fileInput = document.getElementById('course-reg-thumbnail');
+          
+          const submitCourseData = (thumbnailBase64) => {
+            callAPI('/api/trainer/courses', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title, description, style, level, duration_weeks, price,
+                thumbnail_data: thumbnailBase64
+              })
+            })
+            .then(() => {
+              alert('Course registered successfully!');
+              closeCreateCourseModal();
+              loadTrainerCourses();
+              courseCreateForm.reset();
+            })
+            .catch(err => alert(err.message));
+          };
+
+          if (fileInput.files.length > 0) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+              submitCourseData(evt.target.result);
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+          } else {
+            submitCourseData(null);
+          }
+        });
+      }
+
+      // Bind trainer batch scheduling form submission
+      const batchCreateForm = document.getElementById('batch-create-form');
+      if (batchCreateForm) {
+        batchCreateForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const course_id = parseInt(document.getElementById('batch-reg-course-id').value);
+          const time = document.getElementById('batch-reg-time').value;
+          const mode = document.getElementById('batch-reg-mode').value;
+          const max_seats = parseInt(document.getElementById('batch-reg-max-seats').value);
+          const start_date = document.getElementById('batch-reg-start-date').value;
+          
+          // Get day checkboxes values
+          const checkboxes = document.querySelectorAll('#batch-reg-days-checkboxes input:checked');
+          const days = Array.from(checkboxes).map(cb => cb.value);
+          
+          if (days.length === 0) {
+            alert('Please select at least one weekly class day schedule!');
+            return;
+          }
+
+          callAPI('/api/trainer/batches', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              course_id, schedule: { days, time }, mode, max_seats, start_date
+            })
+          })
+          .then(() => {
+            alert('Class batch added successfully!');
+            closeCreateBatchModal();
+            loadTrainerCourses();
+            batchCreateForm.reset();
+          })
+          .catch(err => alert(err.message));
+        });
+      }
+
+      // Bind threaded messaging form submission
+      const chatForm = document.getElementById('chat-send-form');
+      if (chatForm) {
+        chatForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('chat-message-input');
+          const content = input.value.trim();
+          if (!content || !activeChatPartnerId) return;
+
+          callAPI('/api/trainer/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ receiver_id: activeChatPartnerId, content })
+          })
+          .then(() => {
+            input.value = '';
+            loadTrainerInbox();
+          })
+          .catch(err => alert(err.message));
+        });
+      }
     });
 
     // Switches the login portal layout based on role selector toggle buttons
@@ -1011,10 +1451,10 @@
         switchAdminPortalView(selectedView);
       } else if (session.role === 'trainer') {
         document.getElementById('trainer-portal').classList.remove('hidden');
-        loadTrainerPortalData();
+        switchTrainerTab('overview');
       } else {
         document.getElementById('learner-portal').classList.remove('hidden');
-        loadLearnerPortalData(session);
+        switchLearnerTab('classes');
       }
     }
 
@@ -1024,10 +1464,10 @@
       
       if (role === 'trainer') {
         document.getElementById('trainer-portal').classList.remove('hidden');
-        loadTrainerPortalData();
+        switchTrainerTab('overview');
       } else {
         document.getElementById('learner-portal').classList.remove('hidden');
-        loadLearnerPortalData(activeUserSession);
+        switchLearnerTab('classes');
       }
     }
 
@@ -1765,6 +2205,67 @@
 
     // --- 2. TRAINER PORTAL CONTROLLERS ---
     
+    // Tab switching for Trainer Console
+    let activeChatPartnerId = null;
+    let chatPollInterval = null;
+
+    function switchTrainerTab(tab) {
+      // Clear chat polling if switching away
+      if (chatPollInterval) {
+        clearInterval(chatPollInterval);
+        chatPollInterval = null;
+      }
+      
+      document.getElementById('trainer-panel-overview').classList.add('hidden');
+      document.getElementById('trainer-panel-courses').classList.add('hidden');
+      document.getElementById('trainer-panel-roster').classList.add('hidden');
+      document.getElementById('trainer-panel-attendance').classList.add('hidden');
+      document.getElementById('trainer-panel-messages').classList.add('hidden');
+      document.getElementById('trainer-panel-earnings').classList.add('hidden');
+      document.getElementById('trainer-panel-profile').classList.add('hidden');
+      
+      document.getElementById('trainer-tab-overview').classList.remove('active');
+      document.getElementById('trainer-tab-courses').classList.remove('active');
+      document.getElementById('trainer-tab-roster').classList.remove('active');
+      document.getElementById('trainer-tab-attendance').classList.remove('active');
+      document.getElementById('trainer-tab-messages').classList.remove('active');
+      document.getElementById('trainer-tab-earnings').classList.remove('active');
+      document.getElementById('trainer-tab-profile').classList.remove('active');
+      
+      document.getElementById(`trainer-panel-${tab}`).classList.remove('hidden');
+      document.getElementById(`trainer-tab-${tab}`).classList.add('active');
+      
+      if (tab === 'overview') {
+        loadTrainerOverview();
+        loadTrainerPortalData();
+      } else if (tab === 'courses') {
+        loadTrainerCourses();
+      } else if (tab === 'roster') {
+        loadTrainerRoster();
+      } else if (tab === 'attendance') {
+        initAttendanceTab();
+      } else if (tab === 'messages') {
+        loadTrainerInbox();
+        // Set up 10s poll
+        chatPollInterval = setInterval(loadTrainerInbox, 10000);
+      } else if (tab === 'earnings') {
+        loadTrainerEarnings();
+      } else if (tab === 'profile') {
+        loadTrainerProfileSettings();
+      }
+    }
+
+    function loadTrainerOverview() {
+      callAPI('/api/trainer/overview')
+      .then(data => {
+        const o = data.overview;
+        document.getElementById('trainer-stats-students').textContent = o.active_students;
+        document.getElementById('trainer-stats-courses').textContent = o.total_courses;
+        document.getElementById('trainer-stats-earnings').textContent = `$${o.monthly_earnings.toFixed(2)}`;
+        document.getElementById('trainer-stats-today').textContent = o.today_classes;
+      });
+    }
+
     function loadTrainerPortalData() {
       document.getElementById('trainer-profile-name').textContent = activeUserSession.name;
       document.getElementById('trainer-profile-email').textContent = activeUserSession.email;
@@ -1858,6 +2359,363 @@
         loadTrainerPortalData();
       })
       .catch(err => alert(err.message));
+    }
+
+    // Tab B: Courses management
+    function loadTrainerCourses() {
+      const grid = document.getElementById('trainer-courses-list-grid');
+      grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--jasmine-dim);"><i class="fa-solid fa-spinner fa-spin"></i> Loading courses...</div>';
+      
+      callAPI('/api/trainer/courses')
+      .then(data => {
+        grid.innerHTML = '';
+        const courses = data.courses || [];
+        
+        if (courses.length === 0) {
+          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; font-style:italic; color:var(--jasmine-dim); padding:30px; border:1px dashed var(--border); border-radius:8px;">No courses created yet. Click "Create Course" to get started.</div>';
+          return;
+        }
+        
+        courses.forEach(c => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.margin = '0';
+          card.style.display = 'flex';
+          card.style.flexDirection = 'column';
+          card.style.justifyContent = 'space-between';
+          
+          let batchesHTML = '';
+          if (c.batches && c.batches.length > 0) {
+            batchesHTML = c.batches.map(b => {
+              let sched = b.schedule;
+              try {
+                const s = JSON.parse(b.schedule);
+                sched = `${s.days.join('/')} @ ${s.time}`;
+              } catch(e) {}
+              return `<div style="font-size:0.75rem; color:var(--jasmine-dim); margin-bottom:4px;"><i class="fa-solid fa-calendar-day" style="color:var(--gold-bright); margin-right:4px;"></i> ${sched} (Mode: ${b.mode.toUpperCase()})</div>`;
+            }).join('');
+          } else {
+            batchesHTML = '<div style="font-size:0.75rem; color:var(--jasmine-dim); font-style:italic;">No batches scheduled yet</div>';
+          }
+          
+          card.innerHTML = `
+            <div>
+              <div style="width:100%; height:140px; border-radius:6px; overflow:hidden; margin-bottom:15px; border:1px solid var(--border);">
+                <img src="${c.thumbnail_url}" style="width:100%; height:100%; object-fit:cover;">
+              </div>
+              <h4 style="margin:0 0 6px 0; font-family:'Marcellus',serif; color:var(--gold-bright);">${c.title}</h4>
+              <div style="font-size:0.8rem; color:var(--jasmine-dim); margin-bottom:10px;">${c.style} • ${c.level}</div>
+              <p style="font-size:0.85rem; line-height:1.4; color:var(--jasmine-dim); margin-bottom:15px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${c.description}</p>
+              
+              <div style="border-top:1px solid rgba(255,255,255,0.05); padding-top:10px; margin-bottom:15px;">
+                <div style="font-size:0.8rem; font-weight:600; color:var(--jasmine); margin-bottom:6px;">Active Batches</div>
+                ${batchesHTML}
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+              <span style="font-size:1.15rem; font-weight:700; color:var(--jasmine);">$${c.price}</span>
+              <button onclick="openCreateBatchModal(${c.id})" class="btn" style="width:auto; border:1px solid var(--border); background:none; color:var(--jasmine); padding:6px 12px; font-size:0.8rem; font-weight:600;"><i class="fa-solid fa-plus"></i> Add Batch</button>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      });
+    }
+
+    function openCreateCourseModal() {
+      document.getElementById('course-create-modal').classList.remove('hidden');
+    }
+    function closeCreateCourseModal() {
+      document.getElementById('course-create-modal').classList.add('hidden');
+    }
+
+    function openCreateBatchModal(courseId) {
+      document.getElementById('batch-reg-course-id').value = courseId;
+      document.getElementById('batch-create-modal').classList.remove('hidden');
+    }
+    function closeCreateBatchModal() {
+      document.getElementById('batch-create-modal').classList.add('hidden');
+    }
+
+    // Tab C: Student Roster
+    function loadTrainerRoster() {
+      const rows = document.getElementById('trainer-roster-rows');
+      rows.innerHTML = '<tr><td colspan="5" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading student list...</td></tr>';
+      
+      callAPI('/api/trainer/students')
+      .then(data => {
+        rows.innerHTML = '';
+        const students = data.students || [];
+        
+        if (students.length === 0) {
+          rows.innerHTML = '<tr><td colspan="5" style="text-align:center; font-style:italic;">No students enrolled in your marketplace courses yet.</td></tr>';
+          return;
+        }
+        
+        students.forEach(s => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td style="font-weight:600; color:var(--jasmine);">${s.name}</td>
+            <td>${s.course_title}</td>
+            <td style="font-weight:600; color:var(--gold-bright);">${s.attendance_pct}%</td>
+            <td style="font-size:0.85rem; color:var(--jasmine-dim);">${s.email}<br>${s.phone || '-'}</td>
+            <td>
+              <button onclick="startChatFromRoster(${s.learner_id}, '${s.name}')" class="btn" style="width:auto; padding:6px 12px; font-size:0.8rem; background:none; border:1px solid var(--border); color:var(--jasmine);"><i class="fa-solid fa-message"></i> Message</button>
+            </td>
+          `;
+          rows.appendChild(row);
+        });
+      });
+    }
+
+    function startChatFromRoster(learnerId, name) {
+      switchTrainerTab('messages');
+      selectConversation(learnerId, name);
+    }
+
+    // Tab D: Attendance Sheet
+    function initAttendanceTab() {
+      const select = document.getElementById('attendance-batch-select');
+      select.innerHTML = '<option value="">Loading batches...</option>';
+      
+      // Populate batches
+      callAPI('/api/trainer/courses')
+      .then(data => {
+        select.innerHTML = '';
+        const courses = data.courses || [];
+        
+        let batchCount = 0;
+        courses.forEach(c => {
+          if (c.batches && c.batches.length > 0) {
+            c.batches.forEach(b => {
+              batchCount++;
+              const opt = document.createElement('option');
+              opt.value = b.id;
+              
+              let sched = b.schedule;
+              try {
+                const s = JSON.parse(b.schedule);
+                sched = `${s.days.join('/')} at ${s.time}`;
+              } catch(e) {}
+              
+              opt.textContent = `${c.title} - ${sched} (Mode: ${b.mode.toUpperCase()})`;
+              select.appendChild(opt);
+            });
+          }
+        });
+        
+        if (batchCount === 0) {
+          select.innerHTML = '<option value="">No active batches configured</option>';
+          document.getElementById('attendance-checklist-rows').innerHTML = '<tr><td colspan="3" style="text-align:center; font-style:italic;">Please schedule a course batch first.</td></tr>';
+          return;
+        }
+        
+        // Default to today
+        document.getElementById('attendance-date-select').value = new Date().toISOString().substring(0, 10);
+        loadAttendanceSheet();
+      });
+    }
+
+    function loadAttendanceSheet() {
+      const batchId = document.getElementById('attendance-batch-select').value;
+      const date = document.getElementById('attendance-date-select').value;
+      
+      const rows = document.getElementById('attendance-checklist-rows');
+      if (!batchId || !date) {
+        rows.innerHTML = '<tr><td colspan="3" style="text-align:center; font-style:italic;">Please select a batch and date.</td></tr>';
+        return;
+      }
+      
+      rows.innerHTML = '<tr><td colspan="3" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading mark list...</td></tr>';
+      
+      callAPI(`/api/trainer/attendance?batch_id=${batchId}&date=${date}`)
+      .then(data => {
+        rows.innerHTML = '';
+        const list = data.checklist || [];
+        
+        if (list.length === 0) {
+          rows.innerHTML = '<tr><td colspan="3" style="text-align:center; font-style:italic;">No students enrolled in this batch.</td></tr>';
+          return;
+        }
+        
+        list.forEach(s => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td style="font-weight:600; color:var(--jasmine);">${s.name}</td>
+            <td style="color:var(--jasmine-dim);">${s.email}</td>
+            <td>
+              <input type="checkbox" class="attendance-mark-checkbox" data-enrollment-id="${s.enrollment_id}" ${s.present ? 'checked' : ''} style="width:20px; height:20px; accent-color:var(--gold-bright); cursor:pointer;">
+            </td>
+          `;
+          rows.appendChild(row);
+        });
+      });
+    }
+
+    function submitAttendanceSheet() {
+      const batchId = document.getElementById('attendance-batch-select').value;
+      const date = document.getElementById('attendance-date-select').value;
+      
+      if (!batchId || !date) return;
+      
+      const checkboxes = document.querySelectorAll('.attendance-mark-checkbox');
+      const records = [];
+      checkboxes.forEach(cb => {
+        records.push({
+          enrollment_id: parseInt(cb.getAttribute('data-enrollment-id')),
+          present: cb.checked
+        });
+      });
+      
+      callAPI('/api/trainer/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch_id: batchId, date: date, records: records })
+      })
+      .then(() => {
+        const success = document.getElementById('attendance-save-success');
+        success.classList.remove('hidden');
+        setTimeout(() => success.classList.add('hidden'), 3000);
+        loadAttendanceSheet();
+      })
+      .catch(err => alert(err.message));
+    }
+
+    // Tab E: Chat Inbox
+    let chatConversationsStore = [];
+
+    function loadTrainerInbox() {
+      callAPI('/api/trainer/messages')
+      .then(data => {
+        chatConversationsStore = data.conversations || [];
+        renderChatPartnersList();
+        
+        if (activeChatPartnerId) {
+          const activeConv = chatConversationsStore.find(c => c.partner_id == activeChatPartnerId);
+          if (activeConv) {
+            renderActiveChatWindow(activeConv);
+          }
+        }
+      });
+    }
+
+    function renderChatPartnersList() {
+      const list = document.getElementById('chat-partners-list');
+      list.innerHTML = '';
+      
+      if (chatConversationsStore.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:var(--jasmine-dim); padding:20px; font-size:0.85rem;">No conversations.</div>';
+        return;
+      }
+      
+      chatConversationsStore.forEach(c => {
+        const item = document.createElement('div');
+        item.style.padding = '15px';
+        item.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+        item.style.cursor = 'pointer';
+        item.style.background = activeChatPartnerId == c.partner_id ? 'rgba(234,203,124,0.05)' : 'none';
+        
+        const lastMsg = c.messages.length > 0 ? c.messages[c.messages.length - 1].content : '';
+        
+        item.innerHTML = `
+          <div style="font-weight:600; color:var(--jasmine); margin-bottom:4px;">${c.partner_name}</div>
+          <div style="font-size:0.75rem; color:var(--jasmine-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${lastMsg}</div>
+        `;
+        item.onclick = () => selectConversation(c.partner_id, c.partner_name);
+        list.appendChild(item);
+      });
+    }
+
+    function selectConversation(partnerId, partnerName) {
+      activeChatPartnerId = partnerId;
+      document.getElementById('chat-send-form').classList.remove('hidden');
+      
+      // Update partners list rendering
+      const activeConv = chatConversationsStore.find(c => c.partner_id == partnerId) || {
+        partner_id: partnerId,
+        partner_name: partnerName,
+        messages: []
+      };
+      
+      renderActiveChatWindow(activeConv);
+      renderChatPartnersList();
+    }
+
+    function renderActiveChatWindow(conv) {
+      const log = document.getElementById('chat-messages-log');
+      log.innerHTML = '';
+      
+      if (conv.messages.length === 0) {
+        log.innerHTML = `<div style="text-align:center; color:var(--jasmine-dim); margin-top:100px;">No messages in this chat conversation. Send a message to start conversation with ${conv.partner_name}.</div>`;
+        return;
+      }
+      
+      conv.messages.forEach(m => {
+        const box = document.createElement('div');
+        const isSelf = m.sender_id == activeUserSession.id;
+        
+        box.style.alignSelf = isSelf ? 'flex-end' : 'flex-start';
+        box.style.background = isSelf ? 'var(--gold-dim)' : 'rgba(255,255,255,0.03)';
+        box.style.color = isSelf ? '#000' : 'var(--jasmine)';
+        box.style.padding = '10px 14px';
+        box.style.borderRadius = '8px';
+        box.style.maxWidth = '70%';
+        box.style.fontWeight = isSelf ? '600' : 'normal';
+        
+        box.innerHTML = `
+          <div style="font-size:0.9rem; line-height:1.4;">${m.content}</div>
+          <div style="font-size:0.65rem; opacity:0.7; text-align:right; margin-top:4px;">${new Date(m.sent_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+        `;
+        log.appendChild(box);
+      });
+      
+      // Scroll to bottom
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // Tab F: Earnings Ledger
+    function loadTrainerEarnings() {
+      const rows = document.getElementById('trainer-earnings-rows');
+      rows.innerHTML = '<tr><td colspan="6" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading transactions...</td></tr>';
+      
+      callAPI('/api/trainer/earnings')
+      .then(data => {
+        rows.innerHTML = '';
+        const earnings = data.earnings || [];
+        
+        if (earnings.length === 0) {
+          rows.innerHTML = '<tr><td colspan="6" style="text-align:center; font-style:italic;">No payments received yet.</td></tr>';
+          return;
+        }
+        
+        earnings.forEach(e => {
+          const date = new Date(e.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td style="font-weight:600; color:var(--jasmine);">${e.course_title}</td>
+            <td>${e.learner_name}</td>
+            <td>$${e.amount}.00</td>
+            <td style="font-weight:600; color:var(--gold-bright);">$${e.payout.toFixed(2)}</td>
+            <td><span class="badge badge-completed">${e.status}</span></td>
+            <td>${date}</td>
+          `;
+          rows.appendChild(row);
+        });
+      });
+    }
+
+    // Tab G: Trainer Profile Settings
+    function loadTrainerProfileSettings() {
+      callAPI('/api/trainer/profile')
+      .then(data => {
+        const p = data.profile || {};
+        document.getElementById('trainer-profile-city').value = p.city || '';
+        document.getElementById('trainer-profile-rate').value = p.hourly_rate || 0;
+        document.getElementById('trainer-profile-bio').value = p.bio || '';
+        document.getElementById('trainer-profile-specs').value = p.specializations || '';
+        document.getElementById('trainer-profile-exp').value = p.experience_years || 0;
+        document.getElementById('trainer-profile-video').value = p.intro_video_url || '';
+      });
     }
 
 
