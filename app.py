@@ -255,12 +255,29 @@ def google_auth():
             avatar_url = existing['avatar_url']
             user_id = existing['id']
             
+        # Check if learner has paid
+        has_paid = False
+        if role == 'learner':
+            p_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM payments p 
+                JOIN enrollments e ON p.enrollment_id = e.id 
+                WHERE e.learner_id = ? AND p.status = 'completed'
+            ''', (user_id,)).fetchone()
+            b_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM bookings 
+                WHERE user_email = ? AND payment_status = 'completed'
+            ''', (email,)).fetchone()
+            has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
+            
         # Initialize Flask-Login session
         login_user(User(user_id, name, email, role, avatar_url))
     except Exception as e:
         print("Error saving user:", e)
         role = 'learner'
         avatar_url = None
+        has_paid = False
     finally:
         conn.close()
         
@@ -270,7 +287,8 @@ def google_auth():
             'email': email,
             'name': name,
             'role': role,
-            'avatar_url': avatar_url
+            'avatar_url': avatar_url,
+            'has_paid': has_paid
         }
     })
 
@@ -817,6 +835,21 @@ def login():
             return jsonify({'error': 'Your user profile has been suspended'}), 403
             
         role = user_row['role']
+        has_paid = False
+        if role == 'learner':
+            p_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM payments p 
+                JOIN enrollments e ON p.enrollment_id = e.id 
+                WHERE e.learner_id = ? AND p.status = 'completed'
+            ''', (user_row['id'],)).fetchone()
+            b_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM bookings 
+                WHERE user_email = ? AND payment_status = 'completed'
+            ''', (user_row['email'],)).fetchone()
+            has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
+            
         login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url'], status, is_sa))
         
         redirect_url = 'admin.html' if role == 'admin' else 'dashboard.html'
@@ -829,7 +862,8 @@ def login():
                 'name': user_row['name'],
                 'role': role,
                 'is_super_admin': is_sa,
-                'avatar_url': user_row['avatar_url']
+                'avatar_url': user_row['avatar_url'],
+                'has_paid': has_paid
             }
         })
     except Exception as e:
@@ -851,13 +885,26 @@ def logout():
 @app.route('/api/user-session', methods=['GET'])
 def user_session():
     if current_user.is_authenticated:
-        # Check trainer verification status
         verification_status = None
+        has_paid = False
+        conn = get_db_connection()
         if current_user.role == 'trainer':
-            conn = get_db_connection()
             status_row = conn.execute('SELECT verification_status FROM trainer_profiles WHERE user_id = ?', (current_user.id,)).fetchone()
-            conn.close()
             verification_status = status_row['verification_status'] if status_row else 'pending'
+        elif current_user.role == 'learner':
+            p_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM payments p 
+                JOIN enrollments e ON p.enrollment_id = e.id 
+                WHERE e.learner_id = ? AND p.status = 'completed'
+            ''', (current_user.id,)).fetchone()
+            b_row = conn.execute('''
+                SELECT COUNT(*) as count 
+                FROM bookings 
+                WHERE user_email = ? AND payment_status = 'completed'
+            ''', (current_user.email,)).fetchone()
+            has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
+        conn.close()
             
         return jsonify({
             'logged_in': True,
@@ -867,7 +914,8 @@ def user_session():
                 'email': current_user.email,
                 'role': current_user.role,
                 'avatar_url': current_user.avatar_url,
-                'verification_status': verification_status
+                'verification_status': verification_status,
+                'has_paid': has_paid
             }
         })
     else:
@@ -1184,6 +1232,96 @@ def verify_enroll_payment():
             return jsonify({'status': 'success', 'message': 'Enrollment payment completed and verified successfully!'})
         else:
             return jsonify({'status': 'failed', 'error': 'Signature verification failed'}), 400
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/learner/buy-pass', methods=['POST'])
+@role_required('learner')
+def learner_buy_pass():
+    amount = 50.00
+    order_id = f"pass_{int(time.time())}"
+    
+    if is_mock_razorpay:
+        return jsonify({
+            'status': 'success',
+            'is_mock': True,
+            'order_id': f"order_mock_{secrets.token_hex(8)}",
+            'amount': amount,
+            'key_id': 'mock_key'
+        })
+        
+    try:
+        order_data = {
+            'amount': int(amount * 100),
+            'currency': 'INR',
+            'receipt': f"receipt_pass_{int(time.time())}",
+            'payment_capture': 1
+        }
+        rz_order = razorpay_client.order.create(data=order_data)
+        return jsonify({
+            'status': 'success',
+            'is_mock': False,
+            'order_id': rz_order['id'],
+            'amount': amount,
+            'key_id': razorpay_key_id
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/learner/verify-pass', methods=['POST'])
+@role_required('learner')
+def learner_verify_pass():
+    data = request.json or {}
+    order_id = data.get('razorpay_order_id')
+    payment_id = data.get('razorpay_payment_id')
+    signature = data.get('razorpay_signature')
+    
+    if not order_id or not payment_id:
+        return jsonify({'error': 'Missing parameters'}), 400
+        
+    is_valid = False
+    if order_id.startswith('order_mock_') or is_mock_razorpay:
+        is_valid = True
+    else:
+        try:
+            params_dict = {
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': payment_id,
+                'razorpay_signature': signature
+            }
+            razorpay_client.utility.verify_payment_signature(params_dict)
+            is_valid = True
+        except Exception as e:
+            print("Payment signature verification failed:", e)
+            is_valid = False
+            
+    if not is_valid:
+        return jsonify({'error': 'Invalid payment signature'}), 400
+        
+    conn = get_db_connection()
+    try:
+        cursor = conn.execute('''
+            INSERT INTO enrollments (learner_id, batch_id, status)
+            VALUES (?, NULL, 'active')
+        ''', (current_user.id,))
+        enrollment_id = cursor.lastrowid
+        
+        conn.execute('''
+            INSERT INTO payments (enrollment_id, amount, currency, status, razorpay_payment_id, razorpay_order_id)
+            VALUES (?, 50.00, 'CAD', 'completed', ?, ?)
+        ''', (enrollment_id, payment_id, order_id))
+        
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (NULL, 'learner_activate_pass', 'users', ?, ?)
+        ''', (current_user.id, f"Learner activated account by purchasing Trial Pass. Payment ID: {payment_id}"))
+        
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Account activated successfully!'})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:
@@ -1741,8 +1879,180 @@ def check_db_schema_upgrades():
             conn.execute("UPDATE users SET is_super_admin = 1, status = 'active' WHERE role = 'admin'")
             conn.commit()
             
+        # 5. Create trainer_applications table if missing
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS trainer_applications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                phone TEXT NOT NULL,
+                bio TEXT,
+                city TEXT,
+                experience_years INTEGER NOT NULL,
+                education TEXT NOT NULL,
+                cv_url TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        conn.commit()
+        
+        # Ensure CV folder exists
+        os.makedirs('static/uploads/cvs', exist_ok=True)
+            
     except Exception as e:
         print("Schema upgrade warning:", e)
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/apply', methods=['POST'])
+def trainer_apply():
+    name = request.form.get('name')
+    email = request.form.get('email')
+    phone = request.form.get('phone')
+    bio = request.form.get('bio')
+    city = request.form.get('city')
+    exp_years = request.form.get('experience_years')
+    education = request.form.get('education')
+    
+    cv_file = request.files.get('cv')
+    if not (name and email and phone and exp_years and education and cv_file):
+        return jsonify({'error': 'Required form parameters or CV file missing'}), 400
+        
+    try:
+        exp_years = int(exp_years)
+    except ValueError:
+        return jsonify({'error': 'Experience years must be a valid integer'}), 400
+        
+    # Standard security checks on CV extension
+    filename = secure_filename(cv_file.filename)
+    if not filename.lower().endswith(('.pdf', '.docx', '.doc')):
+        return jsonify({'error': 'Only PDF or Word documents (.docx, .doc) are accepted for CV uploads'}), 400
+        
+    # Save CV
+    cv_filename = f"cv_{int(time.time())}_{filename}"
+    cv_path = os.path.join('static', 'uploads', 'cvs', cv_filename)
+    os.makedirs(os.path.dirname(cv_path), exist_ok=True)
+    cv_file.save(cv_path)
+    
+    cv_url = f"/static/uploads/cvs/{cv_filename}"
+    
+    conn = get_db_connection()
+    try:
+        # Check if already applied
+        existing = conn.execute("SELECT id FROM trainer_applications WHERE email = ?", (email,)).fetchone()
+        if existing:
+            return jsonify({'error': 'An application has already been submitted under this email address'}), 409
+            
+        conn.execute('''
+            INSERT INTO trainer_applications (name, email, phone, bio, city, experience_years, education, cv_url, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        ''', (name, email, phone, bio, city, exp_years, education, cv_url))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Your application was submitted successfully! Candidates meeting qualifications (Master\'s in Bharatanatyam, 5+ years of experience) will be reviewed by admin.'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/applications', methods=['GET'])
+@role_required('admin')
+def get_applications():
+    conn = get_db_connection()
+    apps = conn.execute("SELECT * FROM trainer_applications ORDER BY created_at DESC").fetchall()
+    conn.close()
+    return jsonify([dict(a) for a in apps])
+
+
+@app.route('/api/admin/applications/verify', methods=['POST'])
+@role_required('admin')
+def verify_application():
+    data = request.json or {}
+    app_id = data.get('application_id')
+    action = data.get('action') # 'approve' or 'reject'
+    
+    if not (app_id and action):
+        return jsonify({'error': 'Missing parameters'}), 400
+        
+    conn = get_db_connection()
+    try:
+        app_row = conn.execute("SELECT * FROM trainer_applications WHERE id = ?", (app_id,)).fetchone()
+        if not app_row:
+            return jsonify({'error': 'Application not found'}), 404
+            
+        if app_row['status'] != 'pending':
+            return jsonify({'error': 'Application has already been verified'}), 400
+            
+        if action == 'approve':
+            # Create user account for trainer
+            from werkzeug.security import generate_password_hash
+            import secrets
+            # Generate a secure temporary password
+            temp_pass = secrets.token_urlsafe(10)
+            hashed_p = generate_password_hash(temp_pass)
+            
+            # Check if user already exists
+            existing_user = conn.execute("SELECT id FROM users WHERE email = ?", (app_row['email'],)).fetchone()
+            if existing_user:
+                conn.execute("UPDATE users SET role = 'trainer', status = 'active' WHERE id = ?", (existing_user['id'],))
+                user_id = existing_user['id']
+            else:
+                cursor = conn.execute('''
+                    INSERT INTO users (name, email, password_hash, role, status)
+                    VALUES (?, ?, ?, 'trainer', 'active')
+                ''', (app_row['name'], app_row['email'], hashed_p))
+                user_id = cursor.lastrowid
+                
+            # Create trainer profile (trainers do NOT set rate - set standard default platform rate 30.0)
+            conn.execute('''
+                INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, verification_status)
+                VALUES (?, ?, 'Bharatanatyam', ?, 30.0, ?, '{}', 'approved')
+                ON CONFLICT(user_id) DO UPDATE SET
+                    bio = excluded.bio,
+                    specializations = excluded.specializations,
+                    experience_years = excluded.experience_years,
+                    hourly_rate = excluded.hourly_rate,
+                    city = excluded.city,
+                    verification_status = 'approved'
+            ''', (user_id, app_row['bio'], app_row['experience_years'], app_row['city']))
+            
+            # Update application status
+            conn.execute("UPDATE trainer_applications SET status = 'approved' WHERE id = ?", (app_id,))
+            
+            # Write to admin audit log
+            conn.execute('''
+                INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+                VALUES (?, 'approve_trainer_application', 'trainer_applications', ?, ?)
+            ''', (current_user.id, app_id, f"Approved application for {app_row['email']}. Temporary Password: {temp_pass}"))
+            
+            conn.commit()
+            
+            # Write it to local credentials log file
+            try:
+                dest_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trainer_passwords_log.txt')
+                with open(dest_path, 'a') as f:
+                    f.write(f"TRAINER: {app_row['email']} | TEMP_PASSWORD: {temp_pass}\n")
+            except Exception as e:
+                print("Failed to save trainer password log:", e)
+                
+            return jsonify({'status': 'success', 'message': f"Application approved! Trainer account created with temporary password: {temp_pass}"})
+            
+        elif action == 'reject':
+            conn.execute("UPDATE trainer_applications SET status = 'rejected' WHERE id = ?", (app_id,))
+            conn.execute('''
+                INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+                VALUES (?, 'reject_trainer_application', 'trainer_applications', ?, 'Application rejected')
+            ''', (current_user.id, app_id))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Application rejected successfully.'})
+            
+        else:
+            return jsonify({'error': 'Invalid action'}), 400
+            
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
     finally:
         conn.close()
 

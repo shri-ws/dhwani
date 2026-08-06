@@ -460,8 +460,23 @@
 
     <!-- 1. LEARNER VIEW -->
     <div class="hidden" id="learner-portal">
+      <!-- Payment Gating Card (Shown only to unpaid learners) -->
+      <div id="learner-unpaid-gate-card" class="card hidden" style="text-align: center; max-width: 500px; margin: 40px auto; padding: 40px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel);">
+        <i class="fa-solid fa-lock" style="font-size: 3.5rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+        <h3 style="font-family:'Marcellus',serif; margin-bottom: 12px; color:var(--jasmine);">Activation Required</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.92rem; line-height: 1.6; margin-bottom: 30px;">
+          Welcome to Dhwani classical Bharatanatyam school! To schedule your 1-on-1 private lessons and access the guru selection directory, you must activate your account by purchasing the 3-Day Trial Pass.
+        </p>
+        <div style="border: 1px solid var(--border); padding: 25px; border-radius: 12px; margin-bottom: 30px; background: rgba(0,0,0,0.15);">
+          <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--gold-bright); letter-spacing: 0.05em; font-family:'Space Grotesk',sans-serif; margin-bottom: 5px;">One-on-One Trial Pass</div>
+          <div style="font-size: 2.2rem; font-family:'Marcellus',serif; color: var(--jasmine); font-weight: 700; margin-bottom: 5px;">$50.00</div>
+          <div style="font-size: 0.8rem; color: var(--jasmine-dim);">Includes 3 private sessions with Carnatic-exposed gurus</div>
+        </div>
+        <button class="btn btn-primary" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
+      </div>
+
       <!-- Sub-Tabs Navigation for Learner Portal -->
-      <div class="tabs" style="margin-bottom: 25px;">
+      <div class="tabs" id="learner-tabs-nav" style="margin-bottom: 25px;">
         <button class="tab-btn active" id="learner-tab-classes" onclick="switchLearnerTab('classes')">My Classes</button>
         <button class="tab-btn" id="learner-tab-trainers" onclick="switchLearnerTab('trainers')">Find Trainers</button>
         <button class="tab-btn" id="learner-tab-bookings" onclick="switchLearnerTab('bookings')">My Bookings</button>
@@ -1519,7 +1534,19 @@
         switchTrainerTab('overview');
       } else {
         document.getElementById('learner-portal').classList.remove('hidden');
-        switchLearnerTab('classes');
+        if (session.has_paid) {
+          document.getElementById('learner-unpaid-gate-card').classList.add('hidden');
+          document.getElementById('learner-tabs-nav').classList.remove('hidden');
+          switchLearnerTab('classes');
+        } else {
+          document.getElementById('learner-unpaid-gate-card').classList.remove('hidden');
+          document.getElementById('learner-tabs-nav').classList.add('hidden');
+          // Hide all learner panels
+          document.getElementById('learner-panel-classes').classList.add('hidden');
+          document.getElementById('learner-panel-trainers').classList.add('hidden');
+          document.getElementById('learner-panel-bookings').classList.add('hidden');
+          document.getElementById('learner-panel-profile').classList.add('hidden');
+        }
       }
     }
 
@@ -1933,6 +1960,70 @@
                 alert(`Enrollment in "${order.course_title}" completed successfully!`);
                 closeTrainerProfileModal();
                 switchLearnerTab('classes');
+              })
+              .catch(err => alert(err.message));
+            },
+            prefill: {
+              name: activeUserSession.name,
+              email: activeUserSession.email
+            },
+            theme: {
+              color: "#eacb7c"
+            }
+          };
+          const rzp = new Razorpay(options);
+          rzp.open();
+        }
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function startUnpaidActivationPayment() {
+      callAPI('/api/learner/buy-pass', {
+        method: 'POST'
+      }, { status: 'success', is_mock: true, order_id: 'order_mock_pass_123', amount: 50.00, key_id: 'mock_key' })
+      .then(order => {
+        if (order.is_mock) {
+          // Developer simulation mode: auto-verify immediately
+          callAPI('/api/learner/verify-pass', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_order_id: order.order_id,
+              razorpay_payment_id: 'pay_mock_pass_' + Math.floor(Math.random() * 100000)
+            })
+          })
+          .then(() => {
+            alert('[DEV SIMULATOR] Account activated successfully! Unlocking dashboard.');
+            activeUserSession.has_paid = true;
+            localStorage.setItem('userSession', JSON.stringify(activeUserSession));
+            renderPortalView(activeUserSession);
+          })
+          .catch(err => alert(err.message));
+        } else {
+          // Standard production Razorpay popup trigger
+          const options = {
+            key: order.key_id,
+            amount: Math.round(order.amount * 100),
+            currency: "INR",
+            name: "Dhwani Dance School",
+            description: "Bharatanatyam School - 3-Day Trial Pass Activation",
+            order_id: order.order_id,
+            handler: function (response) {
+              callAPI('/api/learner/verify-pass', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature
+                })
+              })
+              .then(() => {
+                alert('Account activated successfully! Unlocking dashboard.');
+                activeUserSession.has_paid = true;
+                localStorage.setItem('userSession', JSON.stringify(activeUserSession));
+                renderPortalView(activeUserSession);
               })
               .catch(err => alert(err.message));
             },

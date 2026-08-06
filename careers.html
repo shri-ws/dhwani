@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Join Us as Guru — Careers | Dhwani Dance School</title>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marcellus&family=Karla:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- FontAwesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="index.css?v=1.1">
+
+<style>
+  .careers-card {
+    background: var(--panel, #2C1319);
+    border: 1px solid var(--border, rgba(199,154,60,.22));
+    border-radius: var(--radius-lg, 20px);
+    box-shadow: var(--shadow);
+    padding: 40px;
+    max-width: 680px;
+    width: 100%;
+    margin: 40px auto;
+    position: relative;
+    z-index: 10;
+  }
+  
+  .form-group {
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  
+  .form-group label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    display: block;
+    margin-bottom: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 0.05em;
+  }
+  
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--jasmine);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: var(--transition);
+    outline: none;
+  }
+  
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 8px rgba(234,203,124,0.15);
+  }
+  
+  .requirement-badge {
+    background: rgba(234,203,124,0.06);
+    border: 1px dashed var(--gold-bright);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 25px;
+    color: var(--jasmine-dim);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  
+  .file-input-wrapper {
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    width: 100%;
+  }
+  
+  .file-btn {
+    border: 1px dashed var(--gold-bright);
+    color: var(--gold-bright);
+    background: transparent;
+    padding: 12px;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    display: block;
+    transition: var(--transition);
+  }
+  
+  .file-btn:hover {
+    background: rgba(234,203,124,0.05);
+  }
+  
+  #file-name-label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--jasmine-dim);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body class="theme-dark">
+    <div class="gradient-mesh"></div>
+
+    <!-- Header Navigation -->
+    <header>
+      <div class="wrap">
+        <nav>
+          <a class="brand" href="index.html">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#EACB7C" stroke-width="1.2"/><circle cx="12" cy="12" r="3" fill="#EACB7C"/></svg>
+            Dhwani Dance School
+          </a>
+          <ul class="nav-links">
+            <li><a href="index.html#top">Home</a></li>
+            <li><a href="index.html#founder">Founder</a></li>
+            <li><a href="index.html#social">Watch</a></li>
+            <li><a href="index.html#pricing">Pricing</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="careers.html" class="active">Careers</a></li>
+          </ul>
+          <div class="header-auth-controls">
+            <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+              <i class="fa-solid fa-moon" id="theme-icon"></i>
+            </button>
+            <a class="nav-cta desktop" href="register.html">Book Trial ↗</a>
+          </div>
+          <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+        </nav>
+        <div class="mobile-menu" id="mobileMenu">
+          <a href="index.html#top">Home</a>
+          <a href="index.html#founder">Founder</a>
+          <a href="index.html#social">Watch</a>
+          <a href="index.html#pricing">Pricing</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="careers.html">Careers</a>
+          <a href="register.html">Book Trial ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="wrap" style="padding: 140px 20px 80px 20px;">
+      
+      <div class="section-head" style="text-align: center; margin-bottom: 20px;">
+        <span class="eyebrow">Dhwani Careers</span>
+        <h2>Become a Dhwani Classical Guru</h2>
+      </div>
+
+      <div class="careers-card">
+        <div class="requirement-badge">
+          <strong><i class="fa-solid fa-circle-info" style="color:var(--gold-bright);"></i> Criteria & Preferences:</strong><br>
+          We offer private, online, <strong>1-on-1 Bharatanatyam classes only</strong>. Candidates possessing a <strong>Master's Degree in Bharatanatyam</strong> and <strong>5+ years of teaching/performance experience</strong> are highly preferred for selection.
+        </div>
+
+        <form id="careers-apply-form" onsubmit="handleApplySubmit(event)">
+          <div class="form-group">
+            <label for="apply-name">Full Name</label>
+            <input type="text" id="apply-name" required placeholder="Guru name">
+          </div>
+
+          <div class="form-group font-group">
+            <label for="apply-email">Email Address</label>
+            <input type="email" id="apply-email" required placeholder="name@domain.com">
+          </div>
+
+          <div class="form-group">
+            <label for="apply-phone">Phone Number</label>
+            <input type="text" id="apply-phone" required placeholder="+91 99999 99999">
+          </div>
+
+          <div class="form-group">
+            <label for="apply-city">City of Residence</label>
+            <input type="text" id="apply-city" required placeholder="e.g. Bangalore, India">
+          </div>
+
+          <div class="form-group">
+            <label for="apply-exp">Total Classical Exposure / Teaching Experience (Years)</label>
+            <input type="number" id="apply-exp" min="0" required placeholder="e.g. 5">
+          </div>
+
+          <div class="form-group">
+            <label for="apply-edu">Degrees & Qualifications (e.g. Masters in Bharatanatyam)</label>
+            <input type="text" id="apply-edu" required placeholder="e.g. Master of Fine Arts (Bharatanatyam)">
+          </div>
+
+          <div class="form-group">
+            <label for="apply-bio">Professional exposure & lineage (Bio)</label>
+            <textarea id="apply-bio" rows="4" required placeholder="Tell us about your gurus, training style, and credentials..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Upload Curriculum Vitae (CV / Resume)</label>
+            <div class="file-input-wrapper">
+              <label class="file-btn" for="apply-cv">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Choose PDF or Word Doc
+              </label>
+              <input type="file" id="apply-cv" accept=".pdf,.docx,.doc" required style="display:none;" onchange="updateFileNameLabel(this)">
+            </div>
+            <span id="file-name-label">No file chosen</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; margin-top: 15px; font-weight: 600;">Submit Application ↗</button>
+        </form>
+      </div>
+
+    </main>
+
+    <!-- Configure variables -->
+    <script src="config.js"></script>
+    <script>
+      // Load configuration setup
+      const apiBase = window.API_BASE_URL || '';
+
+      // Theme toggle handlers
+      const themeToggleBtn = document.getElementById('theme-toggle-btn');
+      const themeIcon = document.getElementById('theme-icon');
+      
+      themeToggleBtn.addEventListener('click', () => {
+        const bodyClass = document.body.classList;
+        if (bodyClass.contains('theme-dark')) {
+          bodyClass.remove('theme-dark');
+          bodyClass.add('theme-light');
+          themeIcon.className = 'fa-solid fa-sun';
+        } else {
+          bodyClass.remove('theme-light');
+          bodyClass.add('theme-dark');
+          themeIcon.className = 'fa-solid fa-moon';
+        }
+      });
+
+      // Mobile Menu Toggle
+      const navToggle = document.getElementById('navToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+      if (navToggle && mobileMenu) {
+        navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+      }
+
+      function updateFileNameLabel(input) {
+        const label = document.getElementById('file-name-label');
+        if (input.files && input.files[0]) {
+          label.textContent = `Selected: ${input.files[0].name}`;
+        } else {
+          label.textContent = "No file chosen";
+        }
+      }
+
+      function handleApplySubmit(e) {
+        e.preventDefault();
+        
+        const fileInput = document.getElementById('apply-cv');
+        if (!fileInput.files || !fileInput.files[0]) {
+          alert('Please select a CV document file.');
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('name', document.getElementById('apply-name').value);
+        formData.append('email', document.getElementById('apply-email').value);
+        formData.append('phone', document.getElementById('apply-phone').value);
+        formData.append('city', document.getElementById('apply-city').value);
+        formData.append('experience_years', document.getElementById('apply-exp').value);
+        formData.append('education', document.getElementById('apply-edu').value);
+        formData.append('bio', document.getElementById('apply-bio').value);
+        formData.append('cv', fileInput.files[0]);
+
+        const fullUrl = `${apiBase}/api/trainer/apply`;
+        
+        fetch(fullUrl, {
+          method: 'POST',
+          body: formData
+        })
+        .then(res => {
+          if (!res.ok) {
+            return res.json().then(err => { throw new Error(err.error || 'Submission failed'); });
+          }
+          return res.json();
+        })
+        .then(data => {
+          alert(data.message);
+          document.getElementById('careers-apply-form').reset();
+          document.getElementById('file-name-label').textContent = "No file chosen";
+        })
+        .catch(err => alert(err.message));
+      }
+    </script>
+</body>
+</html>

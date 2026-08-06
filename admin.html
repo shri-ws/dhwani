@@ -360,6 +360,7 @@
         <button class="nav-btn" id="menu-payments" onclick="switchAdminTab('payments')"><i class="fa-solid fa-receipt"></i> Payments</button>
         <button class="nav-btn" id="menu-reviews" onclick="switchAdminTab('reviews')"><i class="fa-solid fa-star"></i> Reviews</button>
         <button class="nav-btn" id="menu-settings" onclick="switchAdminTab('settings')"><i class="fa-solid fa-sliders"></i> Settings</button>
+        <button class="nav-btn" id="menu-careers" onclick="switchAdminTab('careers')"><i class="fa-solid fa-briefcase"></i> Careers</button>
       </nav>
     </div>
     
@@ -722,6 +723,33 @@
         </div>
       </div>
 
+      <!-- 9. CAREERS VIEW -->
+      <div id="panel-careers" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="font-family:'Marcellus',serif;">Trainer Candidate Applications</h3>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate Name</th>
+                  <th>Contact Details</th>
+                  <th>City</th>
+                  <th>Experience</th>
+                  <th>Qualifications (Bharatanatyam Degree)</th>
+                  <th>CV Document</th>
+                  <th>Verification Actions</th>
+                </tr>
+              </thead>
+              <tbody id="careers-tbody">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </div>
   </main>
 
@@ -787,6 +815,7 @@
       document.getElementById('panel-payments').classList.add('hidden');
       document.getElementById('panel-reviews').classList.add('hidden');
       document.getElementById('panel-settings').classList.add('hidden');
+      document.getElementById('panel-careers').classList.add('hidden');
 
       // Toggles active tab menu icons classes
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -802,6 +831,7 @@
       else if (tab === 'payments') loadPaymentsTable();
       else if (tab === 'reviews') loadReviewsTable();
       else if (tab === 'settings') loadSettingsData();
+      else if (tab === 'careers') loadCareersTable();
     }
 
     // Call API helper
@@ -1479,6 +1509,60 @@
         pageState.reviews.offset += pageState.reviews.limit;
         loadReviewsTable();
       }
+    }
+
+    function loadCareersTable() {
+      callAPI('/api/admin/applications')
+      .then(apps => {
+        const tbody = document.getElementById('careers-tbody');
+        tbody.innerHTML = '';
+        if (apps.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No trainer applications submitted yet.</td></tr>';
+          return;
+        }
+        
+        apps.forEach(app => {
+          const row = document.createElement('tr');
+          
+          let actionButtons = '';
+          if (app.status === 'pending') {
+            actionButtons = `
+              <button class="btn btn-sm btn-primary" onclick="verifyApplication(${app.id}, 'approve')">Approve</button>
+              <button class="btn btn-sm btn-outline" style="border-color:red; color:red; margin-left:5px;" onclick="verifyApplication(${app.id}, 'reject')">Reject</button>
+            `;
+          } else {
+            const badgeClass = app.status === 'approved' ? 'badge-active' : 'badge-suspended';
+            actionButtons = `<span class="badge ${badgeClass}" style="text-transform:uppercase;">${app.status}</span>`;
+          }
+          
+          row.innerHTML = `
+            <td><strong>${app.name}</strong></td>
+            <td>${app.email}<br><small>${app.phone}</small></td>
+            <td>${app.city}</td>
+            <td>${app.experience_years} Years</td>
+            <td>${app.education}</td>
+            <td><a href="${apiBase}${app.cv_url}" target="_blank" class="btn btn-sm btn-outline" style="padding:4px 8px; font-size:0.75rem;"><i class="fa-solid fa-download"></i> View CV</a></td>
+            <td>${actionButtons}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function verifyApplication(appId, action) {
+      if (!confirm(`Are you sure you want to ${action} this candidate's application?`)) return;
+      
+      callAPI('/api/admin/applications/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ application_id: appId, action: action })
+      })
+      .then(data => {
+        alert(data.message);
+        loadCareersTable();
+      })
+      .catch(err => alert(err.message));
     }
   </script>
 </body>
