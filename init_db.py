@@ -7,12 +7,16 @@ def init_db():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
+    import os
+    os.makedirs('static/uploads/avatars', exist_ok=True)
+
     # Create Users table
     cursor.execute('''
     CREATE TABLE IF NOT EXISTS users (
         email TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'learner',
+        avatar_url TEXT DEFAULT NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     ''')

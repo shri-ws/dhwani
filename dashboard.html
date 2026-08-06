@@ -92,6 +92,7 @@
       justify-content: center;
       font-weight: 700;
       font-size: 1rem;
+      overflow: hidden;
     }
 
     .logout-btn {
@@ -174,11 +175,6 @@
     .btn-primary:hover:not(:disabled) {
       background: #fdf0d5;
       transform: translateY(-1px);
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
 
     .btn-outline {
@@ -264,18 +260,6 @@
       text-transform: uppercase;
     }
 
-    .badge-completed {
-      background: rgba(105, 219, 124, 0.1);
-      color: var(--green-accent);
-      border: 1px solid rgba(105, 219, 124, 0.2);
-    }
-
-    .badge-pending {
-      background: rgba(234, 203, 124, 0.1);
-      color: var(--gold-bright);
-      border: 1px solid rgba(234, 203, 124, 0.2);
-    }
-
     .badge-attended {
       background: rgba(105, 219, 124, 0.15);
       color: var(--green-accent);
@@ -291,80 +275,6 @@
       color: var(--jasmine-dim);
     }
 
-    /* TABS */
-    .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-    }
-
-    .tab-btn {
-      background: none;
-      border: none;
-      color: var(--jasmine-dim);
-      padding: 8px 16px;
-      cursor: pointer;
-      font-family: 'Space Grotesk', sans-serif;
-      font-weight: 500;
-      border-radius: 4px;
-      transition: all 0.2s;
-    }
-
-    .tab-btn.active {
-      background: rgba(234, 203, 124, 0.1);
-      color: var(--gold-bright);
-    }
-
-    select {
-      background: #1a0c0e;
-      border: 1px solid var(--border);
-      color: var(--jasmine);
-      padding: 6px 10px;
-      border-radius: 4px;
-      font-family: 'Space Grotesk', sans-serif;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .action-btn-group {
-      display: flex;
-      gap: 6px;
-    }
-
-    .action-btn {
-      padding: 4px 8px;
-      font-size: 0.75rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: 'Space Grotesk', sans-serif;
-      border: 1px solid transparent;
-      transition: all 0.2s;
-    }
-
-    .btn-attend {
-      background: rgba(105, 219, 124, 0.1);
-      color: var(--green-accent);
-      border-color: rgba(105, 219, 124, 0.2);
-    }
-
-    .btn-attend:hover {
-      background: var(--green-accent);
-      color: #000;
-    }
-
-    .btn-miss {
-      background: rgba(255, 82, 82, 0.1);
-      color: var(--red-accent);
-      border-color: rgba(255, 82, 82, 0.2);
-    }
-
-    .btn-miss:hover {
-      background: var(--red-accent);
-      color: #000;
-    }
-
     /* PROFILE CARD */
     .profile-card {
       display: flex;
@@ -377,9 +287,14 @@
       margin-bottom: 25px;
     }
 
+    .profile-avatar-container {
+      position: relative;
+      cursor: pointer;
+    }
+
     .profile-avatar {
-      width: 60px;
-      height: 60px;
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
       border: 2px solid var(--gold-bright);
       background: rgba(234, 203, 124, 0.1);
@@ -390,19 +305,35 @@
       font-size: 1.8rem;
       font-weight: 700;
       font-family: 'Marcellus', serif;
+      overflow: hidden;
     }
 
-    /* Modal dialog */
-    .modal-backdrop {
-      transition: opacity 0.3s ease;
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    /* CALENDAR DAY STYLES */
-    .calendar-day-cell {
-      transition: all 0.15s;
+    .camera-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--gold-bright);
+      color: #000;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      border: 1px solid var(--bg-dark);
+      transition: all 0.2s;
     }
-    .calendar-day-cell:hover:not(:disabled) {
-      background: rgba(234, 203, 124, 0.2) !important;
+    
+    .profile-avatar-container:hover .camera-badge {
+      transform: scale(1.1);
+      background: #fdf0d5;
     }
 
     .resched-slot-card {
@@ -423,6 +354,37 @@
     .resched-slot-card.selected {
       background: var(--gold-bright) !important;
       color: #000 !important;
+    }
+    
+    /* Toggle Login button styling */
+    .toggle-login-container {
+      display: inline-flex;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      padding: 4px;
+      margin-bottom: 25px;
+      width: 260px;
+    }
+    .toggle-login-btn {
+      border-radius: 26px;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-family: 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 50%;
+      text-align: center;
+    }
+    .toggle-login-btn.active {
+      background: var(--gold-bright);
+      color: #0f0809;
+      font-weight: 600;
+    }
+    .toggle-login-btn:not(.active) {
+      background: none;
+      color: var(--jasmine-dim);
     }
   </style>
 </head>
@@ -449,36 +411,36 @@
   <!-- Main Container -->
   <main>
     
-    <!-- GOOGLE SIGN-IN CARD (Renders if no active user session exists) -->
+    <!-- GOOGLE SIGN-IN BOX WITH TOGGLE ROLE SELECTOR -->
     <div class="card signin-container" id="sandbox-login-card">
-      <i class="fa-solid fa-user-lock" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
-      <h2>Dhwani Portal Access</h2>
-      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">
-        Access restricted. Learners, trainers, and administrators must authenticate with a Google Account to access their dashboards.
+      <i class="fa-solid fa-graduation-cap" id="portal-icon" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h2 id="portal-title">Dhwani Learner Portal</h2>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;" id="portal-description">
+        Sign in to schedule trial sessions, reschedule classes, and manage your student dashboard.
       </p>
-      
-      <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 20px;">
-        <!-- Google button renders here -->
+
+      <!-- Toggle Button Selector -->
+      <div class="toggle-login-container">
+        <button id="toggle-learner-btn" class="toggle-login-btn active" onclick="switchLoginRole('learner')">Learner</button>
+        <button id="toggle-trainer-btn" class="toggle-login-btn" onclick="switchLoginRole('trainer')">Trainer</button>
       </div>
       
-      <!-- Developer Sandbox Bypass Link (hidden inside dropdown or subtle trigger) -->
-      <div style="margin-top: 25px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;">
-        <button id="dev-sandbox-login-trigger" style="background:none; border:none; color:rgba(234, 203, 124, 0.4); text-decoration:underline; font-size:0.75rem; cursor:pointer; font-family:'Space Grotesk',sans-serif;">
-          Developer Sandbox Testing Bypass
-        </button>
-        <div id="dev-sandbox-options" class="hidden" style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
-          <button class="action-btn" onclick="triggerSandboxLogin('admin')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Admin Login</button>
-          <button class="action-btn" onclick="triggerSandboxLogin('trainer')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Trainer Login</button>
-          <button class="action-btn" onclick="triggerSandboxLogin('learner')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Learner Login</button>
-        </div>
+      <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 10px;">
+        <!-- Google button renders here -->
       </div>
     </div>
 
     <!-- 1. LEARNER VIEW -->
     <div class="hidden" id="learner-portal">
-      <!-- Profile & Billing summary Card -->
+      <!-- Profile Card -->
       <div class="profile-card">
-        <div class="profile-avatar" id="learner-avatar-init">S</div>
+        <div class="profile-avatar-container" onclick="triggerAvatarUpload('learner')">
+          <div class="profile-avatar" id="learner-avatar-box">L</div>
+          <div class="camera-badge">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+          <input type="file" id="learner-avatar-file-input" style="display: none;" accept="image/*" onchange="handleAvatarFileChange(this, 'learner')">
+        </div>
         <div style="flex: 1;">
           <h3 id="learner-profile-name" style="margin: 0; color: var(--jasmine);">Sarah Jenkins</h3>
           <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="learner-profile-email">sarah.jenkins@gmail.com</div>
@@ -538,7 +500,13 @@
     <div class="hidden" id="trainer-portal">
       <!-- Profile Card -->
       <div class="profile-card">
-        <div class="profile-avatar" id="trainer-avatar-init">T</div>
+        <div class="profile-avatar-container" onclick="triggerAvatarUpload('trainer')">
+          <div class="profile-avatar" id="trainer-avatar-box">T</div>
+          <div class="camera-badge">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+          <input type="file" id="trainer-avatar-file-input" style="display: none;" accept="image/*" onchange="handleAvatarFileChange(this, 'trainer')">
+        </div>
         <div>
           <h3 id="trainer-profile-name" style="margin: 0; color: var(--jasmine);">Trainer Name</h3>
           <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="trainer-profile-email">trainer@dhwanidanceschool.com</div>
@@ -591,119 +559,9 @@
       </div>
     </div>
 
-    <!-- 3. ADMIN VIEW -->
-    <div class="hidden" id="admin-portal">
-      <!-- Stats Metrics Cards -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-title">Total Revenue</div>
-          <div class="stat-value" id="stat-revenue">$0.00</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">Total Bookings</div>
-          <div class="stat-value" id="stat-bookings">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">Registered Users</div>
-          <div class="stat-value" id="stat-users">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">Active Trainers</div>
-          <div class="stat-value" id="stat-trainers">0</div>
-        </div>
-      </div>
-
-      <!-- Tab Buttons -->
-      <div class="tabs">
-        <button class="tab-btn active" id="tab-bookings-trigger" onclick="switchAdminTab('bookings')">Bookings Ledger</button>
-        <button class="tab-btn" id="tab-users-trigger" onclick="switchAdminTab('users')">System User Roles</button>
-        <button class="tab-btn" id="tab-queries-trigger" onclick="switchAdminTab('queries')">Visitor Inquiries</button>
-      </div>
-
-      <!-- Admin Bookings Tab -->
-      <div class="card" id="admin-bookings-tab">
-        <h3>Class Bookings Ledger</h3>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>IST Time</th>
-                <th>Learner</th>
-                <th>Plan Name</th>
-                <th>Price Paid</th>
-                <th>Payment</th>
-                <th>Attendance</th>
-              </tr>
-            </thead>
-            <tbody id="admin-bookings-rows">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Admin Users Tab -->
-      <div class="card hidden" id="admin-users-tab">
-        <h3>User Account Registry</h3>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Joined Date</th>
-                <th>Account Role</th>
-              </tr>
-            </thead>
-            <tbody id="admin-users-rows">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Admin Queries Tab -->
-      <div class="card hidden" id="admin-queries-tab">
-        <h3>Visitor Inquiries Log</h3>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Sender</th>
-                <th>Email Address</th>
-                <th>Message Content</th>
-                <th>Date Received</th>
-              </tr>
-            </thead>
-            <tbody id="admin-queries-rows">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
   </main>
 
-  <!-- 4. SECURE ADMIN PASSWORD MODAL -->
-  <div id="admin-password-backdrop" class="modal-backdrop hidden" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; z-index: 2000;">
-    <div class="card" style="max-width: 420px; width: 90%; text-align: center; padding: 40px 30px; margin-bottom: 0;">
-      <i class="fa-solid fa-user-shield" style="font-size: 2.5rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
-      <h3>Admin Authentication</h3>
-      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;">
-        This portal is restricted. Please enter the administrator security password to verify access credentials.
-      </p>
-      <form id="admin-password-form" style="display: flex; flex-direction: column; gap: 15px;">
-        <input type="password" id="admin-password-input" required placeholder="Security Password" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; text-align: center; outline: none;">
-        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600;">Verify & Enter</button>
-        <button type="button" class="logout-btn" onclick="cancelAdminPassword()" style="justify-content: center; padding: 10px;">Cancel & Log Out</button>
-      </form>
-      <div id="admin-password-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Invalid administrator password.</div>
-    </div>
-  </div>
-
-  <!-- 5. LEARNER RESCHEDULING CALENDAR MODAL -->
+  <!-- LEARNER RESCHEDULING CALENDAR MODAL -->
   <div id="reschedule-modal-backdrop" class="modal-backdrop hidden" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1500;">
     <div class="card" style="max-width: 800px; width: 95%; max-height: 90vh; overflow-y: auto; padding: 30px; margin-bottom: 0;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px;">
@@ -755,12 +613,12 @@
     const apiBase = isLocalhost ? 'http://127.0.0.1:5000' : '';
     
     let activeUserSession = null;
-    let isAdminPasswordVerified = false;
+    let selectedLoginRole = 'learner'; // Defaults to learner
 
     // API Caller with fallback mock overrides for standalone deployments
     function callAPI(endpoint, options = {}, mockFallback = null) {
       if (!isLocalhost) {
-        console.log(`[Standalone Mock Sandbox] Graceful fallback serving mock data for ${endpoint}`);
+        console.log(`[Standalone Mock Sandbox] serving mock data for ${endpoint}`);
         return Promise.resolve(mockFallback);
       }
       return fetch(`${apiBase}${endpoint}`, options)
@@ -775,7 +633,6 @@
     // Initialize layout and authentication
     document.addEventListener('DOMContentLoaded', () => {
       activeUserSession = JSON.parse(localStorage.getItem('userSession'));
-      isAdminPasswordVerified = sessionStorage.getItem('adminVerified') === 'true';
       
       // Bind Log Out
       const logoutBtnTrigger = document.getElementById('logout-btn-trigger');
@@ -783,44 +640,10 @@
         logoutBtnTrigger.addEventListener('click', (e) => {
           e.preventDefault();
           localStorage.removeItem('userSession');
-          sessionStorage.removeItem('adminVerified');
           window.location.reload();
         });
       }
 
-      // Bind Dev Sandbox Toggle links
-      const devSandboxLoginTrigger = document.getElementById('dev-sandbox-login-trigger');
-      if (devSandboxLoginTrigger) {
-        devSandboxLoginTrigger.addEventListener('click', () => {
-          document.getElementById('dev-sandbox-options').classList.toggle('hidden');
-        });
-      }
-
-      // Bind Admin Password verification
-      const adminPasswordForm = document.getElementById('admin-password-form');
-      if (adminPasswordForm) {
-        adminPasswordForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const pass = document.getElementById('admin-password-input').value;
-          
-          callAPI('/api/admin/verify-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pass })
-          }, { status: 'success' })
-          .then(() => {
-            isAdminPasswordVerified = true;
-            sessionStorage.setItem('adminVerified', 'true');
-            document.getElementById('admin-password-backdrop').classList.add('hidden');
-            document.getElementById('admin-password-error').classList.add('hidden');
-            renderPortalView(activeUserSession);
-          })
-          .catch(() => {
-            document.getElementById('admin-password-error').classList.remove('hidden');
-          });
-        });
-      }
-      
       if (activeUserSession) {
         renderPortalView(activeUserSession);
       } else {
@@ -828,6 +651,33 @@
         initGoogleSignInWidget();
       }
     });
+
+    // Switches the login portal layout based on role selector toggle buttons
+    function switchLoginRole(role) {
+      selectedLoginRole = role;
+      const learnerBtn = document.getElementById('toggle-learner-btn');
+      const trainerBtn = document.getElementById('toggle-trainer-btn');
+      const portalIcon = document.getElementById('portal-icon');
+      const portalTitle = document.getElementById('portal-title');
+      const portalDesc = document.getElementById('portal-description');
+
+      if (role === 'learner') {
+        learnerBtn.classList.add('active');
+        trainerBtn.classList.remove('active');
+        portalIcon.className = "fa-solid fa-graduation-cap";
+        portalIcon.style.color = "var(--gold-bright)";
+        portalTitle.textContent = "Dhwani Learner Portal";
+        portalDesc.textContent = "Sign in to schedule trial sessions, reschedule classes, and manage your student dashboard.";
+      } else {
+        learnerBtn.classList.remove('active');
+        trainerBtn.classList.add('active');
+        portalIcon.className = "fa-solid fa-person-chalkboard";
+        portalIcon.style.color = "var(--gold-bright)";
+        portalTitle.textContent = "Dhwani Trainer Portal";
+        portalDesc.textContent = "Sign in to review class allotments, coordinate times, and track student attendance reports.";
+      }
+      initGoogleSignInWidget(); // Rerender Google Button
+    }
 
     // Google Sign-In Initialization
     function initGoogleSignInWidget() {
@@ -849,24 +699,28 @@
       callAPI('/api/google-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: response.credential })
+        body: JSON.stringify({ id_token: response.credential, role: selectedLoginRole })
       }, {
         status: 'success',
-        user: { email: 'sarah.jenkins@gmail.com', name: 'Sarah Jenkins', role: 'learner' }
+        user: { email: 'learner@example.com', name: 'Fresh User', role: selectedLoginRole, avatar_url: null }
       })
       .then(data => {
+        // Redirection blocks
+        if (data.user.role === 'admin') {
+          // Admins redirected to separate page
+          window.location.href = 'admin.html';
+          return;
+        }
+
         const sessionData = {
           name: data.user.name,
           email: data.user.email,
-          role: data.user.role || 'learner',
+          role: data.user.role,
+          avatar_url: data.user.avatar_url,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
           planName: '3-Day Pass',
           planPrice: '$50.00',
-          slots: [
-            { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
-            { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
-            { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
-          ]
+          slots: []
         };
         
         localStorage.setItem('userSession', JSON.stringify(sessionData));
@@ -876,58 +730,24 @@
       .catch(err => alert(err.message));
     }
 
-    // Mocks login when developer bypass trigger links are clicked
-    function triggerSandboxLogin(role) {
-      let email = 'sarah.jenkins@gmail.com';
-      let name = 'Sarah Jenkins';
-      if (role === 'admin') {
-        email = 'shriee@gmail.com';
-        name = 'Shri (Admin)';
-      } else if (role === 'trainer') {
-        email = 'trainer@dhwanidanceschool.com';
-        name = 'Trainer Person';
-      }
-
-      const mockSession = {
-        name: name,
-        email: email,
-        role: role,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-        slots: [
-          { id: 1, date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', class_status: 'scheduled' },
-          { id: 2, date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', class_status: 'scheduled' },
-          { id: 3, date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', class_status: 'scheduled' }
-        ],
-        planName: '3-Day Pass',
-        planPrice: '$50.00'
-      };
-
-      localStorage.setItem('userSession', JSON.stringify(mockSession));
-      activeUserSession = mockSession;
-      renderPortalView(mockSession);
-    }
-
     function renderPortalView(session) {
-      // Hide login cards
       document.getElementById('sandbox-login-card').classList.add('hidden');
       
-      // If user is Admin and not password verified, trigger modal locks
-      if (session.role === 'admin' && !isAdminPasswordVerified) {
-        document.getElementById('admin-password-backdrop').classList.remove('hidden');
-        return;
-      }
-
-      // Display Header profile metrics
+      // Update Header profile status details
       document.getElementById('header-profile').classList.remove('hidden');
       document.getElementById('username-display').textContent = session.name;
       document.getElementById('role-display').textContent = session.role;
-      document.getElementById('avatar-initial').textContent = session.name.charAt(0).toUpperCase();
+
+      const initialChar = session.name.charAt(0).toUpperCase();
+      const avatarContainer = document.getElementById('avatar-initial');
+      if (session.avatar_url) {
+        avatarContainer.innerHTML = `<img src="${session.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+      } else {
+        avatarContainer.textContent = initialChar;
+      }
 
       // Render role panel views
-      if (session.role === 'admin') {
-        document.getElementById('admin-portal').classList.remove('hidden');
-        loadAdminPortalData();
-      } else if (session.role === 'trainer') {
+      if (session.role === 'trainer') {
         document.getElementById('trainer-portal').classList.remove('hidden');
         loadTrainerPortalData();
       } else {
@@ -936,29 +756,23 @@
       }
     }
 
-    function cancelAdminPassword() {
-      localStorage.removeItem('userSession');
-      sessionStorage.removeItem('adminVerified');
-      window.location.reload();
-    }
-
 
     // --- 1. LEARNER PORTAL CONTROLLERS ---
     
     function loadLearnerPortalData(session) {
-      // Profile summary
       document.getElementById('learner-profile-name').textContent = session.name;
       document.getElementById('learner-profile-email').textContent = session.email;
-      document.getElementById('learner-avatar-init').textContent = session.name.charAt(0).toUpperCase();
-      document.getElementById('learner-billing-summary').innerHTML = `
-        <div style="color: var(--gold-bright); font-weight: 600;">${session.planName || '3-Day Pass'}</div>
-        <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">Paid: ${session.planPrice || '$50.00'}</div>
-      `;
+      
+      const avatarBox = document.getElementById('learner-avatar-box');
+      if (session.avatar_url) {
+        avatarBox.innerHTML = `<img src="${session.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover;">`;
+      } else {
+        avatarBox.textContent = session.name.charAt(0).toUpperCase();
+      }
 
-      // Fetch bookings from database to get live status values
+      // Fetch bookings from database
       callAPI(`/api/admin/data`, {}, { bookings: [] })
       .then(data => {
-        // Filter only this learner's bookings
         const bookings = data.bookings.filter(b => b.user_email === session.email && b.payment_status === 'completed');
         
         let scheduled = 0;
@@ -969,25 +783,8 @@
         rowsContainer.innerHTML = '';
 
         if (bookings.length === 0) {
-          // Fallback to cached session data if local database empty
-          const slots = session.slots || [];
-          slots.forEach((s, idx) => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-              <td>Session ${idx + 1}</td>
-              <td>${s.date}</td>
-              <td style="color: var(--jasmine); font-weight:600;">${s.time}</td>
-              <td>${s.ist_time}</td>
-              <td><span class="badge badge-scheduled">scheduled</span></td>
-              <td>
-                <button class="action-btn btn-attend" onclick="openRescheduleModal(${s.id || idx}, '${s.date}', '${s.ist_time}')">Reschedule</button>
-              </td>
-            `;
-            rowsContainer.appendChild(row);
-            scheduled++;
-          });
-          
-          updateLearnerStats(scheduled, attended, missed);
+          rowsContainer.innerHTML = `<tr><td colspan="6" style="text-align:center; font-style:italic; color:var(--jasmine-dim);">No active lessons found. Please schedule trial sessions from registration checkout step.</td></tr>`;
+          updateLearnerStats(0, 0, 0);
           return;
         }
 
@@ -1013,8 +810,7 @@
         updateLearnerStats(scheduled, attended, missed);
       })
       .catch(() => {
-        // Offline preview defaults
-        updateLearnerStats(3, 0, 0);
+        updateLearnerStats(0, 0, 0);
       });
     }
 
@@ -1054,7 +850,6 @@
       document.getElementById('reschedule-modal-backdrop').classList.add('hidden');
     }
 
-    // Bind rescheduling modal month navigators
     document.getElementById('resched-prev-month').onclick = (e) => {
       e.preventDefault();
       adjustReschedMonth(-1);
@@ -1089,7 +884,6 @@
       const today = new Date();
       today.setHours(0,0,0,0);
 
-      // Spacers
       for (let i = 0; i < firstDayIndex; i++) {
         daysGrid.appendChild(document.createElement('div'));
       }
@@ -1204,7 +998,6 @@
       });
     }
 
-    // Handle Confirm Reschedule button triggers
     document.getElementById('confirm-reschedule-btn').onclick = () => {
       callAPI('/api/reschedule-slot', {
         method: 'POST',
@@ -1230,18 +1023,18 @@
     function loadTrainerPortalData() {
       document.getElementById('trainer-profile-name').textContent = activeUserSession.name;
       document.getElementById('trainer-profile-email').textContent = activeUserSession.email;
-      document.getElementById('trainer-avatar-init').textContent = activeUserSession.name.charAt(0).toUpperCase();
+      
+      const avatarBox = document.getElementById('trainer-avatar-box');
+      if (activeUserSession.avatar_url) {
+        avatarBox.innerHTML = `<img src="${activeUserSession.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover;">`;
+      } else {
+        avatarBox.textContent = activeUserSession.name.charAt(0).toUpperCase();
+      }
 
       const rowsContainer = document.getElementById('trainer-bookings-rows');
-      rowsContainer.innerHTML = '<tr><td colspan="7" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading schedule...</td></tr>';
+      rowsContainer.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--jasmine-dim);"><i class="fa-solid fa-spinner fa-spin"></i> Loading schedule...</td></tr>';
 
-      callAPI('/api/trainer/bookings', {}, {
-        bookings: [
-          { id: 1, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' },
-          { id: 2, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' },
-          { id: 3, user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', class_status: 'scheduled' }
-        ]
-      })
+      callAPI('/api/trainer/bookings', {}, { bookings: [] })
       .then(data => {
         rowsContainer.innerHTML = '';
         const bookings = data.bookings || [];
@@ -1251,7 +1044,7 @@
         let missed = 0;
 
         if (totalAllot === 0) {
-          rowsContainer.innerHTML = `<tr><td colspan="7" style="text-align:center; font-style:italic;">No active trial bookings alloted yet.</td></tr>`;
+          rowsContainer.innerHTML = `<tr><td colspan="7" style="text-align:center; font-style:italic; color:var(--jasmine-dim);">No allotments linked to your trainer account.</td></tr>`;
           updateTrainerStats(0, 0, 0, '0%');
           return;
         }
@@ -1281,10 +1074,12 @@
           rowsContainer.appendChild(row);
         });
 
-        // Calculate trainer attendance performance rate
         const completed = attended + missed;
         const rate = completed > 0 ? Math.round((attended / completed) * 100) + '%' : '0%';
         updateTrainerStats(totalAllot, attended, missed, rate);
+      })
+      .catch(() => {
+        updateTrainerStats(0, 0, 0, '0%');
       });
     }
 
@@ -1307,144 +1102,61 @@
           badge.className = `badge badge-${status}`;
           badge.textContent = status;
         }
-        loadTrainerPortalData(); // Recalculate stats counters
+        loadTrainerPortalData();
       })
       .catch(err => alert(err.message));
     }
 
 
-    // --- 3. ADMIN PORTAL CONTROLLERS ---
-    
-    function loadAdminPortalData() {
-      callAPI('/api/admin/data', {}, {
-        stats: { total_revenue: 50, total_bookings: 3, total_users: 3, active_trainers: 1 },
-        users: [
-          { name: 'Shri (Admin)', email: 'shriee@gmail.com', role: 'admin', created_at: '2026-07-30T12:00:00Z' },
-          { name: 'Trainer Person', email: 'trainer@dhwanidanceschool.com', role: 'trainer', created_at: '2026-07-30T12:05:00Z' },
-          { name: 'Sarah Jenkins', email: 'sarah.jenkins@gmail.com', role: 'learner', created_at: '2026-07-30T13:45:00Z' }
-        ],
-        bookings: [
-          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
-          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
-          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' }
-        ],
-        queries: [
-          { name: 'Michael Scott', email: 'michael@dundermifflin.com', message: 'Hello! I am interested in booking group trial sessions for my sales team.', created_at: '2026-08-01T15:00:00Z' }
-        ]
-      })
-      .then(data => {
-        // 1. Stats KPI
-        document.getElementById('stat-revenue').textContent = `$${data.stats.total_revenue}.00`;
-        document.getElementById('stat-bookings').textContent = data.stats.total_bookings;
-        document.getElementById('stat-users').textContent = data.stats.total_users;
-        document.getElementById('stat-trainers').textContent = data.stats.active_trainers;
+    // --- USER AVATAR PICTURE UPLOAD ENGINE ---
 
-        // 2. Bookings Ledger
-        const bookingsContainer = document.getElementById('admin-bookings-rows');
-        bookingsContainer.innerHTML = '';
-        (data.bookings || []).forEach(b => {
-          const row = document.createElement('tr');
-          row.innerHTML = `
-            <td>${b.date}</td>
-            <td style="color:var(--gold-bright); font-weight:600;">${b.ist_time}</td>
-            <td>
-              <div style="font-weight:600; color:var(--jasmine);">${b.user_name || 'N/A'}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted);">${b.user_email}</div>
-            </td>
-            <td>${b.plan_name}</td>
-            <td>$${b.amount}.00</td>
-            <td><span class="badge badge-${b.payment_status}">${b.payment_status}</span></td>
-            <td><span class="badge badge-${b.class_status}">${b.class_status}</span></td>
-          `;
-          bookingsContainer.appendChild(row);
-        });
+    function triggerAvatarUpload(role) {
+      const input = document.getElementById(`${role}-avatar-file-input`);
+      if (input) input.click();
+    }
 
-        // 3. User Roles
-        const usersContainer = document.getElementById('admin-users-rows');
-        usersContainer.innerHTML = '';
-        (data.users || []).forEach(u => {
-          const row = document.createElement('tr');
-          const isMe = u.email === activeUserSession.email;
-          const joinedDate = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-          
-          row.innerHTML = `
-            <td style="font-weight:600; color: var(--jasmine);">${u.name}</td>
-            <td>${u.email}</td>
-            <td>${joinedDate}</td>
-            <td>
-              <select onchange="updateUserRole('${u.email}', this.value)" ${isMe ? 'disabled' : ''}>
-                <option value="learner" ${u.role === 'learner' ? 'selected' : ''}>Learner</option>
-                <option value="trainer" ${u.role === 'trainer' ? 'selected' : ''}>Trainer</option>
-                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
-              </select>
-              ${isMe ? '<span style="font-size:0.7rem; color:var(--gold-bright); display:block; margin-top:2px;">(Active User)</span>' : ''}
-            </td>
-          `;
-          usersContainer.appendChild(row);
-        });
-
-        // 4. Visitor Inquiries
-        const queriesContainer = document.getElementById('admin-queries-rows');
-        queriesContainer.innerHTML = '';
-        const queries = data.queries || [];
-        if (queries.length === 0) {
-          queriesContainer.innerHTML = `<tr><td colspan="4" style="text-align:center; font-style:italic;">No inquiries received yet.</td></tr>`;
+    function handleAvatarFileChange(input, role) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        if (file.size > 2 * 1024 * 1024) {
+          alert("File size exceeds 2MB limit. Please choose a smaller image.");
           return;
         }
 
-        queries.forEach(q => {
-          const row = document.createElement('tr');
-          const dateSent = new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-          row.innerHTML = `
-            <td style="font-weight:600; color: var(--jasmine);">${q.name}</td>
-            <td>${q.email}</td>
-            <td style="max-width: 350px; white-space: normal; line-height:1.5;">${q.message}</td>
-            <td style="font-size:0.8rem;">${dateSent}</td>
-          `;
-          queriesContainer.appendChild(row);
-        });
-      })
-      .catch(err => alert(err.message));
-    }
-
-    function updateUserRole(userEmail, newRole) {
-      callAPI('/api/admin/update-role', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail, role: newRole })
-      }, { status: 'success' })
-      .then(() => {
-        loadAdminPortalData();
-      })
-      .catch(err => alert(err.message));
-    }
-
-    function switchAdminTab(tabName) {
-      const bookingsTab = document.getElementById('admin-bookings-tab');
-      const usersTab = document.getElementById('admin-users-tab');
-      const queriesTab = document.getElementById('admin-queries-tab');
-      
-      const bookingsBtn = document.getElementById('tab-bookings-trigger');
-      const usersBtn = document.getElementById('tab-users-trigger');
-      const queriesBtn = document.getElementById('tab-queries-trigger');
-
-      bookingsTab.classList.add('hidden');
-      usersTab.classList.add('hidden');
-      queriesTab.classList.add('hidden');
-      
-      bookingsBtn.classList.remove('active');
-      usersBtn.classList.remove('active');
-      queriesBtn.classList.remove('active');
-
-      if (tabName === 'bookings') {
-        bookingsTab.classList.remove('hidden');
-        bookingsBtn.classList.add('active');
-      } else if (tabName === 'users') {
-        usersTab.classList.remove('hidden');
-        usersBtn.classList.add('active');
-      } else {
-        queriesTab.classList.remove('hidden');
-        queriesBtn.classList.add('active');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const base64Data = e.target.result;
+          
+          callAPI('/api/user/upload-avatar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: activeUserSession.email,
+              avatar_data: base64Data
+            })
+          }, { status: 'success', avatar_url: base64Data })
+          .then(data => {
+            // Update local storage session cache
+            activeUserSession.avatar_url = data.avatar_url;
+            localStorage.setItem('userSession', JSON.stringify(activeUserSession));
+            
+            // Re-render avatars on screen
+            const avatarBox = document.getElementById(`${role}-avatar-box`);
+            if (avatarBox) {
+              avatarBox.innerHTML = `<img src="${data.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover;">`;
+            }
+            
+            const headerAvatar = document.getElementById('avatar-initial');
+            if (headerAvatar) {
+              headerAvatar.innerHTML = `<img src="${data.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+            }
+            
+            alert("Profile picture updated successfully!");
+          })
+          .catch(err => alert(err.message));
+        };
+        reader.readAsDataURL(file);
       }
     }
 

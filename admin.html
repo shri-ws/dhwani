@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dhwani Admin - Console</title>
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CSS Variables & Layout -->
+  <style>
+    :root {
+      --bg-dark: #0f0809;
+      --bg-card: rgba(26, 12, 14, 0.65);
+      --border: rgba(234, 203, 124, 0.15);
+      --gold-bright: #eacb7c;
+      --gold-dim: #c5a964;
+      --jasmine: #fcedc5;
+      --jasmine-dim: rgba(252, 237, 197, 0.6);
+      --text-main: #fcf9f2;
+      --red-accent: #ff5252;
+      --green-accent: #69db7c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: radial-gradient(circle at 10% 20%, rgba(128, 26, 43, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 90% 80%, rgba(234, 203, 124, 0.05) 0%, transparent 50%);
+    }
+
+    /* Header styling */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 15px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 8, 9, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .logo-text {
+      font-family: 'Marcellus', serif;
+      color: var(--gold-bright);
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+    }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--jasmine-dim);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .logout-btn:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 40px 5%;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassmorphism Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 30px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      margin-bottom: 30px;
+    }
+
+    h2, h3, h4 {
+      font-family: 'Marcellus', serif;
+      color: var(--gold-bright);
+    }
+
+    h2 { margin-bottom: 20px; }
+    h3 { margin-bottom: 15px; }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-title {
+      font-size: 0.8rem;
+      color: var(--jasmine-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Marcellus', serif;
+      font-size: 1.8rem;
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    /* TABLES STYLE */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      border-bottom: 2px solid var(--border);
+      color: var(--gold-bright);
+      padding: 12px;
+      font-weight: 600;
+    }
+
+    td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 14px 12px;
+      color: var(--jasmine-dim);
+    }
+
+    tr:hover td {
+      color: var(--jasmine);
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-completed {
+      background: rgba(105, 219, 124, 0.1);
+      color: var(--green-accent);
+      border: 1px solid rgba(105, 219, 124, 0.2);
+    }
+
+    .badge-pending {
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+      border: 1px solid rgba(234, 203, 124, 0.2);
+    }
+
+    .badge-attended {
+      background: rgba(105, 219, 124, 0.15);
+      color: var(--green-accent);
+    }
+
+    .badge-missed {
+      background: rgba(255, 82, 82, 0.15);
+      color: var(--red-accent);
+    }
+
+    .badge-scheduled {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--jasmine-dim);
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--jasmine-dim);
+      padding: 8px 16px;
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 500;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+    }
+
+    select {
+      background: #1a0c0e;
+      border: 1px solid var(--border);
+      color: var(--jasmine);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: 'Space Grotesk', sans-serif;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* ADMIN PASSWORD SCREEN */
+    .admin-login-backdrop {
+      max-width: 420px;
+      margin: 100px auto;
+      text-align: center;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      width: 100%;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--gold-bright);
+      border-color: var(--gold-bright);
+      color: #0f0809;
+    }
+
+    .btn-primary:hover {
+      background: #fdf0d5;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <a href="index.html" class="logo-container">
+      <span class="logo-text">DHWANI ADMIN</span>
+    </a>
+    
+    <button class="logout-btn hidden" id="admin-logout-trigger">
+      <i class="fa-solid fa-right-from-bracket"></i> Log Out
+    </button>
+  </header>
+
+  <main>
+    
+    <!-- ADMIN PASSWORD CARD -->
+    <div class="card admin-login-backdrop" id="admin-password-card">
+      <i class="fa-solid fa-user-shield" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h3>Admin Console Access</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;">
+        Please enter the administrator security password to verify access credentials.
+      </p>
+      <form id="admin-password-form" style="display: flex; flex-direction: column; gap: 15px;">
+        <input type="password" id="admin-password-input" required placeholder="Security Password" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; text-align: center; outline: none;">
+        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600;">Verify & Enter</button>
+      </form>
+      <div id="admin-password-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Invalid administrator password.</div>
+    </div>
+
+    <!-- ADMIN CONSOLE PORTAL -->
+    <div class="hidden" id="admin-console-portal">
+      <!-- Stats Metrics Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-title">Total Revenue</div>
+          <div class="stat-value" id="stat-revenue">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Total Bookings</div>
+          <div class="stat-value" id="stat-bookings">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Registered Users</div>
+          <div class="stat-value" id="stat-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Active Trainers</div>
+          <div class="stat-value" id="stat-trainers">0</div>
+        </div>
+      </div>
+
+      <!-- Tab Buttons -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-bookings-trigger" onclick="switchAdminTab('bookings')">Bookings Ledger</button>
+        <button class="tab-btn" id="tab-users-trigger" onclick="switchAdminTab('users')">System User Roles</button>
+        <button class="tab-btn" id="tab-queries-trigger" onclick="switchAdminTab('queries')">Visitor Inquiries</button>
+      </div>
+
+      <!-- Admin Bookings Tab -->
+      <div class="card" id="admin-bookings-tab">
+        <h3>Class Bookings Ledger</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>IST Time</th>
+                <th>Learner</th>
+                <th>Plan Name</th>
+                <th>Price Paid</th>
+                <th>Payment</th>
+                <th>Attendance</th>
+              </tr>
+            </thead>
+            <tbody id="admin-bookings-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Users Tab -->
+      <div class="card hidden" id="admin-users-tab">
+        <h3>User Account Registry</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Avatar</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Joined Date</th>
+                <th>Account Role</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Queries Tab -->
+      <div class="card hidden" id="admin-queries-tab">
+        <h3>Visitor Inquiries Log</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Sender</th>
+                <th>Email Address</th>
+                <th>Message Content</th>
+                <th>Date Received</th>
+              </tr>
+            </thead>
+            <tbody id="admin-queries-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiBase = isLocalhost ? 'http://127.0.0.1:5000' : '';
+
+    let isVerified = false;
+
+    // API Caller with fallback mock overrides for standalone deployments
+    function callAPI(endpoint, options = {}, mockFallback = null) {
+      if (!isLocalhost) {
+        console.log(`[Standalone Mock Sandbox] serve mock for admin ${endpoint}`);
+        return Promise.resolve(mockFallback);
+      }
+      return fetch(`${apiBase}${endpoint}`, options)
+        .then(res => {
+          if (!res.ok) {
+            return res.json().then(err => { throw new Error(err.error || 'Request failed') });
+          }
+          return res.json();
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      isVerified = sessionStorage.getItem('adminConsoleVerified') === 'true';
+
+      const logoutTrigger = document.getElementById('admin-logout-trigger');
+      if (logoutTrigger) {
+        logoutTrigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          sessionStorage.removeItem('adminConsoleVerified');
+          window.location.reload();
+        });
+      }
+
+      const passwordForm = document.getElementById('admin-password-form');
+      if (passwordForm) {
+        passwordForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pass = document.getElementById('admin-password-input').value;
+
+          callAPI('/api/admin/verify-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pass })
+          }, { status: 'success' })
+          .then(() => {
+            isVerified = true;
+            sessionStorage.setItem('adminConsoleVerified', 'true');
+            document.getElementById('admin-password-card').classList.add('hidden');
+            document.getElementById('admin-password-error').classList.add('hidden');
+            document.getElementById('admin-console-portal').classList.remove('hidden');
+            document.getElementById('admin-logout-trigger').classList.remove('hidden');
+            loadAdminPortalData();
+          })
+          .catch(() => {
+            document.getElementById('admin-password-error').classList.remove('hidden');
+          });
+        });
+      }
+
+      if (isVerified) {
+        document.getElementById('admin-password-card').classList.add('hidden');
+        document.getElementById('admin-console-portal').classList.remove('hidden');
+        document.getElementById('admin-logout-trigger').classList.remove('hidden');
+        loadAdminPortalData();
+      }
+    });
+
+    function loadAdminPortalData() {
+      callAPI('/api/admin/data', {}, {
+        stats: { total_revenue: 50, total_bookings: 3, total_users: 3, active_trainers: 1 },
+        users: [
+          { name: 'Shri (Admin)', email: 'shriee@gmail.com', role: 'admin', avatar_url: null, created_at: '2026-07-30T12:00:00Z' },
+          { name: 'Trainer Person', email: 'trainer@dhwanidanceschool.com', role: 'trainer', avatar_url: null, created_at: '2026-07-30T12:05:00Z' },
+          { name: 'Sarah Jenkins', email: 'sarah.jenkins@gmail.com', role: 'learner', avatar_url: null, created_at: '2026-07-30T13:45:00Z' }
+        ],
+        bookings: [
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
+          { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' }
+        ],
+        queries: [
+          { name: 'Michael Scott', email: 'michael@dundermifflin.com', message: 'Hello! I am interested in booking group trial sessions for my sales team.', created_at: '2026-08-01T15:00:00Z' }
+        ]
+      })
+      .then(data => {
+        document.getElementById('stat-revenue').textContent = `$${data.stats.total_revenue}.00`;
+        document.getElementById('stat-bookings').textContent = data.stats.total_bookings;
+        document.getElementById('stat-users').textContent = data.stats.total_users;
+        document.getElementById('stat-trainers').textContent = data.stats.active_trainers;
+
+        // Bookings Table
+        const bookingsContainer = document.getElementById('admin-bookings-rows');
+        bookingsContainer.innerHTML = '';
+        (data.bookings || []).forEach(b => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${b.date}</td>
+            <td style="color:var(--gold-bright); font-weight:600;">${b.ist_time}</td>
+            <td>
+              <div style="font-weight:600; color:var(--jasmine);">${b.user_name || 'N/A'}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${b.user_email}</div>
+            </td>
+            <td>${b.plan_name}</td>
+            <td>$${b.amount}.00</td>
+            <td><span class="badge badge-${b.payment_status}">${b.payment_status}</span></td>
+            <td><span class="badge badge-${b.class_status}">${b.class_status}</span></td>
+          `;
+          bookingsContainer.appendChild(row);
+        });
+
+        // Users Table
+        const usersContainer = document.getElementById('admin-users-rows');
+        usersContainer.innerHTML = '';
+        (data.users || []).forEach(u => {
+          const row = document.createElement('tr');
+          const joinedDate = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const avatarHTML = u.avatar_url 
+            ? `<img src="${u.avatar_url}" style="width:30px; height:30px; border-radius:50%; border:1px solid var(--gold-bright); object-fit:cover;">`
+            : `<div style="width:30px; height:30px; border-radius:50%; border:1px solid var(--gold-bright); background:rgba(234,203,124,0.1); color:var(--gold-bright); display:flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:700;">${u.name.charAt(0).toUpperCase()}</div>`;
+
+          row.innerHTML = `
+            <td>${avatarHTML}</td>
+            <td style="font-weight:600; color: var(--jasmine);">${u.name}</td>
+            <td>${u.email}</td>
+            <td>${joinedDate}</td>
+            <td>
+              <select onchange="updateUserRole('${u.email}', this.value)">
+                <option value="learner" ${u.role === 'learner' ? 'selected' : ''}>Learner</option>
+                <option value="trainer" ${u.role === 'trainer' ? 'selected' : ''}>Trainer</option>
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+              </select>
+            </td>
+          `;
+          usersContainer.appendChild(row);
+        });
+
+        // Queries Table
+        const queriesContainer = document.getElementById('admin-queries-rows');
+        queriesContainer.innerHTML = '';
+        const queries = data.queries || [];
+        if (queries.length === 0) {
+          queriesContainer.innerHTML = `<tr><td colspan="4" style="text-align:center; font-style:italic;">No inquiries received yet.</td></tr>`;
+          return;
+        }
+
+        queries.forEach(q => {
+          const row = document.createElement('tr');
+          const dateSent = new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          row.innerHTML = `
+            <td style="font-weight:600; color: var(--jasmine);">${q.name}</td>
+            <td>${q.email}</td>
+            <td style="max-width: 350px; white-space: normal; line-height:1.5;">${q.message}</td>
+            <td style="font-size:0.8rem;">${dateSent}</td>
+          `;
+          queriesContainer.appendChild(row);
+        });
+      });
+    }
+
+    function updateUserRole(userEmail, newRole) {
+      callAPI('/api/admin/update-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: userEmail, role: newRole })
+      }, { status: 'success' })
+      .then(() => {
+        loadAdminPortalData();
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function switchAdminTab(tabName) {
+      const bookingsTab = document.getElementById('admin-bookings-tab');
+      const usersTab = document.getElementById('admin-users-tab');
+      const queriesTab = document.getElementById('admin-queries-tab');
+      
+      const bookingsBtn = document.getElementById('tab-bookings-trigger');
+      const usersBtn = document.getElementById('tab-users-trigger');
+      const queriesBtn = document.getElementById('tab-queries-trigger');
+
+      bookingsTab.classList.add('hidden');
+      usersTab.classList.add('hidden');
+      queriesTab.classList.add('hidden');
+      
+      bookingsBtn.classList.remove('active');
+      usersBtn.classList.remove('active');
+      queriesBtn.classList.remove('active');
+
+      if (tabName === 'bookings') {
+        bookingsTab.classList.remove('hidden');
+        bookingsBtn.classList.add('active');
+      } else if (tabName === 'users') {
+        usersTab.classList.remove('hidden');
+        usersBtn.classList.add('active');
+      } else {
+        queriesTab.classList.remove('hidden');
+        queriesBtn.classList.add('active');
+      }
+    }
+  </script>
+</body>
+</html>

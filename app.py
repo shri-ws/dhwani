@@ -126,6 +126,8 @@ def get_config():
 def google_auth():
     data = request.json or {}
     token = data.get('id_token')
+    selected_role = data.get('role', 'learner')
+    
     if not token:
         return jsonify({'error': 'Token missing'}), 400
         
@@ -139,20 +141,23 @@ def google_auth():
     conn = get_db_connection()
     try:
         # Check if user already exists
-        existing = conn.execute('SELECT role FROM users WHERE email = ?', (email,)).fetchone()
+        existing = conn.execute('SELECT role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
         if not existing:
-            role = 'learner'
+            role = selected_role
             if email in ADMIN_EMAILS:
                 role = 'admin'
             elif email in TRAINER_EMAILS:
                 role = 'trainer'
             conn.execute('INSERT INTO users (email, name, role) VALUES (?, ?, ?)', (email, name, role))
             conn.commit()
+            avatar_url = None
         else:
             role = existing['role']
+            avatar_url = existing['avatar_url']
     except Exception as e:
         print("Error saving user:", e)
         role = 'learner'
+        avatar_url = None
     finally:
         conn.close()
         
@@ -161,7 +166,8 @@ def google_auth():
         'user': {
             'email': email,
             'name': name,
-            'role': role
+            'role': role,
+            'avatar_url': avatar_url
         }
     })
 
@@ -562,6 +568,51 @@ def submit_query():
         return jsonify({'error': str(e)}), 500
     finally:
         conn.close()
+
+
+@app.route('/api/user/upload-avatar', methods=['POST'])
+def upload_avatar():
+    data = request.json or {}
+    email = data.get('email')
+    avatar_data = data.get('avatar_data')
+    
+    if not email or not avatar_data:
+        return jsonify({'error': 'Email and avatar data are required'}), 400
+        
+    try:
+        # Strip base64 headers if present
+        if ',' in avatar_data:
+            avatar_data = avatar_data.split(',')[1]
+            
+        import base64
+        import hashlib
+        image_bytes = base64.b64decode(avatar_data)
+        
+        # Hash email to avoid special characters in filename
+        email_hash = hashlib.md5(email.lower().encode('utf-8')).hexdigest()
+        filename = f"{email_hash}.png"
+        
+        # Ensure uploads path directory exists
+        uploads_dir = os.path.join('static', 'uploads', 'avatars')
+        os.makedirs(uploads_dir, exist_ok=True)
+        
+        filepath = os.path.join(uploads_dir, filename)
+        with open(filepath, 'wb') as f:
+            f.write(image_bytes)
+            
+        avatar_url = f"static/uploads/avatars/{filename}"
+        
+        conn = get_db_connection()
+        conn.execute('UPDATE users SET avatar_url = ? WHERE email = ?', (avatar_url, email))
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'status': 'success',
+            'avatar_url': avatar_url
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 
 if __name__ == '__main__':
