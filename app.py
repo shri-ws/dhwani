@@ -573,7 +573,7 @@ def trainer_update_class():
 def verify_admin_password():
     data = request.json or {}
     password = data.get('password')
-    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+    admin_password = os.getenv('ADMIN_PASSWORD')
     
     conn = get_db_connection()
     admin_count_row = conn.execute("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").fetchone()
@@ -846,7 +846,7 @@ def register_first_admin():
     password = data.get('password')
     admin_verify_pass = data.get('admin_verify_password')
     
-    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+    admin_password = os.getenv('ADMIN_PASSWORD')
     if admin_verify_pass != admin_password:
         return jsonify({'error': 'Invalid administrator verification security password'}), 401
         
@@ -1683,13 +1683,21 @@ def check_db_schema_upgrades():
         admin_count = cursor.fetchone()['count']
         if admin_count == 0:
             from werkzeug.security import generate_password_hash
-            hashed_p = generate_password_hash("admin123")
+            import secrets
+            random_admin_pass = secrets.token_urlsafe(18)
+            hashed_p = generate_password_hash(random_admin_pass)
             conn.execute('''
                 INSERT INTO users (name, email, password_hash, role, is_super_admin, status)
                 VALUES ('Super Admin', 'admin@dhwanidanceschool.com', ?, 'admin', 1, 'active')
             ''', (hashed_p,))
             conn.commit()
-            print("Seeded default super admin: admin@dhwanidanceschool.com / admin123")
+            print("Seeded default super admin with randomly generated password. Credentials saved to admin_password.txt")
+            try:
+                dest_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'admin_password.txt')
+                with open(dest_path, 'w') as f:
+                    f.write(f"EMAIL: admin@dhwanidanceschool.com\nPASSWORD: {random_admin_pass}\n")
+            except Exception as e:
+                print("Failed to save credentials file:", e)
         else:
             conn.execute("UPDATE users SET is_super_admin = 1, status = 'active' WHERE role = 'admin'")
             conn.commit()
