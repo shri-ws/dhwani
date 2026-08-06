@@ -430,6 +430,15 @@
       </div>
     </div>
 
+    <!-- Admin View Switcher (Only visible to authenticated Admin accounts previewing portals) -->
+    <div id="admin-view-toggle-container" class="hidden" style="margin-bottom: 25px; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; max-width: 320px;">
+      <span style="font-size: 0.85rem; color: var(--jasmine-dim); font-weight: 500;">Admin View Mode:</span>
+      <select id="admin-role-view-select" onchange="switchAdminPortalView(this.value)" style="background:#1a0c0e; border:1px solid var(--border); color:var(--jasmine); padding: 4px 8px; border-radius: 4px; font-family:'Space Grotesk',sans-serif; outline:none; cursor:pointer;">
+        <option value="learner">View as Learner</option>
+        <option value="trainer">View as Trainer</option>
+      </select>
+    </div>
+
     <!-- 1. LEARNER VIEW -->
     <div class="hidden" id="learner-portal">
       <!-- Profile Card -->
@@ -510,6 +519,9 @@
         <div>
           <h3 id="trainer-profile-name" style="margin: 0; color: var(--jasmine);">Trainer Name</h3>
           <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="trainer-profile-email">trainer@dhwanidanceschool.com</div>
+          <div style="margin-top: 5px;" id="trainer-verification-status-container">
+            <span class="badge badge-pending" id="trainer-verification-status-badge">Verification: pending</span>
+          </div>
         </div>
       </div>
 
@@ -632,23 +644,46 @@
 
     // Initialize layout and authentication
     document.addEventListener('DOMContentLoaded', () => {
-      activeUserSession = JSON.parse(localStorage.getItem('userSession'));
+      // Fetch session from server Flask-Login session
+      callAPI('/api/user-session', {}, { logged_in: false })
+      .then(data => {
+        if (data.logged_in) {
+          activeUserSession = data.user;
+          localStorage.setItem('userSession', JSON.stringify(data.user));
+          renderPortalView(data.user);
+        } else {
+          // Fallback to local storage for dev preview
+          activeUserSession = JSON.parse(localStorage.getItem('userSession'));
+          if (activeUserSession) {
+            renderPortalView(activeUserSession);
+          } else {
+            document.getElementById('sandbox-login-card').classList.remove('hidden');
+            initGoogleSignInWidget();
+          }
+        }
+      })
+      .catch(() => {
+        // Fallback offline
+        activeUserSession = JSON.parse(localStorage.getItem('userSession'));
+        if (activeUserSession) {
+          renderPortalView(activeUserSession);
+        } else {
+          document.getElementById('sandbox-login-card').classList.remove('hidden');
+          initGoogleSignInWidget();
+        }
+      });
       
       // Bind Log Out
       const logoutBtnTrigger = document.getElementById('logout-btn-trigger');
       if (logoutBtnTrigger) {
         logoutBtnTrigger.addEventListener('click', (e) => {
           e.preventDefault();
-          localStorage.removeItem('userSession');
-          window.location.reload();
+          callAPI('/api/logout', { method: 'POST' }, { status: 'success' })
+          .then(() => {
+            localStorage.removeItem('userSession');
+            window.location.reload();
+          });
         });
-      }
-
-      if (activeUserSession) {
-        renderPortalView(activeUserSession);
-      } else {
-        document.getElementById('sandbox-login-card').classList.remove('hidden');
-        initGoogleSignInWidget();
       }
     });
 
@@ -746,13 +781,36 @@
         avatarContainer.textContent = initialChar;
       }
 
+      // Hide all portals initially
+      document.getElementById('trainer-portal').classList.add('hidden');
+      document.getElementById('learner-portal').classList.add('hidden');
+      document.getElementById('admin-view-toggle-container').classList.add('hidden');
+
       // Render role panel views
-      if (session.role === 'trainer') {
+      if (session.role === 'admin') {
+        // Show view-switcher toggle for Admin
+        document.getElementById('admin-view-toggle-container').classList.remove('hidden');
+        const selectedView = document.getElementById('admin-role-view-select').value;
+        switchAdminPortalView(selectedView);
+      } else if (session.role === 'trainer') {
         document.getElementById('trainer-portal').classList.remove('hidden');
         loadTrainerPortalData();
       } else {
         document.getElementById('learner-portal').classList.remove('hidden');
         loadLearnerPortalData(session);
+      }
+    }
+
+    function switchAdminPortalView(role) {
+      document.getElementById('trainer-portal').classList.add('hidden');
+      document.getElementById('learner-portal').classList.add('hidden');
+      
+      if (role === 'trainer') {
+        document.getElementById('trainer-portal').classList.remove('hidden');
+        loadTrainerPortalData();
+      } else {
+        document.getElementById('learner-portal').classList.remove('hidden');
+        loadLearnerPortalData(activeUserSession);
       }
     }
 
@@ -1029,6 +1087,14 @@
         avatarBox.innerHTML = `<img src="${activeUserSession.avatar_url}?t=${new Date().getTime()}" style="width:100%; height:100%; object-fit:cover;">`;
       } else {
         avatarBox.textContent = activeUserSession.name.charAt(0).toUpperCase();
+      }
+
+      // Update Trainer verification status badge
+      const statusBadge = document.getElementById('trainer-verification-status-badge');
+      if (statusBadge && activeUserSession.verification_status) {
+        const status = activeUserSession.verification_status;
+        statusBadge.textContent = `Verification: ${status}`;
+        statusBadge.className = `badge badge-${status === 'approved' ? 'completed' : (status === 'rejected' || status === 'suspended' ? 'missed' : 'pending')}`;
       }
 
       const rowsContainer = document.getElementById('trainer-bookings-rows');

@@ -305,18 +305,68 @@
 
   <main>
     
-    <!-- ADMIN PASSWORD CARD -->
-    <div class="card admin-login-backdrop" id="admin-password-card">
-      <i class="fa-solid fa-user-shield" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
-      <h3>Admin Console Access</h3>
+    <!-- 1. FALLBACK MODE: FIRST ADMIN REGISTRATION CARD -->
+    <div class="card admin-login-backdrop hidden" id="admin-register-card">
+      <i class="fa-solid fa-user-plus" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h3>Create First Admin Account</h3>
       <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;">
-        Please enter the administrator security password to verify access credentials.
+        No administrator account currently exists. Verify access with the shared security password to register your administrative account.
       </p>
-      <form id="admin-password-form" style="display: flex; flex-direction: column; gap: 15px;">
-        <input type="password" id="admin-password-input" required placeholder="Security Password" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; text-align: center; outline: none;">
-        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600;">Verify & Enter</button>
+      <form id="admin-register-form" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Shared Security Password</label>
+          <input type="password" id="admin-reg-shared-pass" required placeholder="Shared Password (e.g. admin123)" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Admin Name</label>
+          <input type="text" id="admin-reg-name" required placeholder="Administrator Name" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Admin Email Address</label>
+          <input type="email" id="admin-reg-email" required placeholder="admin@dhwanidanceschool.com" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Admin Phone Number</label>
+          <input type="text" id="admin-reg-phone" placeholder="Phone Number" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Account Password</label>
+          <input type="password" id="admin-reg-password" required placeholder="Choose Password" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600; margin-top: 10px;">Register & Enter Console</button>
       </form>
-      <div id="admin-password-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Invalid administrator password.</div>
+      <div id="admin-register-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Registration failed. Please check your inputs.</div>
+    </div>
+
+    <!-- 2. STANDARD SECURE LOGIN CARD -->
+    <div class="card admin-login-backdrop hidden" id="admin-login-card">
+      <i class="fa-solid fa-user-lock" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h3>Admin Sign In</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;">
+        Access is restricted to authorized sessions. Enter your credentials.
+      </p>
+      <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Email Address</label>
+          <input type="email" id="admin-login-email" required placeholder="admin@dhwanidanceschool.com" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 5px;">Password</label>
+          <input type="password" id="admin-login-password" required placeholder="Enter Password" style="width: 100%; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; outline: none;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600; margin-top: 10px;">Sign In</button>
+      </form>
+      <div id="admin-login-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Invalid email or password.</div>
+    </div>
+
+    <!-- 3. ACCESS DENIED CARD -->
+    <div class="card admin-login-backdrop hidden" id="admin-denied-card">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: var(--red-accent); margin-bottom: 20px;"></i>
+      <h3>Access Denied</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;" id="denied-message">
+        Your current session does not have administrative privileges.
+      </p>
+      <button class="btn btn-primary" onclick="logoutAdminSession()">Log Out & Switch User</button>
     </div>
 
     <!-- ADMIN CONSOLE PORTAL -->
@@ -437,50 +487,141 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      isVerified = sessionStorage.getItem('adminConsoleVerified') === 'true';
+      // 1. Fetch user session on load
+      callAPI('/api/user-session', {}, { logged_in: false })
+      .then(data => {
+        if (data.logged_in) {
+          if (data.user.role === 'admin') {
+            // Already logged in as Admin, show console directly
+            showAdminConsole();
+          } else {
+            // Logged in as non-admin, deny access
+            document.getElementById('admin-denied-card').classList.remove('hidden');
+            document.getElementById('denied-message').textContent = `Logged in as ${data.user.name} (${data.user.role}). This account does not have administrator privileges.`;
+          }
+        } else {
+          // Not logged in, check if admins exist in database
+          checkAdminsExist();
+        }
+      })
+      .catch(() => {
+        // Fallback checks offline
+        const offlineVerified = sessionStorage.getItem('adminConsoleVerified') === 'true';
+        if (offlineVerified) {
+          showAdminConsole();
+        } else {
+          document.getElementById('admin-login-card').classList.remove('hidden');
+        }
+      });
 
+      // Bind Log Out
       const logoutTrigger = document.getElementById('admin-logout-trigger');
       if (logoutTrigger) {
         logoutTrigger.addEventListener('click', (e) => {
           e.preventDefault();
-          sessionStorage.removeItem('adminConsoleVerified');
-          window.location.reload();
+          logoutAdminSession();
         });
       }
 
-      const passwordForm = document.getElementById('admin-password-form');
-      if (passwordForm) {
-        passwordForm.addEventListener('submit', (e) => {
+      // Bind First Admin Registration form
+      const registerForm = document.getElementById('admin-register-form');
+      if (registerForm) {
+        registerForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const pass = document.getElementById('admin-password-input').value;
+          const sharedPass = document.getElementById('admin-reg-shared-pass').value;
+          const name = document.getElementById('admin-reg-name').value;
+          const email = document.getElementById('admin-reg-email').value;
+          const phone = document.getElementById('admin-reg-phone').value;
+          const password = document.getElementById('admin-reg-password').value;
 
-          callAPI('/api/admin/verify-password', {
+          callAPI('/api/admin/register-first', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pass })
+            body: JSON.stringify({
+              admin_verify_password: sharedPass,
+              name: name,
+              email: email,
+              phone: phone,
+              password: password
+            })
           }, { status: 'success' })
           .then(() => {
-            isVerified = true;
             sessionStorage.setItem('adminConsoleVerified', 'true');
-            document.getElementById('admin-password-card').classList.add('hidden');
-            document.getElementById('admin-password-error').classList.add('hidden');
-            document.getElementById('admin-console-portal').classList.remove('hidden');
-            document.getElementById('admin-logout-trigger').classList.remove('hidden');
-            loadAdminPortalData();
+            window.location.reload();
           })
-          .catch(() => {
-            document.getElementById('admin-password-error').classList.remove('hidden');
+          .catch(err => {
+            const errDiv = document.getElementById('admin-register-error');
+            errDiv.textContent = err.message || 'Registration failed.';
+            errDiv.classList.remove('hidden');
           });
         });
       }
 
-      if (isVerified) {
-        document.getElementById('admin-password-card').classList.add('hidden');
-        document.getElementById('admin-console-portal').classList.remove('hidden');
-        document.getElementById('admin-logout-trigger').classList.remove('hidden');
-        loadAdminPortalData();
+      // Bind Standard Login Form
+      const loginForm = document.getElementById('admin-login-form');
+      if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = document.getElementById('admin-login-email').value;
+          const password = document.getElementById('admin-login-password').value;
+
+          callAPI('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password })
+          }, { status: 'success', user: { role: 'admin' } })
+          .then(data => {
+            if (data.user.role === 'admin') {
+              sessionStorage.setItem('adminConsoleVerified', 'true');
+              window.location.reload();
+            } else {
+              throw new Error('Access denied: Selected account is not an administrator.');
+            }
+          })
+          .catch(err => {
+            const errDiv = document.getElementById('admin-login-error');
+            errDiv.textContent = err.message || 'Invalid credentials.';
+            errDiv.classList.remove('hidden');
+          });
+        });
       }
     });
+
+    function checkAdminsExist() {
+      // Send dummy verify request to see if we get 403 Forbidden (meaning admins exist) or 401 Unauthorized
+      callAPI('/api/admin/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: '' })
+      }, { status: 'fallback' })
+      .then(() => {
+        // Fallback returned meaning no admins exist yet
+        document.getElementById('admin-register-card').classList.remove('hidden');
+      })
+      .catch(err => {
+        if (err.message.includes('permanently disabled') || err.message.includes('403')) {
+          // Admins exist, shared password is disabled -> show standard login card
+          document.getElementById('admin-login-card').classList.remove('hidden');
+        } else {
+          // No admins exist yet -> show registration card
+          document.getElementById('admin-register-card').classList.remove('hidden');
+        }
+      });
+    }
+
+    function logoutAdminSession() {
+      callAPI('/api/logout', { method: 'POST' }, { status: 'success' })
+      .then(() => {
+        sessionStorage.removeItem('adminConsoleVerified');
+        window.location.reload();
+      });
+    }
+
+    function showAdminConsole() {
+      document.getElementById('admin-console-portal').classList.remove('hidden');
+      document.getElementById('admin-logout-trigger').classList.remove('hidden');
+      loadAdminPortalData();
+    }
 
     function loadAdminPortalData() {
       callAPI('/api/admin/data', {}, {

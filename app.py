@@ -1,20 +1,57 @@
 import os
 import time
 import sqlite3
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, redirect, url_for
 from dotenv import load_dotenv
 import razorpay
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from twilio.rest import Client
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
 
 load_dotenv(override=True)
 
 app = Flask(__name__)
+app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dhwani-dance-school-secret-key-123')
 
 # Admin and Trainer email lists for dynamic login role mapping
 ADMIN_EMAILS = [e.strip() for e in os.getenv('ADMIN_EMAILS', 'shriee@gmail.com,admin@dhwanidanceschool.com').split(',') if e.strip()]
 TRAINER_EMAILS = [e.strip() for e in os.getenv('TRAINER_EMAILS', 'trainer@dhwanidanceschool.com').split(',') if e.strip()]
+
+# Flask-Login Configuration
+login_manager = LoginManager()
+login_manager.init_app(app)
+
+class User(UserMixin):
+    def __init__(self, id, name, email, role, avatar_url=None):
+        self.id = id
+        self.name = name
+        self.email = email
+        self.role = role
+        self.avatar_url = avatar_url
+
+@login_manager.user_loader
+def load_user(user_id):
+    conn = get_db_connection()
+    user_row = conn.execute('SELECT id, name, email, role, avatar_url FROM users WHERE id = ?', (user_id,)).fetchone()
+    conn.close()
+    if user_row:
+        return User(user_row['id'], user_row['name'], user_row['email'], user_row['role'], user_row['avatar_url'])
+    return None
+
+def role_required(*roles):
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if not current_user.is_authenticated:
+                return jsonify({'error': 'Authentication required'}), 401
+            if current_user.role not in roles:
+                return jsonify({'error': 'Access denied: insufficient privileges'}), 403
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
 
 # Configure Razorpay Client
 razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', 'rzp_test_MockRazorpayKeyId12345')
@@ -141,19 +178,32 @@ def google_auth():
     conn = get_db_connection()
     try:
         # Check if user already exists
-        existing = conn.execute('SELECT role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
+        existing = conn.execute('SELECT id, role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
         if not existing:
             role = selected_role
             if email in ADMIN_EMAILS:
                 role = 'admin'
             elif email in TRAINER_EMAILS:
                 role = 'trainer'
-            conn.execute('INSERT INTO users (email, name, role) VALUES (?, ?, ?)', (email, name, role))
+            cursor = conn.execute('INSERT INTO users (email, name, role) VALUES (?, ?, ?)', (email, name, role))
             conn.commit()
+            user_id = cursor.lastrowid
             avatar_url = None
+            
+            # Seed profiles
+            if role == 'trainer':
+                conn.execute("INSERT OR IGNORE INTO trainer_profiles (user_id, verification_status) VALUES (?, 'pending')", (user_id,))
+                conn.commit()
+            elif role == 'learner':
+                conn.execute("INSERT OR IGNORE INTO learner_profiles (user_id) VALUES (?)", (user_id,))
+                conn.commit()
         else:
             role = existing['role']
             avatar_url = existing['avatar_url']
+            user_id = existing['id']
+            
+        # Initialize Flask-Login session
+        login_user(User(user_id, name, email, role, avatar_url))
     except Exception as e:
         print("Error saving user:", e)
         role = 'learner'
@@ -377,6 +427,7 @@ def verify_razorpay_payment():
 # --- ADMIN & TRAINER MODULE ENDPOINTS ---
 
 @app.route('/api/admin/data', methods=['GET'])
+@role_required('admin')
 def admin_data():
     conn = get_db_connection()
     try:
@@ -428,6 +479,7 @@ def admin_data():
 
 
 @app.route('/api/admin/update-role', methods=['POST'])
+@role_required('admin')
 def admin_update_role():
     data = request.json or {}
     email = data.get('email')
@@ -451,6 +503,7 @@ def admin_update_role():
 
 
 @app.route('/api/trainer/bookings', methods=['GET'])
+@role_required('trainer', 'admin')
 def trainer_bookings():
     conn = get_db_connection()
     try:
@@ -474,6 +527,7 @@ def trainer_bookings():
 
 
 @app.route('/api/trainer/update-class', methods=['POST'])
+@role_required('trainer', 'admin')
 def trainer_update_class():
     data = request.json or {}
     booking_id = data.get('booking_id')
@@ -502,8 +556,15 @@ def verify_admin_password():
     password = data.get('password')
     admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
     
+    conn = get_db_connection()
+    admin_count_row = conn.execute("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").fetchone()
+    conn.close()
+    
+    if admin_count_row['count'] > 0:
+        return jsonify({'error': 'Shared password entry is permanently disabled. Access requires admin session authentication.'}), 403
+        
     if password == admin_password:
-        return jsonify({'status': 'success', 'message': 'Admin verified successfully'})
+        return jsonify({'status': 'fallback', 'message': 'Verification success. Create first admin account.'})
     else:
         return jsonify({'error': 'Invalid administrator security password'}), 401
 
@@ -613,6 +674,181 @@ def upload_avatar():
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/register', methods=['POST'])
+def register():
+    data = request.json or {}
+    email = data.get('email')
+    name = data.get('name')
+    role = data.get('role', 'learner')
+    phone = data.get('phone')
+    password = data.get('password')
+    
+    if not email or not name or not password:
+        return jsonify({'error': 'Name, email, and password are required'}), 400
+        
+    if role not in ['learner', 'trainer']:
+        return jsonify({'error': 'Invalid registration role specified'}), 400
+        
+    password_hash = generate_password_hash(password)
+    
+    conn = get_db_connection()
+    try:
+        # Check unique constraint on email
+        existing = conn.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone()
+        if existing:
+            conn.close()
+            return jsonify({'error': 'An account with this email address already exists'}), 409
+            
+        cursor = conn.execute('''
+            INSERT INTO users (name, email, phone, password_hash, role) 
+            VALUES (?, ?, ?, ?, ?)
+        ''', (name, email, phone, password_hash, role))
+        conn.commit()
+        user_id = cursor.lastrowid
+        
+        # Seed profile table
+        if role == 'trainer':
+            conn.execute("INSERT INTO trainer_profiles (user_id, verification_status) VALUES (?, 'pending')", (user_id,))
+            conn.commit()
+        elif role == 'learner':
+            conn.execute("INSERT INTO learner_profiles (user_id) VALUES (?)", (user_id,))
+            conn.commit()
+            
+        # Log in user automatically
+        login_user(User(user_id, name, email, role, None))
+        
+        return jsonify({
+            'status': 'success',
+            'message': 'Account registered successfully',
+            'redirect_url': 'dashboard.html',
+            'user': {
+                'email': email,
+                'name': name,
+                'role': role
+            }
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.json or {}
+    email = data.get('email')
+    password = data.get('password')
+    
+    if not email or not password:
+        return jsonify({'error': 'Email and password are required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        user_row = conn.execute('SELECT id, name, email, password_hash, role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
+        if not user_row or not user_row['password_hash'] or not check_password_hash(user_row['password_hash'], password):
+            conn.close()
+            return jsonify({'error': 'Invalid email address or password'}), 401
+            
+        role = user_row['role']
+        login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url']))
+        
+        redirect_url = 'admin.html' if role == 'admin' else 'dashboard.html'
+        return jsonify({
+            'status': 'success',
+            'message': 'Logged in successfully',
+            'redirect_url': redirect_url,
+            'user': {
+                'email': user_row['email'],
+                'name': user_row['name'],
+                'role': role,
+                'avatar_url': user_row['avatar_url']
+            }
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/logout', methods=['GET', 'POST'])
+def logout():
+    logout_user()
+    return jsonify({
+        'status': 'success',
+        'message': 'Logged out successfully',
+        'redirect_url': 'index.html'
+    })
+
+
+@app.route('/api/user-session', methods=['GET'])
+def user_session():
+    if current_user.is_authenticated:
+        # Check trainer verification status
+        verification_status = None
+        if current_user.role == 'trainer':
+            conn = get_db_connection()
+            status_row = conn.execute('SELECT verification_status FROM trainer_profiles WHERE user_id = ?', (current_user.id,)).fetchone()
+            conn.close()
+            verification_status = status_row['verification_status'] if status_row else 'pending'
+            
+        return jsonify({
+            'logged_in': True,
+            'user': {
+                'id': current_user.id,
+                'name': current_user.name,
+                'email': current_user.email,
+                'role': current_user.role,
+                'avatar_url': current_user.avatar_url,
+                'verification_status': verification_status
+            }
+        })
+    else:
+        return jsonify({
+            'logged_in': False
+        })
+
+
+@app.route('/api/admin/register-first', methods=['POST'])
+def register_first_admin():
+    data = request.json or {}
+    name = data.get('name')
+    email = data.get('email')
+    phone = data.get('phone')
+    password = data.get('password')
+    admin_verify_pass = data.get('admin_verify_password')
+    
+    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+    if admin_verify_pass != admin_password:
+        return jsonify({'error': 'Invalid administrator verification security password'}), 401
+        
+    conn = get_db_connection()
+    try:
+        admin_count_row = conn.execute("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").fetchone()
+        if admin_count_row['count'] > 0:
+            return jsonify({'error': 'First admin already seeded. Action forbidden.'}), 403
+            
+        password_hash = generate_password_hash(password)
+        cursor = conn.execute('''
+            INSERT INTO users (name, email, phone, password_hash, role) 
+            VALUES (?, ?, ?, ?, 'admin')
+        ''', (name, email, phone, password_hash))
+        conn.commit()
+        user_id = cursor.lastrowid
+        
+        # Log in the new admin
+        login_user(User(user_id, name, email, 'admin', None))
+        
+        return jsonify({
+            'status': 'success',
+            'message': 'First Admin account registered and logged in successfully!',
+            'redirect_url': 'admin.html'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
 
 
 if __name__ == '__main__':
