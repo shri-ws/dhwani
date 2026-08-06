@@ -756,8 +756,13 @@
     </div>
   </div>
 
+  <!-- Load Global Environment API Base Config -->
+  <script src="config.js"></script>
   <!-- JAVASCRIPT logic controller -->
   <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiBase = window.API_BASE_URL || '';
+    
     let activeUserSession = null;
     let revenueChartInstance = null;
     let globalSearchQuery = '';
@@ -801,7 +806,13 @@
 
     // Call API helper
     function callAPI(url, options = {}, fallback = {}) {
-      return fetch(url, options)
+      if (!isLocalhost && !apiBase) {
+        console.log(`[Standalone Mock Sandbox] serving mock data for ${url}`);
+        return Promise.resolve(fallback);
+      }
+      options.credentials = 'include';
+      const fullUrl = url.startsWith('http') ? url : `${apiBase}${url}`;
+      return fetch(fullUrl, options)
         .then(res => {
           if (!res.ok) {
             return res.json().then(err => { throw new Error(err.error || 'Server error'); });

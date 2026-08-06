@@ -370,19 +370,19 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (googleSignInContainer && confirmBookingBtn && submitPaymentBtn) {
         
-        // Dynamic full-stack routing helper with fallback handlers
         function callAPI(endpoint, options = {}, mockFallback = null) {
             const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            const apiBase = isLocalhost ? 'http://127.0.0.1:5000' : '';
+            const apiBase = window.API_BASE_URL || '';
             
-            // In production (GitHub Pages) where there is no public backend configured,
-            // fall back to mock client-side simulations instantly to prevent mixed content errors
             if (!isLocalhost && !apiBase) {
                 console.log(`[GitHub Pages Sandbox] Graceful fallback active for ${endpoint}`);
                 return Promise.resolve(mockFallback);
             }
             
-            const url = apiBase ? `${apiBase}${endpoint}` : endpoint;
+            // Include credentials for CORS sessions
+            options.credentials = 'include';
+            
+            const url = endpoint.startsWith('http') ? endpoint : `${apiBase}${endpoint}`;
             
             return fetch(url, options)
                 .then(res => {

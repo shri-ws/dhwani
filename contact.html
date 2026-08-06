@@ -133,6 +133,8 @@
       </div>
     </footer>
 
+    <!-- Load Global Environment API Base Config -->
+    <script src="config.js"></script>
     <!-- Custom Script -->
     <script>
       const navToggle = document.getElementById('navToggle');
@@ -151,11 +153,18 @@
           const message = document.getElementById('query-message').value;
 
           const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-          const apiBaseUrl = isLocal ? 'http://127.0.0.1:5000' : '';
+          const apiBaseUrl = window.API_BASE_URL || '';
+
+          if (!isLocal && !apiBaseUrl) {
+            alert('Sandbox Preview: Message received! (To connect with live database, run backend server locally)');
+            queryForm.reset();
+            return;
+          }
 
           fetch(`${apiBaseUrl}/api/submit-query`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ name, email, message })
           })
           .then(res => {
@@ -167,7 +176,6 @@
             queryForm.reset();
           })
           .catch(() => {
-            // Fallback alert for static preview sandbox
             alert('Sandbox Preview: Message received! (To connect with live database, run backend server locally)');
             queryForm.reset();
           });
