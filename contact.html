@@ -77,26 +77,31 @@
             </div>
 
             <!-- Right Panel: Contact Info & Form -->
-            <div class="chat-panel" style="height: auto; padding: 30px; display: flex; flex-direction: column; justify-content: space-between;">
-                <div>
-                    <h3 style="margin-bottom: 20px; font-family:'Marcellus',serif;"><i class="fa-solid fa-circle-question" style="color: var(--gold-bright);"></i> Enrollment Office</h3>
-                    <p style="font-size: 0.9rem; color: var(--jasmine-dim); line-height: 1.8; margin-bottom: 25px;">
-                        Have questions about admissions, batch availability, or regional trial classes? Our support coordinators are available Monday through Saturday.
-                    </p>
-                    <div style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px;">
-                        <div>
-                            <strong style="color: var(--gold-bright); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 3px; font-family: 'Space Grotesk', sans-serif;">Address</strong>
-                            Dhwani Dance School Campus, Lucknow, UP, India
-                        </div>
-                        <div>
-                            <strong style="color: var(--gold-bright); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 3px; font-family: 'Space Grotesk', sans-serif;">Direct WhatsApp Channel</strong>
-                            +91 94535 61588
-                        </div>
+            <div class="chat-panel" style="height: auto; padding: 30px; display: flex; flex-direction: column; gap: 20px;">
+                <h3 style="margin-bottom: 5px; font-family:'Marcellus',serif;"><i class="fa-solid fa-paper-plane" style="color: var(--gold-bright);"></i> Send Us a Message</h3>
+                <p style="font-size: 0.85rem; color: var(--jasmine-dim); margin-bottom: 10px;">
+                    Have questions? Submit a query directly to our admin team.
+                </p>
+                <form id="query-form" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; flex-direction: column; gap: 5px; text-align: left;">
+                        <label for="query-name" style="font-size: 0.75rem; color: var(--gold-bright); font-weight: 600; font-family: 'Space Grotesk', sans-serif;">Full Name</label>
+                        <input type="text" id="query-name" required placeholder="e.g. Sarah Jenkins" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 10px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; outline: none;">
                     </div>
-                </div>
-                <div>
-                    <a href="https://wa.me/919453561588" target="_blank" class="btn btn-lg btn-primary btn-block" style="text-align: center; gap: 10px; justify-content: center; width: 100%;">
-                        <i class="fa-brands fa-whatsapp" style="font-size: 1.2rem;"></i> Chat on WhatsApp
+                    <div style="display: flex; flex-direction: column; gap: 5px; text-align: left;">
+                        <label for="query-email" style="font-size: 0.75rem; color: var(--gold-bright); font-weight: 600; font-family: 'Space Grotesk', sans-serif;">Email Address</label>
+                        <input type="email" id="query-email" required placeholder="e.g. sarah@example.com" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 10px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; outline: none;">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px; text-align: left;">
+                        <label for="query-message" style="font-size: 0.75rem; color: var(--gold-bright); font-weight: 600; font-family: 'Space Grotesk', sans-serif;">Your Message</label>
+                        <textarea id="query-message" required rows="4" placeholder="How can we help you?" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 10px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; outline: none; resize: none;"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight:600; cursor:pointer; font-family: 'Space Grotesk', sans-serif;">
+                        Submit Inquiry
+                    </button>
+                </form>
+                <div style="text-align: center; margin-top: 10px;">
+                    <a href="https://wa.me/919453561588" target="_blank" style="color: var(--gold-bright); text-decoration: underline; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif;">
+                        <i class="fa-brands fa-whatsapp"></i> Chat directly on WhatsApp instead
                     </a>
                 </div>
             </div>
@@ -135,6 +140,38 @@
       if (navToggle && mobileMenu) {
         navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
         mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+      }
+
+      const queryForm = document.getElementById('query-form');
+      if (queryForm) {
+        queryForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('query-name').value;
+          const email = document.getElementById('query-email').value;
+          const message = document.getElementById('query-message').value;
+
+          const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          const apiBaseUrl = isLocal ? 'http://127.0.0.1:5000' : '';
+
+          fetch(`${apiBaseUrl}/api/submit-query`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, message })
+          })
+          .then(res => {
+            if (!res.ok) throw new Error('Submission failed');
+            return res.json();
+          })
+          .then(() => {
+            alert('Your query has been submitted successfully!');
+            queryForm.reset();
+          })
+          .catch(() => {
+            // Fallback alert for static preview sandbox
+            alert('Sandbox Preview: Message received! (To connect with live database, run backend server locally)');
+            queryForm.reset();
+          });
+        });
       }
 
       const io = new IntersectionObserver((entries) => {

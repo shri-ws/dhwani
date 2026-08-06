@@ -11,11 +11,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
+  <!-- Google Identity Services SDK -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
   <!-- CSS Variables & Layout -->
   <style>
     :root {
       --bg-dark: #0f0809;
-      --bg-card: rgba(26, 12, 14, 0.6);
+      --bg-card: rgba(26, 12, 14, 0.65);
       --border: rgba(234, 203, 124, 0.15);
       --gold-bright: #eacb7c;
       --gold-dim: #c5a964;
@@ -134,52 +137,53 @@
       margin-bottom: 30px;
     }
 
-    h2, h3 {
+    h2, h3, h4 {
       font-family: 'Marcellus', serif;
       color: var(--gold-bright);
-      margin-bottom: 20px;
     }
 
-    /* DEV SANDBOX LOGIN CONTAINER */
-    .sandbox-container {
-      max-width: 500px;
+    h2 { margin-bottom: 20px; }
+    h3 { margin-bottom: 15px; }
+
+    /* GOOGLE SIGN IN CONTAINER */
+    .signin-container {
+      max-width: 450px;
       margin: 100px auto;
       text-align: center;
     }
 
-    .sandbox-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      margin-top: 25px;
-    }
-
     .btn {
-      padding: 12px 24px;
+      padding: 10px 20px;
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 600;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       transition: all 0.2s;
       width: 100%;
       text-align: center;
+      border: 1px solid transparent;
     }
 
     .btn-primary {
       background: var(--gold-bright);
-      border: 1px solid var(--gold-bright);
+      border-color: var(--gold-bright);
       color: #0f0809;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: #fdf0d5;
-      transform: translateY(-2px);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .btn-outline {
       background: none;
-      border: 1px solid var(--border);
+      border-color: var(--border);
       color: var(--jasmine);
     }
 
@@ -188,10 +192,10 @@
       color: var(--gold-bright);
     }
 
-    /* STATS GRID (Admin Portal) */
+    /* STATS GRID */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 20px;
       margin-bottom: 30px;
     }
@@ -205,7 +209,7 @@
     }
 
     .stat-title {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       color: var(--jasmine-dim);
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -214,7 +218,7 @@
 
     .stat-value {
       font-family: 'Marcellus', serif;
-      font-size: 2rem;
+      font-size: 1.8rem;
       color: var(--gold-bright);
       font-weight: 700;
     }
@@ -313,7 +317,6 @@
       color: var(--gold-bright);
     }
 
-    /* SELECT CONTROLS */
     select {
       background: #1a0c0e;
       border: 1px solid var(--border);
@@ -325,14 +328,9 @@
       cursor: pointer;
     }
 
-    select:focus {
-      border-color: var(--gold-bright);
-    }
-
-    /* Action Buttons in Tables */
     .action-btn-group {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
 
     .action-btn {
@@ -366,6 +364,66 @@
       background: var(--red-accent);
       color: #000;
     }
+
+    /* PROFILE CARD */
+    .profile-card {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 25px;
+    }
+
+    .profile-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-bright);
+      background: rgba(234, 203, 124, 0.1);
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-family: 'Marcellus', serif;
+    }
+
+    /* Modal dialog */
+    .modal-backdrop {
+      transition: opacity 0.3s ease;
+    }
+
+    /* CALENDAR DAY STYLES */
+    .calendar-day-cell {
+      transition: all 0.15s;
+    }
+    .calendar-day-cell:hover:not(:disabled) {
+      background: rgba(234, 203, 124, 0.2) !important;
+    }
+
+    .resched-slot-card {
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Space Grotesk', sans-serif;
+      transition: all 0.2s;
+    }
+    .resched-slot-card:hover:not(.disabled) {
+      border-color: var(--gold-bright);
+      background: rgba(234, 203, 124, 0.05);
+    }
+    .resched-slot-card.selected {
+      background: var(--gold-bright) !important;
+      color: #000 !important;
+    }
   </style>
 </head>
 <body>
@@ -391,36 +449,71 @@
   <!-- Main Container -->
   <main>
     
-    <!-- DEV SANDBOX ROLE SELECTOR (Renders if no active user session exists) -->
-    <div class="card sandbox-container" id="sandbox-login-card">
-      <i class="fa-solid fa-user-shield" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 15px;"></i>
-      <h2>Dhwani Sandbox Portal</h2>
-      <p style="color: var(--jasmine-dim); font-size: 0.9rem;">
-        No active session detected. Select a role below to explore each distinct portal view instantly.
+    <!-- GOOGLE SIGN-IN CARD (Renders if no active user session exists) -->
+    <div class="card signin-container" id="sandbox-login-card">
+      <i class="fa-solid fa-user-lock" style="font-size: 3rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h2>Dhwani Portal Access</h2>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">
+        Access restricted. Learners, trainers, and administrators must authenticate with a Google Account to access their dashboards.
       </p>
       
-      <div class="sandbox-buttons">
-        <button class="btn btn-primary" onclick="triggerSandboxLogin('admin')">
-          <i class="fa-solid fa-gauge-high" style="margin-right: 8px;"></i> Log In as Admin (shriee@gmail.com)
+      <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 20px;">
+        <!-- Google button renders here -->
+      </div>
+      
+      <!-- Developer Sandbox Bypass Link (hidden inside dropdown or subtle trigger) -->
+      <div style="margin-top: 25px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;">
+        <button id="dev-sandbox-login-trigger" style="background:none; border:none; color:rgba(234, 203, 124, 0.4); text-decoration:underline; font-size:0.75rem; cursor:pointer; font-family:'Space Grotesk',sans-serif;">
+          Developer Sandbox Testing Bypass
         </button>
-        <button class="btn btn-outline" onclick="triggerSandboxLogin('trainer')">
-          <i class="fa-solid fa-person-chalkboard" style="margin-right: 8px;"></i> Log In as Trainer
-        </button>
-        <button class="btn btn-outline" onclick="triggerSandboxLogin('learner')">
-          <i class="fa-solid fa-graduation-cap" style="margin-right: 8px;"></i> Log In as Learner (Sarah Jenkins)
-        </button>
+        <div id="dev-sandbox-options" class="hidden" style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
+          <button class="action-btn" onclick="triggerSandboxLogin('admin')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Admin Login</button>
+          <button class="action-btn" onclick="triggerSandboxLogin('trainer')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Trainer Login</button>
+          <button class="action-btn" onclick="triggerSandboxLogin('learner')" style="background: rgba(255,255,255,0.05); color: var(--jasmine);">Learner Login</button>
+        </div>
       </div>
     </div>
 
     <!-- 1. LEARNER VIEW -->
     <div class="hidden" id="learner-portal">
+      <!-- Profile & Billing summary Card -->
+      <div class="profile-card">
+        <div class="profile-avatar" id="learner-avatar-init">S</div>
+        <div style="flex: 1;">
+          <h3 id="learner-profile-name" style="margin: 0; color: var(--jasmine);">Sarah Jenkins</h3>
+          <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="learner-profile-email">sarah.jenkins@gmail.com</div>
+        </div>
+        <div style="text-align: right; font-size: 0.85rem;" id="learner-billing-summary">
+          <div style="color: var(--gold-bright); font-weight: 600;">3-Day Trial Pass</div>
+          <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">Paid: $50.00 USD</div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-title">Classes Scheduled</div>
+          <div class="stat-value" id="learner-scheduled-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Classes Attended</div>
+          <div class="stat-value" id="learner-attended-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Classes Missed</div>
+          <div class="stat-value" id="learner-missed-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Sessions Remaining</div>
+          <div class="stat-value" id="learner-left-count">0</div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2>Welcome to Dhwani, <span id="learner-name" style="color: var(--jasmine);">Student</span>!</h2>
-        <p style="color: var(--jasmine-dim); margin-bottom: 25px;">
-          Your 3-Day Trial Pass is active. Review your booked lesson schedule below. Connect with your trainer during the coordinated class times.
+        <h3>Your Lesson Slots & Rescheduling</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
+          Note: Trial pass classes must be completed within 30 days. You can reschedule any upcoming session up to 12 hours in advance.
         </p>
-        
-        <h3>Your Booked Trial Sessions</h3>
         <div class="table-container">
           <table>
             <thead>
@@ -429,7 +522,8 @@
                 <th>Date</th>
                 <th>Local Time</th>
                 <th>IST (India Time)</th>
-                <th>Class Status</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="learner-slots-rows">
@@ -442,12 +536,40 @@
 
     <!-- 2. TRAINER VIEW -->
     <div class="hidden" id="trainer-portal">
+      <!-- Profile Card -->
+      <div class="profile-card">
+        <div class="profile-avatar" id="trainer-avatar-init">T</div>
+        <div>
+          <h3 id="trainer-profile-name" style="margin: 0; color: var(--jasmine);">Trainer Name</h3>
+          <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="trainer-profile-email">trainer@dhwanidanceschool.com</div>
+        </div>
+      </div>
+
+      <!-- Performance Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-title">Total Class Allotments</div>
+          <div class="stat-value" id="trainer-allotted-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Attended Classes</div>
+          <div class="stat-value" id="trainer-attended-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Missed Classes</div>
+          <div class="stat-value" id="trainer-missed-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Attendance Rate</div>
+          <div class="stat-value" id="trainer-rate-value">0%</div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2>Trainer Schedule Board</h2>
-        <p style="color: var(--jasmine-dim); margin-bottom: 25px;">
-          Track your upcoming trial lessons. Mark each session as **Attended** or **Missed** after class completion to update database record logs.
+        <h3>Class Schedule Board</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
+          Review trial reservations allotted to you. Select **Attended** or **Missed** after class completion to update logs.
         </p>
-        
         <div class="table-container">
           <table>
             <thead>
@@ -457,7 +579,7 @@
                 <th>IST Time</th>
                 <th>Local Time</th>
                 <th>Pass Plan</th>
-                <th>Attendance Status</th>
+                <th>Attendance</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -495,6 +617,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="tab-bookings-trigger" onclick="switchAdminTab('bookings')">Bookings Ledger</button>
         <button class="tab-btn" id="tab-users-trigger" onclick="switchAdminTab('users')">System User Roles</button>
+        <button class="tab-btn" id="tab-queries-trigger" onclick="switchAdminTab('queries')">Visitor Inquiries</button>
       </div>
 
       <!-- Admin Bookings Tab -->
@@ -539,9 +662,92 @@
           </table>
         </div>
       </div>
+
+      <!-- Admin Queries Tab -->
+      <div class="card hidden" id="admin-queries-tab">
+        <h3>Visitor Inquiries Log</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Sender</th>
+                <th>Email Address</th>
+                <th>Message Content</th>
+                <th>Date Received</th>
+              </tr>
+            </thead>
+            <tbody id="admin-queries-rows">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
   </main>
+
+  <!-- 4. SECURE ADMIN PASSWORD MODAL -->
+  <div id="admin-password-backdrop" class="modal-backdrop hidden" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; z-index: 2000;">
+    <div class="card" style="max-width: 420px; width: 90%; text-align: center; padding: 40px 30px; margin-bottom: 0;">
+      <i class="fa-solid fa-user-shield" style="font-size: 2.5rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
+      <h3>Admin Authentication</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 25px;">
+        This portal is restricted. Please enter the administrator security password to verify access credentials.
+      </p>
+      <form id="admin-password-form" style="display: flex; flex-direction: column; gap: 15px;">
+        <input type="password" id="admin-password-input" required placeholder="Security Password" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 4px; padding: 12px; color: var(--jasmine); font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; text-align: center; outline: none;">
+        <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight: 600;">Verify & Enter</button>
+        <button type="button" class="logout-btn" onclick="cancelAdminPassword()" style="justify-content: center; padding: 10px;">Cancel & Log Out</button>
+      </form>
+      <div id="admin-password-error" style="color: var(--red-accent); font-size: 0.85rem; margin-top: 15px;" class="hidden">Invalid administrator password.</div>
+    </div>
+  </div>
+
+  <!-- 5. LEARNER RESCHEDULING CALENDAR MODAL -->
+  <div id="reschedule-modal-backdrop" class="modal-backdrop hidden" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1500;">
+    <div class="card" style="max-width: 800px; width: 95%; max-height: 90vh; overflow-y: auto; padding: 30px; margin-bottom: 0;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px;">
+        <h3 style="margin: 0; font-family: 'Marcellus', serif;">Reschedule Lesson</h3>
+        <button onclick="closeRescheduleModal()" style="background: none; border: none; color: var(--jasmine-dim); font-size: 1.5rem; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      
+      <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
+        Select a new date and time for your lesson. Blocked hours are 8:00 AM - 3:00 PM IST (Mon-Sat).
+      </p>
+
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin-bottom: 25px;" id="reschedule-grid-container">
+        <!-- Calendar Grid -->
+        <div class="calendar-widget-container" style="display: flex; flex-direction: column; gap: 15px; border: 1px solid var(--border); border-radius: 8px; padding: 15px; background: rgba(255,255,255,0.01);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <button id="resched-prev-month" style="background: none; border: 1px solid rgba(255,255,255,0.1); color: var(--jasmine); width:32px; height:32px; border-radius:4px; cursor: pointer; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-chevron-left"></i></button>
+            <h4 id="resched-month-title" style="margin: 0; font-family: 'Marcellus', serif; color: var(--gold-bright); font-size: 1rem;">Month Year</h4>
+            <button id="resched-next-month" style="background: none; border: 1px solid rgba(255,255,255,0.1); color: var(--jasmine); width:32px; height:32px; border-radius:4px; cursor: pointer; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-weight: 600; font-size: 0.75rem; color: var(--gold-bright); border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+            <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+          </div>
+          <div id="resched-days-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;"></div>
+        </div>
+        
+        <!-- Slots -->
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 15px; background: rgba(255,255,255,0.01); display: flex; flex-direction: column; gap: 10px;">
+          <h4 style="margin: 0; font-family: 'Marcellus', serif; color: var(--gold-bright); font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Available Slots</h4>
+          <div id="resched-slots-wrapper" style="display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding-right: 3px;">
+            <div style="color: var(--jasmine-dim); font-size: 0.8rem; font-style: italic;">Select a date first.</div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="reschedule-selection-summary" style="margin-bottom: 20px; padding: 10px 15px; background: rgba(234, 203, 124, 0.05); border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem;" class="hidden">
+        New Slot Selected: <strong style="color: var(--gold-bright);" id="resched-selected-text">Wed Aug 12 @ 03:30 PM</strong>
+      </div>
+      
+      <div style="display: flex; justify-content: flex-end; gap: 12px;">
+        <button class="btn btn-outline" onclick="closeRescheduleModal()" style="width: auto;">Cancel</button>
+        <button class="btn btn-primary" id="confirm-reschedule-btn" disabled style="width: auto;">Confirm Reschedule</button>
+      </div>
+    </div>
+  </div>
 
   <!-- JavaScript Portal Integrator -->
   <script>
@@ -549,6 +755,7 @@
     const apiBase = isLocalhost ? 'http://127.0.0.1:5000' : '';
     
     let activeUserSession = null;
+    let isAdminPasswordVerified = false;
 
     // API Caller with fallback mock overrides for standalone deployments
     function callAPI(endpoint, options = {}, mockFallback = null) {
@@ -568,13 +775,49 @@
     // Initialize layout and authentication
     document.addEventListener('DOMContentLoaded', () => {
       activeUserSession = JSON.parse(localStorage.getItem('userSession'));
+      isAdminPasswordVerified = sessionStorage.getItem('adminVerified') === 'true';
       
+      // Bind Log Out
       const logoutBtnTrigger = document.getElementById('logout-btn-trigger');
       if (logoutBtnTrigger) {
         logoutBtnTrigger.addEventListener('click', (e) => {
           e.preventDefault();
           localStorage.removeItem('userSession');
+          sessionStorage.removeItem('adminVerified');
           window.location.reload();
+        });
+      }
+
+      // Bind Dev Sandbox Toggle links
+      const devSandboxLoginTrigger = document.getElementById('dev-sandbox-login-trigger');
+      if (devSandboxLoginTrigger) {
+        devSandboxLoginTrigger.addEventListener('click', () => {
+          document.getElementById('dev-sandbox-options').classList.toggle('hidden');
+        });
+      }
+
+      // Bind Admin Password verification
+      const adminPasswordForm = document.getElementById('admin-password-form');
+      if (adminPasswordForm) {
+        adminPasswordForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pass = document.getElementById('admin-password-input').value;
+          
+          callAPI('/api/admin/verify-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pass })
+          }, { status: 'success' })
+          .then(() => {
+            isAdminPasswordVerified = true;
+            sessionStorage.setItem('adminVerified', 'true');
+            document.getElementById('admin-password-backdrop').classList.add('hidden');
+            document.getElementById('admin-password-error').classList.add('hidden');
+            renderPortalView(activeUserSession);
+          })
+          .catch(() => {
+            document.getElementById('admin-password-error').classList.remove('hidden');
+          });
         });
       }
       
@@ -582,10 +825,58 @@
         renderPortalView(activeUserSession);
       } else {
         document.getElementById('sandbox-login-card').classList.remove('hidden');
+        initGoogleSignInWidget();
       }
     });
 
-    // Mocks login when visits occur without direct registration triggers
+    // Google Sign-In Initialization
+    function initGoogleSignInWidget() {
+      if (window.google) {
+        google.accounts.id.initialize({
+          client_id: '820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com',
+          callback: handleGoogleAuthCallback
+        });
+        google.accounts.id.renderButton(
+          document.getElementById('google-signin-container'),
+          { theme: "filled_black", size: "large", shape: "pill", width: "240" }
+        );
+      } else {
+        setTimeout(initGoogleSignInWidget, 500);
+      }
+    }
+
+    function handleGoogleAuthCallback(response) {
+      callAPI('/api/google-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: response.credential })
+      }, {
+        status: 'success',
+        user: { email: 'sarah.jenkins@gmail.com', name: 'Sarah Jenkins', role: 'learner' }
+      })
+      .then(data => {
+        const sessionData = {
+          name: data.user.name,
+          email: data.user.email,
+          role: data.user.role || 'learner',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+          planName: '3-Day Pass',
+          planPrice: '$50.00',
+          slots: [
+            { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
+            { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
+            { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
+          ]
+        };
+        
+        localStorage.setItem('userSession', JSON.stringify(sessionData));
+        activeUserSession = sessionData;
+        renderPortalView(sessionData);
+      })
+      .catch(err => alert(err.message));
+    }
+
+    // Mocks login when developer bypass trigger links are clicked
     function triggerSandboxLogin(role) {
       let email = 'sarah.jenkins@gmail.com';
       let name = 'Sarah Jenkins';
@@ -603,9 +894,9 @@
         role: role,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
         slots: [
-          { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
-          { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
-          { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
+          { id: 1, date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', class_status: 'scheduled' },
+          { id: 2, date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', class_status: 'scheduled' },
+          { id: 3, date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', class_status: 'scheduled' }
         ],
         planName: '3-Day Pass',
         planPrice: '$50.00'
@@ -617,10 +908,16 @@
     }
 
     function renderPortalView(session) {
-      // Hide login card
+      // Hide login cards
       document.getElementById('sandbox-login-card').classList.add('hidden');
       
-      // Update Header profile status details
+      // If user is Admin and not password verified, trigger modal locks
+      if (session.role === 'admin' && !isAdminPasswordVerified) {
+        document.getElementById('admin-password-backdrop').classList.remove('hidden');
+        return;
+      }
+
+      // Display Header profile metrics
       document.getElementById('header-profile').classList.remove('hidden');
       document.getElementById('username-display').textContent = session.name;
       document.getElementById('role-display').textContent = session.role;
@@ -639,37 +936,303 @@
       }
     }
 
-    // --- 1. LEARNER VIEW CONTROLLERS ---
+    function cancelAdminPassword() {
+      localStorage.removeItem('userSession');
+      sessionStorage.removeItem('adminVerified');
+      window.location.reload();
+    }
+
+
+    // --- 1. LEARNER PORTAL CONTROLLERS ---
+    
     function loadLearnerPortalData(session) {
-      document.getElementById('learner-name').textContent = session.name.split(' ')[0] || session.name;
-      const rowsContainer = document.getElementById('learner-slots-rows');
-      if (!rowsContainer) return;
-      rowsContainer.innerHTML = '';
+      // Profile summary
+      document.getElementById('learner-profile-name').textContent = session.name;
+      document.getElementById('learner-profile-email').textContent = session.email;
+      document.getElementById('learner-avatar-init').textContent = session.name.charAt(0).toUpperCase();
+      document.getElementById('learner-billing-summary').innerHTML = `
+        <div style="color: var(--gold-bright); font-weight: 600;">${session.planName || '3-Day Pass'}</div>
+        <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">Paid: ${session.planPrice || '$50.00'}</div>
+      `;
 
-      const slots = session.slots || [];
-      if (slots.length === 0) {
-        rowsContainer.innerHTML = `<tr><td colspan="5" style="text-align:center; font-style:italic;">No active trial bookings found.</td></tr>`;
-        return;
-      }
+      // Fetch bookings from database to get live status values
+      callAPI(`/api/admin/data`, {}, { bookings: [] })
+      .then(data => {
+        // Filter only this learner's bookings
+        const bookings = data.bookings.filter(b => b.user_email === session.email && b.payment_status === 'completed');
+        
+        let scheduled = 0;
+        let attended = 0;
+        let missed = 0;
 
-      slots.forEach((s, idx) => {
-        const row = document.createElement('tr');
-        const status = s.status || 'scheduled';
-        row.innerHTML = `
-          <td>Session ${idx + 1}</td>
-          <td>${s.date}</td>
-          <td style="color: var(--jasmine); font-weight:600;">${s.time}</td>
-          <td>${s.ist_time || 'N/A'}</td>
-          <td><span class="badge badge-${status}">${status}</span></td>
-        `;
-        rowsContainer.appendChild(row);
+        const rowsContainer = document.getElementById('learner-slots-rows');
+        rowsContainer.innerHTML = '';
+
+        if (bookings.length === 0) {
+          // Fallback to cached session data if local database empty
+          const slots = session.slots || [];
+          slots.forEach((s, idx) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>Session ${idx + 1}</td>
+              <td>${s.date}</td>
+              <td style="color: var(--jasmine); font-weight:600;">${s.time}</td>
+              <td>${s.ist_time}</td>
+              <td><span class="badge badge-scheduled">scheduled</span></td>
+              <td>
+                <button class="action-btn btn-attend" onclick="openRescheduleModal(${s.id || idx}, '${s.date}', '${s.ist_time}')">Reschedule</button>
+              </td>
+            `;
+            rowsContainer.appendChild(row);
+            scheduled++;
+          });
+          
+          updateLearnerStats(scheduled, attended, missed);
+          return;
+        }
+
+        bookings.forEach((b, idx) => {
+          if (b.class_status === 'scheduled') scheduled++;
+          else if (b.class_status === 'attended') attended++;
+          else if (b.class_status === 'missed') missed++;
+
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>Session ${idx + 1}</td>
+            <td>${b.date}</td>
+            <td style="color: var(--jasmine); font-weight:600;">${b.time}</td>
+            <td>${b.ist_time}</td>
+            <td><span class="badge badge-${b.class_status}">${b.class_status}</span></td>
+            <td>
+              ${b.class_status === 'scheduled' ? `<button class="action-btn btn-attend" onclick="openRescheduleModal(${b.id}, '${b.date}', '${b.ist_time}')">Reschedule</button>` : '<span style="font-size:0.8rem; color:var(--text-muted);">Locked</span>'}
+            </td>
+          `;
+          rowsContainer.appendChild(row);
+        });
+
+        updateLearnerStats(scheduled, attended, missed);
+      })
+      .catch(() => {
+        // Offline preview defaults
+        updateLearnerStats(3, 0, 0);
       });
     }
 
-    // --- 2. TRAINER VIEW CONTROLLERS ---
+    function updateLearnerStats(sch, att, mis) {
+      document.getElementById('learner-scheduled-count').textContent = sch;
+      document.getElementById('learner-attended-count').textContent = att;
+      document.getElementById('learner-missed-count').textContent = mis;
+      document.getElementById('learner-left-count').textContent = Math.max(0, 3 - att);
+    }
+
+
+    // --- LEARNER RESCHEDULING ENGINE ---
+    let activeRescheduleBookingId = null;
+    let reschedCalendarYear = new Date().getFullYear();
+    let reschedCalendarMonth = new Date().getMonth();
+    let reschedSelectedDate = new Date();
+    
+    let reschedTargetDateStr = '';
+    let reschedTargetTimeStr = '';
+    let reschedTargetIstStr = '';
+
+    function openRescheduleModal(bookingId, currentDate, currentIst) {
+      activeRescheduleBookingId = bookingId;
+      document.getElementById('reschedule-modal-backdrop').classList.remove('hidden');
+      
+      reschedSelectedDate = new Date();
+      reschedCalendarYear = reschedSelectedDate.getFullYear();
+      reschedCalendarMonth = reschedSelectedDate.getMonth();
+      
+      document.getElementById('reschedule-selection-summary').classList.add('hidden');
+      document.getElementById('confirm-reschedule-btn').disabled = true;
+
+      renderReschedCalendarWidget();
+    }
+
+    function closeRescheduleModal() {
+      document.getElementById('reschedule-modal-backdrop').classList.add('hidden');
+    }
+
+    // Bind rescheduling modal month navigators
+    document.getElementById('resched-prev-month').onclick = (e) => {
+      e.preventDefault();
+      adjustReschedMonth(-1);
+    };
+    document.getElementById('resched-next-month').onclick = (e) => {
+      e.preventDefault();
+      adjustReschedMonth(1);
+    };
+
+    function adjustReschedMonth(offset) {
+      const tempDate = new Date(reschedCalendarYear, reschedCalendarMonth + offset, 1);
+      const today = new Date();
+      const minDate = new Date(today.getFullYear(), today.getMonth(), 1);
+      const maxDate = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+
+      if (tempDate >= minDate && tempDate <= maxDate) {
+        reschedCalendarYear = tempDate.getFullYear();
+        reschedCalendarMonth = tempDate.getMonth();
+        renderReschedCalendarWidget();
+      }
+    }
+
+    function renderReschedCalendarWidget() {
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      document.getElementById('resched-month-title').textContent = `${monthNames[reschedCalendarMonth]} ${reschedCalendarYear}`;
+
+      const daysGrid = document.getElementById('resched-days-grid');
+      daysGrid.innerHTML = '';
+
+      const firstDayIndex = new Date(reschedCalendarYear, reschedCalendarMonth, 1).getDay();
+      const totalDays = new Date(reschedCalendarYear, reschedCalendarMonth + 1, 0).getDate();
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      // Spacers
+      for (let i = 0; i < firstDayIndex; i++) {
+        daysGrid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= totalDays; day++) {
+        const dateObj = new Date(reschedCalendarYear, reschedCalendarMonth, day);
+        const cell = document.createElement('button');
+        cell.className = 'calendar-day-cell';
+        cell.style.cssText = `
+          background: none; border: 1px solid rgba(255,255,255,0.05); color: var(--jasmine);
+          padding: 8px; border-radius: 4px; font-size: 0.8rem; cursor: pointer;
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          font-family: 'Space Grotesk', sans-serif; position: relative;
+        `;
+        cell.innerHTML = `<span>${day}</span>`;
+
+        if (dateObj.getDay() === 0) cell.style.color = 'var(--gold-bright)';
+
+        const nextMonthEnd = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+        const isPast = dateObj < today;
+        const isTooFar = dateObj > nextMonthEnd;
+
+        if (isPast || isTooFar) {
+          cell.disabled = true;
+          cell.style.opacity = '0.15';
+          cell.style.cursor = 'not-allowed';
+          cell.style.borderColor = 'transparent';
+        } else {
+          const isSelected = dateObj.toDateString() === reschedSelectedDate.toDateString();
+          if (isSelected) {
+            cell.style.background = 'var(--gold-bright)';
+            cell.style.color = '#000000';
+            cell.style.fontWeight = '700';
+          }
+
+          cell.onclick = (e) => {
+            e.preventDefault();
+            reschedSelectedDate = dateObj;
+            renderReschedCalendarWidget();
+            fetchReschedSlotsForDate(dateObj);
+          };
+        }
+        daysGrid.appendChild(cell);
+      }
+      fetchReschedSlotsForDate(reschedSelectedDate);
+    }
+
+    function fetchReschedSlotsForDate(dateObj) {
+      const wrapper = document.getElementById('resched-slots-wrapper');
+      wrapper.innerHTML = `<div style="color: var(--jasmine-dim); font-size:0.8rem;"><i class="fa-solid fa-spinner fa-spin"></i> Checking slots...</div>`;
+
+      callAPI(`/api/check-slots?date=${encodeURIComponent(dateObj.toDateString())}`, {}, { booked_slots: [] })
+      .then(data => {
+        wrapper.innerHTML = '';
+        const bookedSlots = data.booked_slots || [];
+        const isSunday = dateObj.getDay() === 0;
+        let baseTimes = [];
+
+        if (isSunday) {
+          baseTimes = [
+            { hr: 10, min: 0, label: "10:00 AM IST" },
+            { hr: 11, min: 30, label: "11:30 AM IST" },
+            { hr: 13, min: 0, label: "01:00 PM IST" },
+            { hr: 14, min: 30, label: "02:30 PM IST" },
+            { hr: 16, min: 0, label: "04:00 PM IST" },
+            { hr: 17, min: 30, label: "05:30 PM IST" },
+            { hr: 19, min: 0, label: "07:00 PM IST" }
+          ];
+        } else {
+          baseTimes = [
+            { hr: 15, min: 30, label: "03:30 PM IST" },
+            { hr: 17, min: 0, label: "05:00 PM IST" },
+            { hr: 18, min: 30, label: "06:30 PM IST" },
+            { hr: 20, min: 0, label: "08:00 PM IST" }
+          ];
+        }
+
+        baseTimes.forEach(time => {
+          const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,'0')}-${String(dateObj.getDate()).padStart(2,'0')}`;
+          const istISO = `${dateStr}T${String(time.hr).padStart(2,'0')}:${String(time.min).padStart(2,'0')}:00+05:30`;
+          const istDateObj = new Date(istISO);
+
+          const localTime = istDateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+          const isBooked = bookedSlots.includes(time.label);
+          const isCurrentSelected = reschedTargetDateStr === dateObj.toDateString() && reschedTargetIstStr === time.label;
+
+          const card = document.createElement('div');
+          card.className = `resched-slot-card ${isBooked ? 'disabled' : ''} ${isCurrentSelected ? 'selected' : ''}`;
+          
+          if (isBooked) {
+            card.style.opacity = '0.3';
+            card.style.cursor = 'not-allowed';
+            card.innerHTML = `<div style="text-decoration:line-through; font-size:0.8rem;">${localTime}</div><div style="font-size:0.65rem;">Booked</div>`;
+          } else {
+            card.innerHTML = `<div style="font-size:0.8rem; font-weight:600;">${localTime}</div><div style="font-size:0.65rem; opacity:0.8;">${getTimeZoneAbbreviation(activeUserSession.timezone)}</div>`;
+            card.onclick = () => {
+              document.querySelectorAll('.resched-slot-card').forEach(c => c.classList.remove('selected'));
+              card.classList.add('selected');
+              
+              reschedTargetDateStr = dateObj.toDateString();
+              reschedTargetTimeStr = localTime;
+              reschedTargetIstStr = time.label;
+              
+              const summary = document.getElementById('reschedule-selection-summary');
+              summary.classList.remove('hidden');
+              document.getElementById('resched-selected-text').textContent = `${dateObj.toLocaleDateString('en-US', {month:'short', day:'numeric'})} @ ${localTime}`;
+              document.getElementById('confirm-reschedule-btn').disabled = false;
+            };
+          }
+          wrapper.appendChild(card);
+        });
+      });
+    }
+
+    // Handle Confirm Reschedule button triggers
+    document.getElementById('confirm-reschedule-btn').onclick = () => {
+      callAPI('/api/reschedule-slot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          booking_id: activeRescheduleBookingId,
+          date: reschedTargetDateStr,
+          time: reschedTargetTimeStr,
+          ist_time: reschedTargetIstStr
+        })
+      }, { status: 'success' })
+      .then(() => {
+        closeRescheduleModal();
+        alert('Your session has been rescheduled successfully!');
+        loadLearnerPortalData(activeUserSession);
+      })
+      .catch(err => alert(err.message));
+    };
+
+
+    // --- 2. TRAINER PORTAL CONTROLLERS ---
+    
     function loadTrainerPortalData() {
+      document.getElementById('trainer-profile-name').textContent = activeUserSession.name;
+      document.getElementById('trainer-profile-email').textContent = activeUserSession.email;
+      document.getElementById('trainer-avatar-init').textContent = activeUserSession.name.charAt(0).toUpperCase();
+
       const rowsContainer = document.getElementById('trainer-bookings-rows');
-      if (!rowsContainer) return;
       rowsContainer.innerHTML = '<tr><td colspan="7" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading schedule...</td></tr>';
 
       callAPI('/api/trainer/bookings', {}, {
@@ -682,12 +1245,21 @@
       .then(data => {
         rowsContainer.innerHTML = '';
         const bookings = data.bookings || [];
-        if (bookings.length === 0) {
-          rowsContainer.innerHTML = `<tr><td colspan="7" style="text-align:center; font-style:italic;">No active booked sessions found.</td></tr>`;
+        
+        let totalAllot = bookings.length;
+        let attended = 0;
+        let missed = 0;
+
+        if (totalAllot === 0) {
+          rowsContainer.innerHTML = `<tr><td colspan="7" style="text-align:center; font-style:italic;">No active trial bookings alloted yet.</td></tr>`;
+          updateTrainerStats(0, 0, 0, '0%');
           return;
         }
 
         bookings.forEach(b => {
+          if (b.class_status === 'attended') attended++;
+          else if (b.class_status === 'missed') missed++;
+
           const row = document.createElement('tr');
           row.innerHTML = `
             <td>
@@ -708,7 +1280,19 @@
           `;
           rowsContainer.appendChild(row);
         });
+
+        // Calculate trainer attendance performance rate
+        const completed = attended + missed;
+        const rate = completed > 0 ? Math.round((attended / completed) * 100) + '%' : '0%';
+        updateTrainerStats(totalAllot, attended, missed, rate);
       });
+    }
+
+    function updateTrainerStats(allot, att, mis, rate) {
+      document.getElementById('trainer-allotted-count').textContent = allot;
+      document.getElementById('trainer-attended-count').textContent = att;
+      document.getElementById('trainer-missed-count').textContent = mis;
+      document.getElementById('trainer-rate-value').textContent = rate;
     }
 
     function updateClassStatus(bookingId, status) {
@@ -718,17 +1302,19 @@
         body: JSON.stringify({ booking_id: bookingId, class_status: status })
       }, { status: 'success' })
       .then(() => {
-        // Update local badge UI state
         const badge = document.getElementById(`trainer-status-${bookingId}`);
         if (badge) {
           badge.className = `badge badge-${status}`;
           badge.textContent = status;
         }
+        loadTrainerPortalData(); // Recalculate stats counters
       })
       .catch(err => alert(err.message));
     }
 
-    // --- 3. ADMIN VIEW CONTROLLERS ---
+
+    // --- 3. ADMIN PORTAL CONTROLLERS ---
+    
     function loadAdminPortalData() {
       callAPI('/api/admin/data', {}, {
         stats: { total_revenue: 50, total_bookings: 3, total_users: 3, active_trainers: 1 },
@@ -741,20 +1327,22 @@
           { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
           { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' },
           { user_name: 'Sarah Jenkins', user_email: 'sarah.jenkins@gmail.com', date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST', plan_name: '3-Day Pass', amount: 50, payment_status: 'completed', class_status: 'scheduled' }
+        ],
+        queries: [
+          { name: 'Michael Scott', email: 'michael@dundermifflin.com', message: 'Hello! I am interested in booking group trial sessions for my sales team.', created_at: '2026-08-01T15:00:00Z' }
         ]
       })
       .then(data => {
-        // 1. Populate stats counters
+        // 1. Stats KPI
         document.getElementById('stat-revenue').textContent = `$${data.stats.total_revenue}.00`;
         document.getElementById('stat-bookings').textContent = data.stats.total_bookings;
         document.getElementById('stat-users').textContent = data.stats.total_users;
         document.getElementById('stat-trainers').textContent = data.stats.active_trainers;
 
-        // 2. Populate bookings ledger table
+        // 2. Bookings Ledger
         const bookingsContainer = document.getElementById('admin-bookings-rows');
         bookingsContainer.innerHTML = '';
-        const bookings = data.bookings || [];
-        bookings.forEach(b => {
+        (data.bookings || []).forEach(b => {
           const row = document.createElement('tr');
           row.innerHTML = `
             <td>${b.date}</td>
@@ -771,11 +1359,10 @@
           bookingsContainer.appendChild(row);
         });
 
-        // 3. Populate user accounts registry table
+        // 3. User Roles
         const usersContainer = document.getElementById('admin-users-rows');
         usersContainer.innerHTML = '';
-        const users = data.users || [];
-        users.forEach(u => {
+        (data.users || []).forEach(u => {
           const row = document.createElement('tr');
           const isMe = u.email === activeUserSession.email;
           const joinedDate = new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -795,6 +1382,27 @@
           `;
           usersContainer.appendChild(row);
         });
+
+        // 4. Visitor Inquiries
+        const queriesContainer = document.getElementById('admin-queries-rows');
+        queriesContainer.innerHTML = '';
+        const queries = data.queries || [];
+        if (queries.length === 0) {
+          queriesContainer.innerHTML = `<tr><td colspan="4" style="text-align:center; font-style:italic;">No inquiries received yet.</td></tr>`;
+          return;
+        }
+
+        queries.forEach(q => {
+          const row = document.createElement('tr');
+          const dateSent = new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          row.innerHTML = `
+            <td style="font-weight:600; color: var(--jasmine);">${q.name}</td>
+            <td>${q.email}</td>
+            <td style="max-width: 350px; white-space: normal; line-height:1.5;">${q.message}</td>
+            <td style="font-size:0.8rem;">${dateSent}</td>
+          `;
+          queriesContainer.appendChild(row);
+        });
       })
       .catch(err => alert(err.message));
     }
@@ -806,7 +1414,6 @@
         body: JSON.stringify({ email: userEmail, role: newRole })
       }, { status: 'success' })
       .then(() => {
-        // Refresh admin data
         loadAdminPortalData();
       })
       .catch(err => alert(err.message));
@@ -815,19 +1422,39 @@
     function switchAdminTab(tabName) {
       const bookingsTab = document.getElementById('admin-bookings-tab');
       const usersTab = document.getElementById('admin-users-tab');
+      const queriesTab = document.getElementById('admin-queries-tab');
+      
       const bookingsBtn = document.getElementById('tab-bookings-trigger');
       const usersBtn = document.getElementById('tab-users-trigger');
+      const queriesBtn = document.getElementById('tab-queries-trigger');
+
+      bookingsTab.classList.add('hidden');
+      usersTab.classList.add('hidden');
+      queriesTab.classList.add('hidden');
+      
+      bookingsBtn.classList.remove('active');
+      usersBtn.classList.remove('active');
+      queriesBtn.classList.remove('active');
 
       if (tabName === 'bookings') {
         bookingsTab.classList.remove('hidden');
-        usersTab.classList.add('hidden');
         bookingsBtn.classList.add('active');
-        usersBtn.classList.remove('active');
-      } else {
-        bookingsTab.classList.add('hidden');
+      } else if (tabName === 'users') {
         usersTab.classList.remove('hidden');
-        bookingsBtn.classList.remove('active');
         usersBtn.classList.add('active');
+      } else {
+        queriesTab.classList.remove('hidden');
+        queriesBtn.classList.add('active');
+      }
+    }
+
+    function getTimeZoneAbbreviation(timezoneString) {
+      try {
+        return new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timezone: timezoneString })
+          .formatToParts(new Date())
+          .find(part => part.type === 'timeZoneName').value;
+      } catch (e) {
+        return 'GMT';
       }
     }
   </script>

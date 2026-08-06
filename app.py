@@ -387,6 +387,10 @@ def admin_data():
         ''').fetchall()
         bookings = [dict(b) for b in bookings_rows]
         
+        # Fetch Queries
+        queries_rows = conn.execute('SELECT id, name, email, message, created_at FROM queries ORDER BY created_at DESC').fetchall()
+        queries = [dict(q) for q in queries_rows]
+        
         # Calculate Stats
         total_rev_row = conn.execute("SELECT SUM(amount) as rev FROM bookings WHERE payment_status = 'completed'").fetchone()
         total_revenue = total_rev_row['rev'] if total_rev_row['rev'] else 0
@@ -408,6 +412,7 @@ def admin_data():
             'status': 'success',
             'users': users,
             'bookings': bookings,
+            'queries': queries,
             'stats': stats
         })
     except Exception as e:
@@ -479,6 +484,80 @@ def trainer_update_class():
         conn.execute('UPDATE bookings SET class_status = ? WHERE id = ?', (class_status, booking_id))
         conn.commit()
         return jsonify({'status': 'success', 'message': 'Class status updated successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/verify-password', methods=['POST'])
+def verify_admin_password():
+    data = request.json or {}
+    password = data.get('password')
+    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+    
+    if password == admin_password:
+        return jsonify({'status': 'success', 'message': 'Admin verified successfully'})
+    else:
+        return jsonify({'error': 'Invalid administrator security password'}), 401
+
+
+@app.route('/api/reschedule-slot', methods=['POST'])
+def reschedule_slot():
+    data = request.json or {}
+    booking_id = data.get('booking_id')
+    new_date = data.get('date')
+    new_time = data.get('time')
+    new_ist_time = data.get('ist_time')
+    
+    if not booking_id or not new_date or not new_time or not new_ist_time:
+        return jsonify({'error': 'Missing parameters'}), 400
+        
+    conn = get_db_connection()
+    try:
+        # Check if the target slot is already booked
+        existing = conn.execute(
+            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending') AND id != ?",
+            (new_date, new_ist_time, booking_id)
+        ).fetchone()
+        
+        if existing:
+            conn.close()
+            return jsonify({'error': f"The slot {new_date} @ {new_ist_time} is already booked. Please choose a different slot."}), 409
+            
+        # Perform reschedule update
+        conn.execute('''
+            UPDATE bookings 
+            SET date = ?, time = ?, ist_time = ? 
+            WHERE id = ?
+        ''', (new_date, new_time, new_ist_time, booking_id))
+        conn.commit()
+        
+        return jsonify({'status': 'success', 'message': 'Slot rescheduled successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/submit-query', methods=['POST'])
+def submit_query():
+    data = request.json or {}
+    name = data.get('name')
+    email = data.get('email')
+    message = data.get('message')
+    
+    if not name or not email or not message:
+        return jsonify({'error': 'Name, email, and message are required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute('''
+            INSERT INTO queries (name, email, message) 
+            VALUES (?, ?, ?)
+        ''', (name, email, message))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Message sent successfully!'})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:
