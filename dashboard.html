@@ -428,6 +428,25 @@
       <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 10px;">
         <!-- Google button renders here -->
       </div>
+
+      <div style="display: flex; align-items: center; width: 100%; margin: 15px 0; color: var(--jasmine-dim); font-size: 0.8rem;">
+        <span style="flex: 1; height: 1px; background: var(--border);"></span>
+        <span style="margin: 0 10px; text-transform: uppercase; font-weight: 600;">or</span>
+        <span style="flex: 1; height: 1px; background: var(--border);"></span>
+      </div>
+
+      <!-- Manual Password Login -->
+      <form id="password-login-form" style="display: flex; flex-direction: column; gap: 15px; width: 100%; text-align: left;" onsubmit="handlePasswordLogin(event)">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Email Address</label>
+          <input type="email" id="login-email" required style="width: 100%; background:#100608; border:1px solid var(--border); color:var(--jasmine); padding:6px 12px; border-radius:4px;">
+        </div>
+        <div>
+          <label style="font-size: 0.8rem; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Password</label>
+          <input type="password" id="login-password" required style="width: 100%; background:#100608; border:1px solid var(--border); color:var(--jasmine); padding:6px 12px; border-radius:4px;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px; margin-top: 5px; font-weight: 600;">Sign In with Password</button>
+      </form>
     </div>
 
     <!-- Admin View Switcher (Only visible to authenticated Admin accounts previewing portals) -->
@@ -1427,6 +1446,43 @@
         localStorage.setItem('userSession', JSON.stringify(sessionData));
         activeUserSession = sessionData;
         renderPortalView(sessionData);
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function handlePasswordLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+
+      callAPI('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      .then(data => {
+        if (data.status === 'success') {
+          // Redirection blocks
+          if (data.user.role === 'admin') {
+            window.location.href = 'admin.html';
+            return;
+          }
+          
+          const sessionData = {
+            name: data.user.name,
+            email: data.user.email,
+            role: data.user.role,
+            avatar_url: data.user.avatar_url,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+            planName: '3-Day Pass',
+            planPrice: '$50.00',
+            slots: []
+          };
+          
+          localStorage.setItem('userSession', JSON.stringify(sessionData));
+          activeUserSession = sessionData;
+          renderPortalView(sessionData);
+        }
       })
       .catch(err => alert(err.message));
     }
