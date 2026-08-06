@@ -25,20 +25,25 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 
 class User(UserMixin):
-    def __init__(self, id, name, email, role, avatar_url=None):
+    def __init__(self, id, name, email, role, avatar_url=None, status='active', is_super_admin=0):
         self.id = id
         self.name = name
         self.email = email
         self.role = role
         self.avatar_url = avatar_url
+        self.status = status
+        self.is_super_admin = is_super_admin
 
 @login_manager.user_loader
 def load_user(user_id):
     conn = get_db_connection()
-    user_row = conn.execute('SELECT id, name, email, role, avatar_url FROM users WHERE id = ?', (user_id,)).fetchone()
+    user_row = conn.execute('SELECT id, name, email, role, avatar_url, status, is_super_admin FROM users WHERE id = ?', (user_id,)).fetchone()
     conn.close()
     if user_row:
-        return User(user_row['id'], user_row['name'], user_row['email'], user_row['role'], user_row['avatar_url'])
+        # Check if column values exist in DB dictionary record
+        status = user_row['status'] if 'status' in user_row.keys() else 'active'
+        is_sa = user_row['is_super_admin'] if 'is_super_admin' in user_row.keys() else 0
+        return User(user_row['id'], user_row['name'], user_row['email'], user_row['role'], user_row['avatar_url'], status, is_sa)
     return None
 
 def role_required(*roles):
@@ -49,9 +54,23 @@ def role_required(*roles):
                 return jsonify({'error': 'Authentication required'}), 401
             if current_user.role not in roles:
                 return jsonify({'error': 'Access denied: insufficient privileges'}), 403
+            if getattr(current_user, 'status', 'active') == 'suspended':
+                return jsonify({'error': 'Your user profile has been suspended'}), 403
             return f(*args, **kwargs)
         return decorated_function
     return decorator
+
+def super_admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return jsonify({'error': 'Authentication required'}), 401
+        if current_user.role != 'admin' or not getattr(current_user, 'is_super_admin', 0):
+            return jsonify({'error': 'Access denied: Super Admin privileges required'}), 403
+        if getattr(current_user, 'status', 'active') == 'suspended':
+            return jsonify({'error': 'Your user profile has been suspended'}), 403
+        return f(*args, **kwargs)
+    return decorated_function
 
 # Configure Razorpay Client
 razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', 'rzp_test_MockRazorpayKeyId12345')
@@ -746,13 +765,20 @@ def login():
         
     conn = get_db_connection()
     try:
-        user_row = conn.execute('SELECT id, name, email, password_hash, role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
+        user_row = conn.execute('SELECT id, name, email, password_hash, role, avatar_url, status, is_super_admin FROM users WHERE email = ?', (email,)).fetchone()
         if not user_row or not user_row['password_hash'] or not check_password_hash(user_row['password_hash'], password):
             conn.close()
             return jsonify({'error': 'Invalid email address or password'}), 401
             
+        status = user_row['status'] if 'status' in user_row.keys() else 'active'
+        is_sa = user_row['is_super_admin'] if 'is_super_admin' in user_row.keys() else 0
+        
+        if status == 'suspended':
+            conn.close()
+            return jsonify({'error': 'Your user profile has been suspended'}), 403
+            
         role = user_row['role']
-        login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url']))
+        login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url'], status, is_sa))
         
         redirect_url = 'admin.html' if role == 'admin' else 'dashboard.html'
         return jsonify({
@@ -763,6 +789,7 @@ def login():
                 'email': user_row['email'],
                 'name': user_row['name'],
                 'role': role,
+                'is_super_admin': is_sa,
                 'avatar_url': user_row['avatar_url']
             }
         })
@@ -1588,5 +1615,715 @@ def trainer_profile_controller():
             conn.close()
 
 
+        try:
+            conn.execute('''
+                INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, intro_video_url, verification_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+                ON CONFLICT(user_id) DO UPDATE SET
+                    bio = excluded.bio,
+                    specializations = excluded.specializations,
+                    experience_years = excluded.experience_years,
+                    hourly_rate = excluded.hourly_rate,
+                    city = excluded.city,
+                    availability = excluded.availability,
+                    intro_video_url = excluded.intro_video_url
+            ''', (t_id, bio, specs, exp, rate, city, avail, video_url))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Trainer profile updated successfully'})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
+def check_db_schema_upgrades():
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        
+        # 1. Add is_super_admin to users if missing
+        cursor.execute("PRAGMA table_info(users)")
+        columns = [c['name'] for c in cursor.fetchall()]
+        if 'is_super_admin' not in columns:
+            print("Upgrading database schema: Adding is_super_admin to users...")
+            conn.execute("ALTER TABLE users ADD COLUMN is_super_admin INTEGER DEFAULT 0")
+            conn.commit()
+            
+        # 2. Add status to users if missing
+        if 'status' not in columns:
+            print("Upgrading database schema: Adding status to users...")
+            conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+            conn.commit()
+
+        # 3. Add is_featured to courses if missing
+        cursor.execute("PRAGMA table_info(courses)")
+        course_cols = [c['name'] for c in cursor.fetchall()]
+        if 'is_featured' not in course_cols:
+            print("Upgrading database schema: Adding is_featured to courses...")
+            conn.execute("ALTER TABLE courses ADD COLUMN is_featured INTEGER DEFAULT 0")
+            conn.commit()
+            
+        # 4. Create settings table if missing
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT
+            )
+        ''')
+        conn.commit()
+        
+        # Seed default settings
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('commission_pct', '20')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('featured_course_slots', '[]')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('announcement_banner', 'Welcome to Dhwani Classical Dance School!')")
+        conn.commit()
+        
+        # Ensure super admin exists
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'admin'")
+        admin_count = cursor.fetchone()['count']
+        if admin_count == 0:
+            from werkzeug.security import generate_password_hash
+            hashed_p = generate_password_hash("admin123")
+            conn.execute('''
+                INSERT INTO users (name, email, password_hash, role, is_super_admin, status)
+                VALUES ('Super Admin', 'admin@dhwanidanceschool.com', ?, 'admin', 1, 'active')
+            ''', (hashed_p,))
+            conn.commit()
+            print("Seeded default super admin: admin@dhwanidanceschool.com / admin123")
+        else:
+            conn.execute("UPDATE users SET is_super_admin = 1, status = 'active' WHERE role = 'admin'")
+            conn.commit()
+            
+    except Exception as e:
+        print("Schema upgrade warning:", e)
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/overview', methods=['GET'])
+@role_required('admin')
+def get_admin_overview():
+    conn = get_db_connection()
+    try:
+        # Total users split
+        users_rows = conn.execute("SELECT role, COUNT(*) as count FROM users GROUP BY role").fetchall()
+        users_split = {r['role']: r['count'] for r in users_rows}
+        
+        # Active courses
+        active_courses = conn.execute("SELECT COUNT(*) as count FROM courses WHERE is_active = 1").fetchone()['count']
+        
+        # Revenue current vs last month
+        rev_cur = conn.execute("SELECT SUM(amount) as total FROM payments WHERE status = 'completed' AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')").fetchone()['total'] or 0.0
+        rev_last = conn.execute("SELECT SUM(amount) as total FROM payments WHERE status = 'completed' AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now', '-1 month')").fetchone()['total'] or 0.0
+        
+        pending_approvals = conn.execute("SELECT COUNT(*) as count FROM trainer_profiles WHERE verification_status = 'pending'").fetchone()['count']
+        active_enrollments = conn.execute("SELECT COUNT(*) as count FROM enrollments WHERE status = 'active'").fetchone()['count']
+        
+        # Revenue chart last 6 months
+        chart_rows = conn.execute('''
+            SELECT strftime('%Y-%m', created_at) as month, SUM(amount) as revenue 
+            FROM payments 
+            WHERE status = 'completed' 
+            GROUP BY month 
+            ORDER BY month DESC 
+            LIMIT 6
+        ''').fetchall()
+        revenue_chart = [{'month': r['month'], 'revenue': r['revenue'] or 0.0} for r in reversed(chart_rows)]
+        
+        # Needs attention
+        pending_trainers = conn.execute('''
+            SELECT u.id, u.name, u.email, tp.city, tp.experience_years 
+            FROM users u 
+            JOIN trainer_profiles tp ON u.id = tp.user_id 
+            WHERE tp.verification_status = 'pending'
+        ''').fetchall()
+        
+        flagged_reviews = conn.execute('''
+            SELECT r.id, r.rating, r.comment, u.name as learner_name, c.title as course_title
+            FROM reviews r
+            JOIN users u ON r.learner_id = u.id
+            JOIN courses c ON r.course_id = c.id
+            WHERE r.rating <= 2.0
+        ''').fetchall()
+        
+        recent_activity = conn.execute('''
+            SELECT action, details, created_at 
+            FROM admin_audit_log 
+            ORDER BY created_at DESC 
+            LIMIT 10
+        ''').fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'kpis': {
+                'users_split': users_split,
+                'active_courses': active_courses,
+                'revenue_this_month': rev_cur,
+                'revenue_last_month': rev_last,
+                'pending_approvals': pending_approvals,
+                'active_enrollments': active_enrollments
+            },
+            'revenue_chart': revenue_chart,
+            'needs_attention': {
+                'pending_trainers': [dict(t) for t in pending_trainers],
+                'flagged_reviews': [dict(r) for r in flagged_reviews]
+            },
+            'recent_activity': [dict(a) for a in recent_activity]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/trainers', methods=['GET'])
+@role_required('admin')
+def get_admin_trainers():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    status = request.args.get('status', '')
+    style = request.args.get('style', '')
+    city = request.args.get('city', '')
+    query = request.args.get('query', '')
+    
+    conn = get_db_connection()
+    try:
+        where_clauses = ["u.role = 'trainer'"]
+        params = []
+        
+        if status:
+            where_clauses.append("tp.verification_status = ?")
+            params.append(status)
+        if style:
+            where_clauses.append("tp.specializations LIKE ?")
+            params.append(f"%{style}%")
+        if city:
+            where_clauses.append("tp.city = ?")
+            params.append(city)
+        if query:
+            where_clauses.append("(u.name LIKE ? OR u.email LIKE ?)")
+            params.extend([f"%{query}%", f"%{query}%"])
+            
+        where_str = " AND ".join(where_clauses)
+        
+        total_row = conn.execute(f'''
+            SELECT COUNT(*) as count 
+            FROM users u
+            JOIN trainer_profiles tp ON u.id = tp.user_id
+            WHERE {where_str}
+        ''', params).fetchone()
+        
+        params.extend([limit, offset])
+        rows = conn.execute(f'''
+            SELECT u.id, u.name, u.email, u.created_at, u.status as user_status,
+                   tp.city, tp.experience_years, tp.hourly_rate, tp.specializations, tp.verification_status, tp.rating_avg,
+                   (SELECT COUNT(DISTINCT e.learner_id) FROM enrollments e JOIN batches b ON e.batch_id = b.id JOIN courses c ON b.course_id = c.id WHERE c.trainer_id = u.id AND e.status = 'active') as active_students
+            FROM users u
+            JOIN trainer_profiles tp ON u.id = tp.user_id
+            WHERE {where_str}
+            ORDER BY u.created_at DESC
+            LIMIT ? OFFSET ?
+        ''', params).fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'trainers': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/trainers/verify', methods=['POST'])
+@role_required('admin')
+def admin_verify_trainer():
+    data = request.json or {}
+    trainer_id = data.get('trainer_id')
+    status = data.get('status') # approved, rejected, suspended
+    reason = data.get('reason', '')
+    
+    if not trainer_id or not status:
+        return jsonify({'error': 'Trainer ID and verification status are required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute('''
+            UPDATE trainer_profiles 
+            SET verification_status = ? 
+            WHERE user_id = ?
+        ''', (status, trainer_id))
+        
+        # Log to audit log
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, ?, 'trainer', ?, ?)
+        ''', (current_user.id, f"Verify Trainer as {status.upper()}", trainer_id, f"Reason: {reason}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': f"Trainer verification marked as {status}"})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/learners', methods=['GET'])
+@role_required('admin')
+def get_admin_learners():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    query = request.args.get('query', '')
+    
+    conn = get_db_connection()
+    try:
+        where_str = "u.role = 'learner'"
+        params = []
+        if query:
+            where_str += " AND (u.name LIKE ? OR u.email LIKE ?)"
+            params.extend([f"%{query}%", f"%{query}%"])
+            
+        total_row = conn.execute(f"SELECT COUNT(*) as count FROM users u WHERE {where_str}", params).fetchone()
+        
+        params.extend([limit, offset])
+        rows = conn.execute(f'''
+            SELECT u.id, u.name, u.email, u.created_at, u.status,
+                   (SELECT COUNT(*) FROM enrollments WHERE learner_id = u.id AND status = 'active') as active_courses_count,
+                   (SELECT SUM(amount) FROM payments WHERE enrollment_id IN (SELECT id FROM enrollments WHERE learner_id = u.id) AND status = 'completed') as total_spent
+            FROM users u
+            WHERE {where_str}
+            ORDER BY u.created_at DESC
+            LIMIT ? OFFSET ?
+        ''', params).fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'learners': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/learners/status', methods=['POST'])
+@role_required('admin')
+def admin_learner_status():
+    data = request.json or {}
+    learner_id = data.get('learner_id')
+    status = data.get('status') # active, suspended
+    
+    if not learner_id or not status:
+        return jsonify({'error': 'Learner ID and status parameters are required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute("UPDATE users SET status = ? WHERE id = ?", (status, learner_id))
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, ?, 'learner', ?, ?)
+        ''', (current_user.id, f"Modify User Status to {status.upper()}", learner_id, f"Marked user status as {status}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': f"Learner status marked {status}"})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/courses', methods=['GET'])
+@role_required('admin')
+def get_admin_courses():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    query = request.args.get('query', '')
+    
+    conn = get_db_connection()
+    try:
+        where_str = "1=1"
+        params = []
+        if query:
+            where_str += " AND (c.title LIKE ? OR u.name LIKE ?)"
+            params.extend([f"%{query}%", f"%{query}%"])
+            
+        total_row = conn.execute(f"SELECT COUNT(*) as count FROM courses c JOIN users u ON c.trainer_id = u.id WHERE {where_str}", params).fetchone()
+        
+        params.extend([limit, offset])
+        rows = conn.execute(f'''
+            SELECT c.id, c.title, c.style, c.level, c.price, c.is_active, c.is_featured,
+                   u.name as trainer_name,
+                   (SELECT COUNT(*) FROM batches WHERE course_id = c.id) as batches_count
+            FROM courses c
+            JOIN users u ON c.trainer_id = u.id
+            WHERE {where_str}
+            ORDER BY c.id DESC
+            LIMIT ? OFFSET ?
+        ''', params).fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'courses': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/courses/toggle-feature', methods=['POST'])
+@role_required('admin')
+def admin_toggle_feature_course():
+    data = request.json or {}
+    course_id = data.get('course_id')
+    featured = int(data.get('featured', 0)) # 0 or 1
+    
+    if not course_id:
+        return jsonify({'error': 'Course ID is required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute("UPDATE courses SET is_featured = ? WHERE id = ?", (featured, course_id))
+        
+        # Sync featured slots list settings array
+        slots_row = conn.execute("SELECT id FROM courses WHERE is_featured = 1").fetchall()
+        featured_ids = [r['id'] for r in slots_row]
+        
+        import json
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('featured_course_slots', ?)", (json.dumps(featured_ids),))
+        
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, ?, 'course', ?, ?)
+        ''', (current_user.id, "Toggle Course Homepage Featured", course_id, f"Set is_featured to {featured}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Homepage featured list synced successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/courses/deactivate', methods=['POST'])
+@role_required('admin')
+def admin_deactivate_course():
+    data = request.json or {}
+    course_id = data.get('course_id')
+    is_active = int(data.get('is_active', 1)) # 0 or 1
+    
+    if not course_id:
+        return jsonify({'error': 'Course ID is required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute("UPDATE courses SET is_active = ? WHERE id = ?", (is_active, course_id))
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, ?, 'course', ?, ?)
+        ''', (current_user.id, "Deactivate/Activate Course Profile", course_id, f"Set is_active to {is_active}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': f"Course marked {'active' if is_active else 'inactive'}"})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/bookings', methods=['GET'])
+@role_required('admin')
+def get_admin_bookings():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    query = request.args.get('query', '')
+    
+    conn = get_db_connection()
+    try:
+        where_str = "1=1"
+        params = []
+        if query:
+            where_str += " AND (ul.name LIKE ? OR c.title LIKE ?)"
+            params.extend([f"%{query}%", f"%{query}%"])
+            
+        total_row = conn.execute(f'''
+            SELECT COUNT(*) as count 
+            FROM enrollments e 
+            JOIN users ul ON e.learner_id = ul.id 
+            JOIN batches b ON e.batch_id = b.id 
+            JOIN courses c ON b.course_id = c.id
+            WHERE {where_str}
+        ''', params).fetchone()
+        
+        params.extend([limit, offset])
+        rows = conn.execute(f'''
+            SELECT e.id as enrollment_id, e.status as enrollment_status, e.payment_status, e.enrolled_at,
+                   ul.name as learner_name, ul.email as learner_email,
+                   c.title as course_title, c.price,
+                   ut.name as trainer_name,
+                   b.mode, b.schedule
+            FROM enrollments e
+            JOIN users ul ON e.learner_id = ul.id
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            JOIN users ut ON c.trainer_id = ut.id
+            WHERE {where_str}
+            ORDER BY e.enrolled_at DESC
+            LIMIT ? OFFSET ?
+        ''', params).fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'bookings': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/bookings/override-status', methods=['POST'])
+@role_required('admin')
+def admin_override_booking_status():
+    data = request.json or {}
+    enrollment_id = data.get('enrollment_id')
+    status = data.get('status') # active, completed, cancelled, pending_payment
+    
+    if not enrollment_id or not status:
+        return jsonify({'error': 'Enrollment ID and status override parameters are required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        conn.execute("UPDATE enrollments SET status = ? WHERE id = ?", (status, enrollment_id))
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, ?, 'enrollment', ?, ?)
+        ''', (current_user.id, "Override Enrollment Status", enrollment_id, f"Override status state to {status.upper()}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': f"Enrollment status override to {status} registered"})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/payments', methods=['GET'])
+@role_required('admin')
+def get_admin_payments():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    
+    conn = get_db_connection()
+    try:
+        total_row = conn.execute("SELECT COUNT(*) as count FROM payments").fetchone()
+        
+        rows = conn.execute('''
+            SELECT p.id as payment_id, p.amount, p.status as payment_status, p.created_at, p.razorpay_payment_id, p.razorpay_order_id,
+                   p.commission_pct, p.trainer_payout,
+                   ul.name as learner_name,
+                   ut.name as trainer_name,
+                   c.title as course_title
+            FROM payments p
+            JOIN enrollments e ON p.enrollment_id = e.id
+            JOIN users ul ON e.learner_id = ul.id
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            JOIN users ut ON c.trainer_id = ut.id
+            ORDER BY p.created_at DESC
+            LIMIT ? OFFSET ?
+        ''', (limit, offset)).fetchall()
+        
+        # Export CSV formatting string if requested
+        export = request.args.get('export', 'false')
+        if export == 'true':
+            # Run without limit
+            all_rows = conn.execute('''
+                SELECT p.id, p.amount, p.status, p.created_at, p.razorpay_payment_id, p.razorpay_order_id,
+                       p.commission_pct, p.trainer_payout,
+                       ul.name as learner_name, ut.name as trainer_name, c.title as course_title
+                FROM payments p
+                JOIN enrollments e ON p.enrollment_id = e.id
+                JOIN users ul ON e.learner_id = ul.id
+                JOIN batches b ON e.batch_id = b.id
+                JOIN courses c ON b.course_id = c.id
+                JOIN users ut ON c.trainer_id = ut.id
+                ORDER BY p.created_at DESC
+            ''').fetchall()
+            
+            import io
+            import csv
+            dest = io.StringIO()
+            writer = csv.writer(dest)
+            writer.writerow(['Payment ID', 'Learner', 'Trainer', 'Course Title', 'Amount', 'Commission %', 'Trainer Payout', 'Status', 'Transaction Date', 'Razorpay ID'])
+            for r in all_rows:
+                writer.writerow([r['id'], r['learner_name'], r['trainer_name'], r['course_title'], r['amount'], r['commission_pct'], r['trainer_payout'], r['status'], r['created_at'], r['razorpay_payment_id']])
+            
+            from flask import Response
+            return Response(
+                dest.getvalue(),
+                mimetype="text/csv",
+                headers={"Content-disposition": "attachment; filename=payout_transactions.csv"}
+            )
+            
+        return jsonify({
+            'status': 'success',
+            'payments': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/reviews', methods=['GET'])
+@role_required('admin')
+def get_admin_reviews():
+    limit = int(request.args.get('limit', 10))
+    offset = int(request.args.get('offset', 0))
+    
+    conn = get_db_connection()
+    try:
+        total_row = conn.execute("SELECT COUNT(*) as count FROM reviews").fetchone()
+        
+        rows = conn.execute('''
+            SELECT r.id, r.rating, r.comment, r.created_at,
+                   ul.name as learner_name,
+                   ut.name as trainer_name,
+                   c.title as course_title
+            FROM reviews r
+            JOIN users ul ON r.learner_id = ul.id
+            JOIN users ut ON r.trainer_id = ut.id
+            JOIN courses c ON r.course_id = c.id
+            ORDER BY r.created_at DESC
+            LIMIT ? OFFSET ?
+        ''', (limit, offset)).fetchall()
+        
+        return jsonify({
+            'status': 'success',
+            'reviews': [dict(r) for r in rows],
+            'total': total_row['count'] if total_row else 0
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/reviews/<int:review_id>', methods=['DELETE'])
+@role_required('admin')
+def admin_delete_review(review_id):
+    conn = get_db_connection()
+    try:
+        conn.execute("DELETE FROM reviews WHERE id = ?", (review_id,))
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, 'Delete/Hide Review Comment', 'review', ?, 'Review deleted by admin request')
+        ''', (current_user.id, review_id))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Review comment deleted successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/settings', methods=['GET', 'POST'])
+@role_required('admin')
+def get_admin_settings():
+    conn = get_db_connection()
+    
+    if request.method == 'GET':
+        try:
+            # 1. Fetch system settings
+            settings_rows = conn.execute("SELECT * FROM settings").fetchall()
+            settings_dict = {s['key']: s['value'] for s in settings_rows}
+            
+            # 2. Fetch admins list
+            admins = conn.execute("SELECT id, name, email, is_super_admin, status FROM users WHERE role = 'admin'").fetchall()
+            
+            # 3. Fetch audit logs (limit 50)
+            audits = conn.execute('''
+                SELECT a.*, u.name as admin_name 
+                FROM admin_audit_log a 
+                JOIN users u ON a.admin_id = u.id 
+                ORDER BY a.created_at DESC 
+                LIMIT 50
+            ''').fetchall()
+            
+            return jsonify({
+                'status': 'success',
+                'settings': settings_dict,
+                'admins': [dict(ad) for ad in admins],
+                'audit_logs': [dict(au) for au in audits]
+            })
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+            
+    elif request.method == 'POST':
+        # SUPER_ADMIN ONLY check for settings updates
+        if not getattr(current_user, 'is_super_admin', 0):
+            conn.close()
+            return jsonify({'error': 'Super Admin privileges required to update platform financial commissions settings'}), 403
+            
+        data = request.json or {}
+        commission_pct = data.get('commission_pct')
+        announcement_banner = data.get('announcement_banner')
+        
+        try:
+            if commission_pct is not None:
+                conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('commission_pct', ?)", (str(commission_pct),))
+            if announcement_banner is not None:
+                conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('announcement_banner', ?)", (str(announcement_banner),))
+                
+            conn.execute('''
+                INSERT INTO admin_audit_log (admin_id, action, details)
+                VALUES (?, 'Update Platform Configurations Settings', ?)
+            ''', (current_user.id, f"Commission %: {commission_pct}, Announcement: {announcement_banner}"))
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'System settings saved successfully'})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        finally:
+            conn.close()
+
+
+@app.route('/api/admin/admins/invite', methods=['POST'])
+@super_admin_required
+def admin_invite_new_member():
+    data = request.json or {}
+    name = data.get('name')
+    email = data.get('email')
+    password = data.get('password')
+    is_super = int(data.get('is_super_admin', 0))
+    
+    if not name or not email or not password:
+        return jsonify({'error': 'Name, email, and password parameters are required'}), 400
+        
+    from werkzeug.security import generate_password_hash
+    hashed_p = generate_password_hash(password)
+    
+    conn = get_db_connection()
+    try:
+        cursor = conn.execute('''
+            INSERT INTO users (name, email, password_hash, role, is_super_admin, status)
+            VALUES (?, ?, ?, 'admin', ?, 'active')
+        ''', (name, email, hashed_p, is_super))
+        
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, 'Invite New Admin User', 'user', ?, ?)
+        ''', (current_user.id, cursor.lastrowid, f"Invited {name} ({email}) as {'SUPER_ADMIN' if is_super else 'SUPPORT_ADMIN'}"))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Administrator created successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
 if __name__ == '__main__':
+    check_db_schema_upgrades()
     app.run(port=5000, debug=True)
