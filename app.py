@@ -851,5 +851,329 @@ def register_first_admin():
         conn.close()
 
 
+@app.route('/api/learner/classes', methods=['GET'])
+@role_required('learner', 'admin')
+def get_learner_classes():
+    conn = get_db_connection()
+    try:
+        enrolls = conn.execute('''
+            SELECT e.id as enrollment_id, e.status, e.payment_status,
+                   c.title as course_title, c.style, c.level, c.price,
+                   b.id as batch_id, b.schedule as batch_schedule, b.mode as batch_mode, b.start_date as batch_start,
+                   u.name as trainer_name, u.avatar_url as trainer_avatar
+            FROM enrollments e
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            JOIN users u ON c.trainer_id = u.id
+            WHERE e.learner_id = ? AND e.status = 'active'
+        ''', (current_user.id,)).fetchall()
+        
+        classes_list = []
+        for row in enrolls:
+            e_id = row['enrollment_id']
+            # Calculate attendance stats
+            att_row = conn.execute('SELECT COUNT(*) as total, SUM(present) as present FROM attendance WHERE enrollment_id = ?', (e_id,)).fetchone()
+            total = att_row['total'] if att_row else 0
+            present = att_row['present'] if att_row and att_row['present'] else 0
+            att_pct = round((present / total) * 100, 1) if total > 0 else 100.0
+            
+            import json
+            try:
+                sched = json.loads(row['batch_schedule'])
+                sched_str = f"{', '.join(sched.get('days', []))} @ {sched.get('time', '')}"
+            except Exception:
+                sched_str = row['batch_schedule']
+                
+            next_session = f"{row['batch_start']} ({sched_str}) via {row['batch_mode'].capitalize()}"
+            
+            classes_list.append({
+                'enrollment_id': e_id,
+                'course_title': row['course_title'],
+                'style': row['style'],
+                'level': row['level'],
+                'price': row['price'],
+                'trainer_name': row['trainer_name'],
+                'trainer_avatar': row['trainer_avatar'],
+                'attendance_pct': att_pct,
+                'next_session': next_session
+            })
+            
+        return jsonify({'status': 'success', 'classes': classes_list})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainers', methods=['GET'])
+def get_trainers():
+    style = request.args.get('style')
+    city = request.args.get('city')
+    max_price = request.args.get('max_price')
+    
+    conn = get_db_connection()
+    try:
+        rows = conn.execute('''
+            SELECT u.id, u.name, u.email, u.avatar_url,
+                   tp.bio, tp.specializations, tp.experience_years, tp.hourly_rate, tp.city, tp.rating_avg
+            FROM users u
+            JOIN trainer_profiles tp ON u.id = tp.user_id
+            WHERE u.role = 'trainer' AND tp.verification_status = 'approved'
+        ''').fetchall()
+        
+        trainers_list = []
+        for r in rows:
+            # Apply filters in Python
+            if style and style.lower() not in r['specializations'].lower():
+                continue
+            if city and city.lower() not in r['city'].lower():
+                continue
+            if max_price and r['hourly_rate'] > float(max_price):
+                continue
+                
+            trainers_list.append(dict(r))
+            
+        return jsonify({'status': 'success', 'trainers': trainers_list})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/trainer/<int:trainer_id>', methods=['GET'])
+def get_trainer_details(trainer_id):
+    conn = get_db_connection()
+    try:
+        trainer = conn.execute('''
+            SELECT u.id, u.name, u.email, u.avatar_url,
+                   tp.bio, tp.specializations, tp.experience_years, tp.hourly_rate, tp.city, tp.rating_avg, tp.availability, tp.intro_video_url
+            FROM users u
+            JOIN trainer_profiles tp ON u.id = tp.user_id
+            WHERE u.id = ? AND u.role = 'trainer'
+        ''', (trainer_id,)).fetchone()
+        
+        if not trainer:
+            conn.close()
+            return jsonify({'error': 'Trainer not found'}), 404
+            
+        # Get active courses
+        courses_rows = conn.execute('SELECT * FROM courses WHERE trainer_id = ? AND is_active = 1', (trainer_id,)).fetchall()
+        courses_list = []
+        for c in courses_rows:
+            # Get batches for each course
+            batches_rows = conn.execute('SELECT * FROM batches WHERE course_id = ?', (c['id'],)).fetchall()
+            batches_list = [dict(b) for b in batches_rows]
+            
+            c_dict = dict(c)
+            c_dict['batches'] = batches_list
+            courses_list.append(c_dict)
+            
+        # Get reviews
+        reviews_rows = conn.execute('''
+            SELECT r.rating, r.comment, r.created_at, u.name as learner_name
+            FROM reviews r
+            JOIN users u ON r.learner_id = u.id
+            WHERE r.trainer_id = ?
+            ORDER BY r.created_at DESC
+        ''', (trainer_id,)).fetchall()
+        reviews_list = [dict(rev) for rev in reviews_rows]
+        
+        t_dict = dict(trainer)
+        t_dict['courses'] = courses_list
+        t_dict['reviews'] = reviews_list
+        
+        return jsonify({'status': 'success', 'trainer': t_dict})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/enroll', methods=['POST'])
+@role_required('learner', 'admin')
+def enroll_in_batch():
+    data = request.json or {}
+    batch_id = data.get('batch_id')
+    
+    if not batch_id:
+        return jsonify({'error': 'Batch ID is required'}), 400
+        
+    conn = get_db_connection()
+    try:
+        # Check if already enrolled in this batch
+        existing = conn.execute('SELECT id FROM enrollments WHERE learner_id = ? AND batch_id = ? AND status != "cancelled"', (current_user.id, batch_id)).fetchone()
+        if existing:
+            conn.close()
+            return jsonify({'error': 'You are already enrolled in this batch.'}), 409
+            
+        # Fetch Batch and Course details
+        batch = conn.execute('''
+            SELECT b.*, c.price, c.title as course_title 
+            FROM batches b 
+            JOIN courses c ON b.course_id = c.id 
+            WHERE b.id = ?
+        ''', (batch_id,)).fetchone()
+        
+        if not batch:
+            conn.close()
+            return jsonify({'error': 'Selected batch not found'}), 404
+            
+        if batch['seats_filled'] >= batch['max_seats']:
+            conn.close()
+            return jsonify({'error': 'This batch is fully booked.'}), 409
+            
+        price = batch['price']
+        
+        # Create Razorpay Order
+        order_amount_paise = int(price * 100)
+        order_id = f"order_mock_{int(time.time())}_{current_user.id}"
+        
+        if not is_mock_razorpay:
+            try:
+                razorpay_order = razorpay_client.order.create({
+                    'amount': order_amount_paise,
+                    'currency': 'INR',
+                    'payment_capture': '1'
+                })
+                order_id = razorpay_order['id']
+            except Exception as e:
+                print("Error creating Razorpay order, falling back to mock order id:", e)
+                
+        # Insert Enrollment (pending_payment state)
+        cursor = conn.execute('''
+            INSERT INTO enrollments (learner_id, batch_id, status, payment_status)
+            VALUES (?, ?, 'pending_payment', 'pending')
+        ''', (current_user.id, batch_id))
+        enrollment_id = cursor.lastrowid
+        
+        # Insert Payment record
+        conn.execute('''
+            INSERT INTO payments (enrollment_id, amount, razorpay_order_id, status)
+            VALUES (?, ?, ?, 'pending')
+        ''', (enrollment_id, price, order_id))
+        
+        conn.commit()
+        
+        return jsonify({
+            'status': 'success',
+            'order_id': order_id,
+            'amount': price,
+            'course_title': batch['course_title'],
+            'enrollment_id': enrollment_id,
+            'key_id': razorpay_key_id,
+            'is_mock': is_mock_razorpay or order_id.startswith('order_mock_')
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/verify-enroll-payment', methods=['POST'])
+@role_required('learner', 'admin')
+def verify_enroll_payment():
+    data = request.json or {}
+    order_id = data.get('razorpay_order_id')
+    payment_id = data.get('razorpay_payment_id')
+    signature = data.get('razorpay_signature')
+    
+    if not order_id or not payment_id:
+        return jsonify({'error': 'Order ID or Payment ID missing'}), 400
+        
+    conn = get_db_connection()
+    try:
+        payment = conn.execute('SELECT * FROM payments WHERE razorpay_order_id = ?', (order_id,)).fetchone()
+        if not payment:
+            conn.close()
+            return jsonify({'error': 'Payment order reference not found'}), 404
+            
+        enrollment_id = payment['enrollment_id']
+        enrollment = conn.execute('SELECT * FROM enrollments WHERE id = ?', (enrollment_id,)).fetchone()
+        
+        # Verify transaction signature authenticity
+        is_valid = False
+        if order_id.startswith('order_mock_') or is_mock_razorpay:
+            is_valid = True
+        else:
+            try:
+                params_dict = {
+                    'razorpay_order_id': order_id,
+                    'razorpay_payment_id': payment_id,
+                    'razorpay_signature': signature
+                }
+                razorpay_client.utility.verify_payment_signature(params_dict)
+                is_valid = True
+            except Exception as e:
+                print("Razorpay signature validation failed:", e)
+                
+        if is_valid:
+            # Update payments & enrollments to active
+            conn.execute("UPDATE payments SET status = 'completed', razorpay_payment_id = ? WHERE id = ?", (payment_id, payment['id']))
+            conn.execute("UPDATE enrollments SET status = 'active', payment_status = 'completed' WHERE id = ?", (enrollment_id,))
+            
+            # Increment batch seats filled count
+            conn.execute("UPDATE batches SET seats_filled = seats_filled + 1 WHERE id = ?", (enrollment['batch_id'],))
+            
+            conn.commit()
+            return jsonify({'status': 'success', 'message': 'Enrollment payment completed and verified successfully!'})
+        else:
+            return jsonify({'status': 'failed', 'error': 'Signature verification failed'}), 400
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/learner/bookings', methods=['GET'])
+@role_required('learner', 'admin')
+def get_learner_bookings():
+    conn = get_db_connection()
+    try:
+        rows = conn.execute('''
+            SELECT e.id as enrollment_id, e.status as enrollment_status, e.enrolled_at,
+                   c.title as course_title, c.price,
+                   p.razorpay_order_id, p.razorpay_payment_id, p.status as payment_status
+            FROM enrollments e
+            JOIN batches b ON e.batch_id = b.id
+            JOIN courses c ON b.course_id = c.id
+            LEFT JOIN payments p ON e.id = p.enrollment_id
+            WHERE e.learner_id = ?
+            ORDER BY e.enrolled_at DESC
+        ''', (current_user.id,)).fetchall()
+        
+        bookings = [dict(r) for r in rows]
+        return jsonify({'status': 'success', 'bookings': bookings})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/learner/profile', methods=['POST'])
+@role_required('learner', 'admin')
+def update_learner_profile():
+    data = request.json or {}
+    goals = data.get('goals')
+    preferred_style = data.get('preferred_style')
+    level = data.get('level')
+    
+    conn = get_db_connection()
+    try:
+        conn.execute('''
+            INSERT INTO learner_profiles (user_id, goals, preferred_style, level)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                goals = excluded.goals,
+                preferred_style = excluded.preferred_style,
+                level = excluded.level
+        ''', (current_user.id, goals, preferred_style, level))
+        conn.commit()
+        return jsonify({'status': 'success', 'message': 'Learner profile updated successfully'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
 if __name__ == '__main__':
     app.run(port=5000, debug=True)

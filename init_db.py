@@ -217,6 +217,76 @@ def init_db():
     conn.commit()
     conn.close()
     print("SQLite Database initialized successfully at:", DB_PATH)
+    
+    # Run seed function
+    seed_marketplace_data()
+
+def seed_marketplace_data():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    
+    print("Checking if database needs marketplace seeding...")
+    # Only seed if no trainers exist
+    cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'trainer'")
+    trainer_count = cursor.fetchone()['count']
+    
+    if trainer_count == 0:
+        print("Seeding marketplace sample data (Trainers, Courses, Batches, Reviews)...")
+        
+        # 1. Insert Trainers
+        trainers = [
+            ("Rohan Sharma", "rohan@dhwanidanceschool.com", "9876543210", "Bharatanatyam & Classical Dance expert.", "Bharatanatyam, Kuchipudi", 8, 30.0, "Delhi", "static/uploads/avatars/trainer_rohan.png"),
+            ("Anjali Mehta", "anjali@dhwanidanceschool.com", "8765432109", "Expressive Kathak performer and teacher.", "Kathak, Semi-Classical", 5, 25.0, "Mumbai", "static/uploads/avatars/trainer_anjali.png")
+        ]
+        
+        from werkzeug.security import generate_password_hash
+        hashed_pass = generate_password_hash("password123")
+        
+        for name, email, phone, bio, specs, exp, rate, city, avatar in trainers:
+            cursor.execute('''
+                INSERT INTO users (name, email, phone, password_hash, role, avatar_url)
+                VALUES (?, ?, ?, ?, 'trainer', ?)
+            ''', (name, email, phone, hashed_pass, avatar))
+            user_id = cursor.lastrowid
+            
+            cursor.execute('''
+                INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, verification_status, rating_avg)
+                VALUES (?, ?, ?, ?, ?, ?, '{"days": ["Monday", "Wednesday", "Friday"], "slots": ["08:00 AM", "05:00 PM"]}', 'approved', 4.8)
+            ''', (user_id, bio, specs, exp, rate, city))
+            
+            # 2. Insert Course for each Trainer
+            if "Bharatanatyam" in specs:
+                cursor.execute('''
+                    INSERT INTO courses (trainer_id, title, description, style, level, duration_weeks, price_type, price, thumbnail_url, is_active)
+                    VALUES (?, 'Bharatanatyam Foundations', 'Learn fundamental mudras, adavus, and rhythmic footwork in Bharatanatyam.', 'Bharatanatyam', 'Beginner', 8, 'paid', 120.0, 'static/img/course_bh.jpg', 1)
+                ''', (user_id,))
+                course_id = cursor.lastrowid
+                
+                # Insert Batch
+                cursor.execute('''
+                    INSERT INTO batches (course_id, schedule, mode, max_seats, seats_filled, start_date)
+                    VALUES (?, '{"days": ["Mon", "Wed", "Fri"], "time": "08:00 AM"}', 'online', 15, 0, '2026-08-15')
+                ''', (course_id,))
+            else:
+                cursor.execute('''
+                    INSERT INTO courses (trainer_id, title, description, style, level, duration_weeks, price_type, price, thumbnail_url, is_active)
+                    VALUES (?, 'Kathak Storytelling & Expression', 'Master the art of Kathak chakkars, footwork, and abhinaya storytelling.', 'Kathak', 'Intermediate', 10, 'paid', 150.0, 'static/img/course_kh.jpg', 1)
+                ''', (user_id,))
+                course_id = cursor.lastrowid
+                
+                # Insert Batch
+                cursor.execute('''
+                    INSERT INTO batches (course_id, schedule, mode, max_seats, seats_filled, start_date)
+                    VALUES (?, '{"days": ["Tue", "Thu"], "time": "05:00 PM"}', 'hybrid', 12, 0, '2026-08-16')
+                ''', (course_id,))
+
+        conn.commit()
+        print("Marketplace seeding complete.")
+    else:
+        print("Trainers already exist in the database. Seeding skipped.")
+        
+    conn.close()
 
 if __name__ == '__main__':
     init_db()
