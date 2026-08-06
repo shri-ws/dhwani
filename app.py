@@ -95,39 +95,68 @@ def get_db_connection():
 @app.after_request
 def add_cors_headers(response):
     origin = request.headers.get('Origin')
+    # Allow-list of trusted origins
+    trusted_origins = [
+        'https://dhwanidanceschool.com',
+        'https://shri-ws.github.io',
+        'http://localhost:3000',
+        'http://127.0.0.1:5500',
+        'http://127.0.0.1:8080'
+    ]
+    
+    # Check if origin is trusted, or fallback to dev matches
+    is_trusted = False
     if origin:
+        if origin in trusted_origins:
+            is_trusted = True
+        elif origin.startswith('http://localhost:') or origin.startswith('http://127.0.0.1:'):
+            is_trusted = True
+            
+    if is_trusted:
         response.headers['Access-Control-Allow-Origin'] = origin
         response.headers['Access-Control-Allow-Credentials'] = 'true'
     else:
-        response.headers['Access-Control-Allow-Origin'] = '*'
+        # Fallback default non-credentialed options
+        response.headers['Access-Control-Allow-Origin'] = 'https://dhwanidanceschool.com'
+        
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
     response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
     return response
 
 # Verify Google client ID token
 def verify_google_token(token):
-    if token in ['mock_jwt_token_bypass_auth', 'mock_token_admin', 'mock_token_trainer']:
-        email = 'sarah.jenkins@gmail.com'
-        name = 'Sarah Jenkins'
-        if token == 'mock_token_admin':
-            email = 'shriee@gmail.com'
-            name = 'Shri (Admin)'
-        elif token == 'mock_token_trainer':
-            email = 'trainer@dhwanidanceschool.com'
-            name = 'Trainer Person'
-        return {
-            'email': email,
-            'name': name,
-            'sub': 'mock_google_id_123'
-        }
-        
+    # Retrieve client configurations
     google_client_id = os.getenv('GOOGLE_CLIENT_ID')
-    if not google_client_id or 'mock' in google_client_id:
-        return {
-            'email': 'sarah.jenkins@gmail.com',
-            'name': 'Sarah Jenkins',
-            'sub': 'mock_google_id_123'
-        }
+    flask_env = os.getenv('FLASK_ENV', 'production')
+    
+    # Support development/sandbox token mocks ONLY when environment is explicitly set to development
+    if flask_env == 'development':
+        if token in ['mock_jwt_token_bypass_auth', 'mock_token_admin', 'mock_token_trainer']:
+            email = 'sarah.jenkins@gmail.com'
+            name = 'Sarah Jenkins'
+            if token == 'mock_token_admin':
+                email = 'shriee@gmail.com'
+                name = 'Shri (Admin)'
+            elif token == 'mock_token_trainer':
+                email = 'trainer@dhwanidanceschool.com'
+                name = 'Trainer Person'
+            return {
+                'email': email,
+                'name': name,
+                'sub': 'mock_google_id_123'
+            }
+            
+        if not google_client_id or 'mock' in google_client_id:
+            return {
+                'email': 'sarah.jenkins@gmail.com',
+                'name': 'Sarah Jenkins',
+                'sub': 'mock_google_id_123'
+            }
+            
+    if not google_client_id:
+        print("Google Auth token verification blocked: GOOGLE_CLIENT_ID is not configured in production.")
+        return None
+        
     try:
         idinfo = id_token.verify_oauth2_token(token, google_requests.Request(), google_client_id)
         return idinfo
@@ -271,12 +300,17 @@ def create_razorpay_order():
     slots = data.get('slots', [])
     timezone = data.get('timezone')
     plan_name = data.get('plan_name')
-    price_str = data.get('price', '50.00').replace('$', '').replace(',', '').strip()
     
-    try:
-        price_amount = float(price_str)
-    except ValueError:
-        price_amount = 50.00
+    # Secure server-side pricing verification based on plan_name
+    PLAN_PRICING = {
+        '3-Day Trial': 50.00,
+        '3-Day Pass': 50.00,
+        'Trial Class': 50.00,
+        'Trial Pass': 50.00,
+        'Single Class': 20.00,
+        'Weekly Class': 75.00
+    }
+    price_amount = PLAN_PRICING.get(plan_name, 50.00)
 
     # 1. Double Booking check for all slots at database level
     conn = get_db_connection()
