@@ -49,7 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         
         localSelect.addEventListener('change', () => {
-            if (userState.selectedPlanName.includes('Local') || document.getElementById('pass-local').classList.contains('active')) {
+            const passLocal = document.getElementById('pass-local');
+            if ((userState.selectedPlanName && userState.selectedPlanName.includes('Local')) || (passLocal && passLocal.classList.contains('active'))) {
                 updateLocalSelection();
             }
         });
@@ -216,10 +217,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             if (dashTz) dashTz.textContent = getTimeZoneAbbreviation(session.timezone);
-            if (dashPlanName) dashPlanName.textContent = session.planName;
-            if (dashPlanPrice) dashPlanPrice.textContent = session.planPrice;
+            if (dashPlanName) dashPlanName.textContent = session.planName || '3-Day Pass';
+            if (dashPlanPrice) dashPlanPrice.textContent = session.planPrice || '$50.00';
 
-            if (session.planName.includes('Certification')) {
+            if (session.planName && session.planName.includes('Certification')) {
                 const dashStatus = document.getElementById('dash-status-text');
                 if (dashStatus) dashStatus.textContent = 'Certification Pass Active';
                 if (upgradePromoBox) upgradePromoBox.classList.add('hidden');
