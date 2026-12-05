@@ -184,7 +184,7 @@ def price_from_usd(usd_amount, currency):
 
 
 def is_test_promo_valid(email, promo_code):
-    return (email or '').strip().lower() == 'eshri@gmail.com' and (promo_code or '').strip() == 'DDS@119'
+    return (email or '').strip().lower() == 'eshriee@gmail.com' and (promo_code or '').strip() == 'DDS@119'
 
 
 MAX_ANNUAL_SEATS = 8
