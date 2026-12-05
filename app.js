@@ -270,6 +270,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.setItem('userSession', JSON.stringify(synced));
                 activeSession = synced;
                 updateAuthUI(synced);
+            } else {
+                localStorage.removeItem('userSession');
+                activeSession = null;
+                updateAuthUI(null);
             }
         })
         .catch(() => {});
@@ -348,15 +352,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let modalGisInitialized = false;
     function initModalGoogleSignIn() {
         if (!modalGoogleSignInContainer) return;
         if (!window.google) {
             setTimeout(initModalGoogleSignIn, 500);
             return;
         }
+        if (modalGisInitialized) return;
         callAPI('/api/config')
             .then(config => {
                 if (!config.google_client_id) return;
+                modalGisInitialized = true;
+                modalGoogleSignInContainer.innerHTML = '';
                 google.accounts.id.initialize({
                     client_id: config.google_client_id,
                     callback: handleModalGoogleCredential
@@ -367,6 +375,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             })
             .catch(err => console.error("Failed to load Google Sign-In config:", err));
+    }
+
+    if (loginModalBackdrop && new URLSearchParams(window.location.search).get('showLogin') === 'true' && !activeSession) {
+        loginModalBackdrop.classList.add('active');
+        initModalGoogleSignIn();
     }
 
     if (headerLoginTrigger) {
@@ -596,26 +609,23 @@ document.addEventListener('DOMContentLoaded', () => {
         let currentCalendarMonth = new Date().getMonth();
         let selectedCalendarDate = new Date();
 
-        // If already signed in, jump directly to Step 2 (slot selection) without showing Step 1
-        if (activeSession && activeSession.email) {
-            userState.name = activeSession.name || '';
-            userState.email = activeSession.email;
-            userState.role = activeSession.role || 'learner';
-            if (webhookEmailVal) webhookEmailVal.textContent = activeSession.email;
-            navigateToStep(2);
-        } else {
-            callAPI('/api/user-session')
-                .then(data => {
-                    if (data.logged_in && data.user) {
-                        userState.name = data.user.name;
-                        userState.email = data.user.email;
-                        userState.role = data.user.role || 'learner';
-                        if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
-                        navigateToStep(2);
-                    }
-                })
-                .catch(() => {});
-        }
+        // Verify real server session before jumping to Step 2
+        callAPI('/api/user-session')
+            .then(data => {
+                if (data.logged_in && data.user) {
+                    userState.name = data.user.name;
+                    userState.email = data.user.email;
+                    userState.role = data.user.role || 'learner';
+                    if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
+                    navigateToStep(2);
+                } else {
+                    localStorage.removeItem('userSession');
+                    activeSession = null;
+                    updateAuthUI(null);
+                    navigateToStep(1);
+                }
+            })
+            .catch(() => {});
 
         // STEP 2: Timezone and dynamic scheduling slot database checking
         if (backToStep1) {

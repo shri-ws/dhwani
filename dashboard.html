@@ -1203,25 +1203,17 @@
           localStorage.setItem('userSession', JSON.stringify(data.user));
           renderPortalView(data.user);
         } else {
-          // Fallback to local storage for dev preview
-          activeUserSession = JSON.parse(localStorage.getItem('userSession'));
-          if (activeUserSession) {
-            renderPortalView(activeUserSession);
-          } else {
-            document.getElementById('sandbox-login-card').classList.remove('hidden');
-            initGoogleSignInWidget();
-          }
-        }
-      })
-      .catch(() => {
-        // Fallback offline
-        activeUserSession = JSON.parse(localStorage.getItem('userSession'));
-        if (activeUserSession) {
-          renderPortalView(activeUserSession);
-        } else {
+          localStorage.removeItem('userSession');
+          activeUserSession = null;
           document.getElementById('sandbox-login-card').classList.remove('hidden');
           initGoogleSignInWidget();
         }
+      })
+      .catch(() => {
+        localStorage.removeItem('userSession');
+        activeUserSession = null;
+        document.getElementById('sandbox-login-card').classList.remove('hidden');
+        initGoogleSignInWidget();
       });
       
       // Bind Log Out
@@ -1433,16 +1425,19 @@
 
     // Google Sign-In Initialization
     function initGoogleSignInWidget() {
+      const container = document.getElementById('google-signin-container');
+      if (!container) return;
       if (window.google) {
         callAPI('/api/config')
           .then(config => {
             if (!config.google_client_id) return;
+            container.innerHTML = '';
             google.accounts.id.initialize({
               client_id: config.google_client_id,
               callback: handleGoogleAuthCallback
             });
             google.accounts.id.renderButton(
-              document.getElementById('google-signin-container'),
+              container,
               { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: "240" }
             );
           })
@@ -1470,6 +1465,7 @@
           name: data.user.name,
           email: data.user.email,
           role: data.user.role,
+          has_paid: !!data.user.has_paid,
           avatar_url: data.user.avatar_url,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
           planName: '3-Day Pass',
@@ -1506,6 +1502,7 @@
             name: data.user.name,
             email: data.user.email,
             role: data.user.role,
+            has_paid: !!data.user.has_paid,
             avatar_url: data.user.avatar_url,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
             planName: '3-Day Pass',

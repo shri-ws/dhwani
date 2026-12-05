@@ -42,31 +42,58 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. User Authentication Sync
+    // 3. User Authentication Sync (synced with server session + userSession)
     const headerLogoutBtn = document.getElementById('header-logout-btn');
     const headerLoginTrigger = document.getElementById('header-login-trigger');
     const loggedOutActions = document.getElementById('logged-out-actions');
     const userProfileMenu = document.getElementById('user-profile-menu');
     const headerUsername = document.getElementById('header-username');
+    const apiBase = window.API_BASE_URL || '';
 
-    // Load auth status
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    if (isLoggedIn) {
-        if (loggedOutActions) loggedOutActions.style.display = 'none';
-        if (userProfileMenu) userProfileMenu.style.display = 'block';
-        if (headerUsername) {
-            headerUsername.textContent = localStorage.getItem('username') || 'Student';
+    function applyHeaderAuth(session) {
+        if (session && session.email) {
+            if (loggedOutActions) loggedOutActions.style.display = 'none';
+            if (userProfileMenu) userProfileMenu.style.display = 'block';
+            if (headerUsername) {
+                headerUsername.textContent = (session.name || 'Student').split(' ')[0];
+            }
+        } else {
+            if (loggedOutActions) loggedOutActions.style.display = 'flex';
+            if (userProfileMenu) userProfileMenu.style.display = 'none';
         }
-    } else {
-        if (loggedOutActions) loggedOutActions.style.display = 'flex';
-        if (userProfileMenu) userProfileMenu.style.display = 'none';
     }
+
+    let cachedSession = null;
+    try { cachedSession = JSON.parse(localStorage.getItem('userSession')); } catch (e) {}
+    applyHeaderAuth(cachedSession);
+
+    fetch(`${apiBase}/api/user-session`, { credentials: 'include' })
+        .then(r => r.ok ? r.json() : { logged_in: false })
+        .then(data => {
+            if (data.logged_in && data.user) {
+                const synced = {
+                    name: data.user.name,
+                    email: data.user.email,
+                    role: data.user.role || 'learner',
+                    has_paid: !!data.user.has_paid
+                };
+                localStorage.setItem('userSession', JSON.stringify(synced));
+                applyHeaderAuth(synced);
+            } else {
+                localStorage.removeItem('userSession');
+                applyHeaderAuth(null);
+            }
+        })
+        .catch(() => {});
 
     if (headerLogoutBtn) {
         headerLogoutBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            localStorage.setItem('isLoggedIn', 'false');
-            window.location.reload();
+            fetch(`${apiBase}/api/logout`, { method: 'POST', credentials: 'include' })
+                .finally(() => {
+                    localStorage.removeItem('userSession');
+                    window.location.reload();
+                });
         });
     }
 
