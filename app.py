@@ -164,8 +164,22 @@ def visitor_country(req):
     return ""
 
 
-def currency_for_visitor(req):
-    return "INR" if visitor_country(req) == "IN" else "USD"
+EURO_COUNTRIES = {"EU", "AT", "BE", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"}
+COUNTRY_TO_CURRENCY = {"IN": "INR", "GB": "GBP", "CA": "CAD", "AU": "AUD", "AE": "AED", "SG": "SGD"}
+CURRENCY_SYMBOLS = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "CAD": "CA$", "AUD": "A$", "AED": "AED ", "SGD": "S$"}
+CURRENCY_RATES = {"USD": 1.0, "EUR": 0.92, "GBP": 0.78, "CAD": 1.38, "AUD": 1.54, "AED": 3.67, "SGD": 1.34}
+
+
+def currency_for_country(cc):
+    cc = (cc or "").strip().upper()
+    if cc in EURO_COUNTRIES:
+        return "EUR"
+    return COUNTRY_TO_CURRENCY.get(cc, "USD")
+
+
+def currency_for_visitor(req, override_country=""):
+    cc = (override_country or "").strip().upper() or visitor_country(req)
+    return currency_for_country(cc)
 
 
 def price_for_plan(plan_name, currency):
@@ -174,13 +188,16 @@ def price_for_plan(plan_name, currency):
             return PLAN_PRICING_INR[plan_name]
         usd = PLAN_PRICING_USD.get(plan_name, 50.00)
         return round(usd * (2997.0 / 50.0))
-    return PLAN_PRICING_USD.get(plan_name, 50.00)
+    usd = PLAN_PRICING_USD.get(plan_name, 50.00)
+    rate = CURRENCY_RATES.get(currency, 1.0)
+    return round(usd * rate) if rate != 1.0 else usd
 
 
 def price_from_usd(usd_amount, currency):
     if currency == "INR":
         return round(float(usd_amount) * (2997.0 / 50.0))
-    return float(usd_amount)
+    rate = CURRENCY_RATES.get(currency, 1.0)
+    return round(float(usd_amount) * rate) if rate != 1.0 else float(usd_amount)
 
 
 def is_test_promo_valid(email, promo_code):
@@ -454,8 +471,9 @@ def send_whatsapp_notification(name, email, slots, tz):
 
 @app.route('/api/config', methods=['GET'])
 def get_config():
-    currency = currency_for_visitor(request)
-    cc = visitor_country(request)
+    override_cc = (request.args.get('country') or '').strip().upper()
+    cc = override_cc or visitor_country(request)
+    currency = currency_for_country(cc)
     return jsonify({
         'google_client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
         'razorpay_key_id': razorpay_key_id,
@@ -464,10 +482,10 @@ def get_config():
         'seats': get_seat_availability(),
         'pricing': {
             'currency': currency,
-            'symbol': '₹' if currency == 'INR' else '$',
-            'hourly_rate': 999 if currency == 'INR' else 16.67,
-            'trial_pass': 2997 if currency == 'INR' else 50,
-            'certification_year': 155844 if currency == 'INR' else 2600,
+            'symbol': CURRENCY_SYMBOLS.get(currency, '$'),
+            'hourly_rate': 999 if currency == 'INR' else round(16.67 * CURRENCY_RATES.get(currency, 1.0), 2),
+            'trial_pass': price_for_plan('3-Day Pass', currency),
+            'certification_year': price_for_plan('Certification Year', currency),
         }
     })
 
@@ -594,8 +612,9 @@ def create_razorpay_order():
     timezone = data.get('timezone')
     plan_name = data.get('plan_name')
     promo_code = data.get('promo_code', '')
+    selected_country = (data.get('country') or '').strip().upper()
     
-    currency = currency_for_visitor(request)
+    currency = currency_for_visitor(request, selected_country)
     price_amount = price_for_plan(plan_name, currency)
     if is_test_promo_valid(email, promo_code):
         currency = 'INR'
