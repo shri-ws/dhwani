@@ -346,6 +346,11 @@
       outline: none;
       font-size: 0.85rem;
     }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 900px) {
+      .admin-layout, .dashboard-grid { grid-template-columns: 1fr !important; }
+    }
   </style>
 </head>
 <body>

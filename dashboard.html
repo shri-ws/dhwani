@@ -393,6 +393,14 @@
       background: none;
       color: var(--jasmine-dim);
     }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .card, .modal-card { max-width: 100%; box-sizing: border-box; }
+    table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 768px) {
+      main { padding: 16px 12px !important; }
+      #reschedule-grid-container { grid-template-columns: 1fr !important; gap: 14px !important; }
+      #resched-slots-wrapper { max-height: none !important; overflow-y: visible !important; }
+    }
   </style>
 </head>
 <body>
