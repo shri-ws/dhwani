@@ -117,14 +117,14 @@ PLAN_PRICING_USD = {
 }
 
 PLAN_PRICING_INR = {
-    '3-Day Trial': 1497,
-    '3-Day Pass': 1497,
-    'Trial Class': 1497,
-    'Trial Pass': 1497,
-    'Single Class': 499,
-    'Weekly Class': 1996,
-    'Certification Year': 47904,
-    '1-Year Course': 47904,
+    '3-Day Trial': 2997,
+    '3-Day Pass': 2997,
+    'Trial Class': 2997,
+    'Trial Pass': 2997,
+    'Single Class': 999,
+    'Weekly Class': 3996,
+    'Certification Year': 95904,
+    '1-Year Course': 95904,
 }
 
 
@@ -173,13 +173,13 @@ def price_for_plan(plan_name, currency):
         if plan_name in PLAN_PRICING_INR:
             return PLAN_PRICING_INR[plan_name]
         usd = PLAN_PRICING_USD.get(plan_name, 50.00)
-        return round(usd * (1497.0 / 50.0))
+        return round(usd * (2997.0 / 50.0))
     return PLAN_PRICING_USD.get(plan_name, 50.00)
 
 
 def price_from_usd(usd_amount, currency):
     if currency == "INR":
-        return round(float(usd_amount) * (1497.0 / 50.0))
+        return round(float(usd_amount) * (2997.0 / 50.0))
     return float(usd_amount)
 
 
@@ -410,9 +410,9 @@ def get_config():
         'pricing': {
             'currency': currency,
             'symbol': '₹' if currency == 'INR' else '$',
-            'hourly_rate': 499 if currency == 'INR' else 16.67,
-            'trial_pass': 1497 if currency == 'INR' else 50,
-            'certification_year': 47904 if currency == 'INR' else 1599,
+            'hourly_rate': 999 if currency == 'INR' else 16.67,
+            'trial_pass': 2997 if currency == 'INR' else 50,
+            'certification_year': 95904 if currency == 'INR' else 1599,
         }
     })
 

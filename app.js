@@ -576,8 +576,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function applyVisitorPricingUI() {
             const isINR = visitorCurrency === 'INR';
-            const trialLabel = isINR ? '₹1,497 (₹499/hr)' : '$50';
-            const certLabel = isINR ? '₹47,904' : '$1,599';
+            const trialLabel = isINR ? '₹2,997 (₹999/hr)' : '$50';
+            const certLabel = isINR ? '₹95,904 (Annual)' : '$1,599';
             priceOptions.forEach(card => {
                 const span = card.querySelector('span');
                 if (!span) return;
@@ -966,7 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const displayAmt = formatVisitorAmount(visitorPricing.certification_year);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
-                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Pay Annual Fee (EMI Available)';
                 } else if (price === 'local') {
                     updateLocalSelection();
                 }
