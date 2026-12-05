@@ -105,7 +105,7 @@
 
         <div class="social-grid">
             <!-- Course 1 -->
-            <div class="social-card reveal">
+            <div class="social-card reveal" style="cursor:pointer;" onclick="openCurriculumModal('track-adavus')">
                 <div class="card-media">
                     <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
                     <img src="mudra_kartarimukha.jpg" alt="Bharatanatyam Adavus - mudra" loading="lazy">
@@ -114,11 +114,12 @@
                     <div class="card-tag">Foundation Track</div>
                     <h3 class="card-title">Bharatanatyam Adavus</h3>
                     <p class="card-desc">Master classical mudras, rhythmic footwork (Adavus), and expressive posture alignment gestures under direct mentorship.</p>
+                    <div style="margin-top:12px; font-size:0.82rem; color:var(--gold-bright);">View Full Details →</div>
                 </div>
             </div>
 
             <!-- Course 2 -->
-            <div class="social-card reveal">
+            <div class="social-card reveal" style="cursor:pointer;" onclick="openCurriculumModal('track-abhinaya')">
                 <div class="card-media">
                     <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
                     <img src="reel_abhinaya.jpg" alt="Bharatanatyam Abhinaya - expression" loading="lazy">
@@ -127,11 +128,12 @@
                     <div class="card-tag">Expression Track</div>
                     <h3 class="card-title">Bharatanatyam Abhinaya</h3>
                     <p class="card-desc">Discover the historical storytelling aspects, focusing on swift spins, expressive eyes, and emotional dramatic communication.</p>
+                    <div style="margin-top:12px; font-size:0.82rem; color:var(--gold-bright);">View Full Details →</div>
                 </div>
             </div>
 
             <!-- Course 3 -->
-            <div class="social-card reveal">
+            <div class="social-card reveal" style="cursor:pointer;" onclick="openCurriculumModal('track-margam')">
                 <div class="card-media">
                     <!-- Replaced icon placeholder with an aesthetic photograph (size adjusted via CSS) -->
                     <img src="reel_recital.jpg" alt="Bharatanatyam Margam - performance" loading="lazy">
@@ -140,8 +142,33 @@
                     <div class="card-tag">Performance Track</div>
                     <h3 class="card-title">Bharatanatyam Margam</h3>
                     <p class="card-desc">Prepare for your traditional recital, blending Indian classical alignment elements with complex rhythmic floor choreographies.</p>
+                    <div style="margin-top:12px; font-size:0.82rem; color:var(--gold-bright);">View Full Details →</div>
                 </div>
             </div>
+        </div>
+
+        <!-- 8-Year Bhatkhande University, Lucknow Bharatanatyam Curriculum -->
+        <div class="section-head reveal" style="margin-top: 80px;">
+            <span class="eyebrow">Bhatkhande Sanskriti Vishwavidyalaya, Lucknow</span>
+            <h2>8-Year Bharatanatyam Syllabus</h2>
+            <p style="color:var(--jasmine-dim); font-size:0.95rem; margin-top:8px;">Click any year below to view its complete Practical &amp; Theory curriculum.</p>
+        </div>
+
+        <div id="bhatkhande-years-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:22px;"></div>
+
+        <!-- Curriculum Detail Modal -->
+        <div id="curriculum-modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeCurriculumModal()">
+          <div class="modal" role="dialog" style="max-width:640px; width:92%; max-height:85vh; overflow-y:auto; background:var(--panel, #220e12); color:var(--jasmine, #fcedc5); border:1px solid var(--border); padding:28px; border-radius:14px;">
+            <button type="button" onclick="closeCurriculumModal()" aria-label="Close" style="float:right; background:none; border:none; font-size:22px; color:var(--jasmine); cursor:pointer;">&times;</button>
+            <div id="cm-tag" style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--gold-bright); margin-bottom:6px;"></div>
+            <h3 id="cm-title" style="font-family:'Marcellus',serif; margin:0 0 12px; color:var(--jasmine);"></h3>
+            <p id="cm-overview" style="color:var(--jasmine-dim); font-size:0.92rem; line-height:1.6; margin-bottom:18px;"></p>
+            <div id="cm-body" style="font-size:0.9rem; line-height:1.65; color:var(--jasmine);"></div>
+            <div style="margin-top:22px; display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" onclick="closeCurriculumModal()">Close</button>
+              <a href="register.html" class="btn btn-primary" data-trial-cta>Book 3-Day Trial</a>
+            </div>
+          </div>
         </div>
 
         <div style="text-align: center; margin-top: 60px; max-width: 600px; margin-left: auto; margin-right: auto;">
@@ -190,6 +217,214 @@
         entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
       }, {threshold:.12});
       document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+      const CURRICULUM_DATA = {
+        'track-adavus': {
+          tag: 'Foundation Track',
+          title: 'Bharatanatyam Adavus',
+          overview: 'Builds core stamina, araimandi posture, rhythmic precision across three Kalas (tempos), and classical mudra vocabulary.',
+          practical: [
+            'Warm-up conditioning, Aramandi & Muzhumandi posture alignment',
+            'Tatta, Natta, Visharu, Tatti Metti, Teermanam & Nadai Adavus in 3 Kalas',
+            'Shiro, Drishti & Griva Bhedas (head, eye, and neck movements)',
+            'Asamyuta & Samyuta Hastas (single & double hand gestures) and Sapta Talas'
+          ],
+          theory: [
+            'Origins of Bharatanatyam and Natya Shastra / Abhinaya Darpana fundamentals',
+            'Definitions of Nritta, Nritya, and Natya; South Indian Tala & Pancha Jati system'
+          ]
+        },
+        'track-abhinaya': {
+          tag: 'Expression Track',
+          title: 'Bharatanatyam Abhinaya',
+          overview: 'Develops expressive storytelling through facial nuance, Navarasas, Hasta Viniyoga, and classical Padams & Shabdams.',
+          practical: [
+            'Asamyuta & Samyuta Hasta Viniyoga (contextual hand-gesture applications)',
+            'Pada & Mandala Bhedas (footwork and stance transitions)',
+            'Pushpanjali, Shabdam, Padam, Javali, and Slokam repertoire'
+          ],
+          theory: [
+            'Four-fold Abhinaya: Angika, Vachika, Aharya, and Satvika',
+            'Navarasas (nine emotions), Nayak-Nayika Bheda, and Ramayana/Mahabharata themes'
+          ]
+        },
+        'track-margam': {
+          tag: 'Performance Track',
+          title: 'Bharatanatyam Margam',
+          overview: 'Prepares dancers for full solo concert presentation (Margam & Arangetram) with complex Varnam, Tillana, and Manodharma.',
+          practical: [
+            'Full traditional Margam: Alarippu, Jatiswaram, Shabdam, Varnam, Padam, Tillana',
+            'Complex Korvais, Jati permutations, and rhythmic Nattuvangam coordination',
+            'Stage presence, Manodharma (improvisation), and recital stamina'
+          ],
+          theory: [
+            'Contribution of the Tanjore Quartet and major Banis (Pandanallur, Vazhuvoor, Thanjavur, Mysore)',
+            'Comparative study of Natya Shastra, Abhinaya Darpana, and Hindustani vs Carnatic Talas'
+          ]
+        },
+        'year-1': {
+          tag: 'Year 1 · Prathama Part 1',
+          title: '1st Year — Foundation & Adavus',
+          overview: 'Pure practical grounding in Bharatanatyam body conditioning, basic steps in three speeds, and fundamental Bhedas.',
+          practical: [
+            'Basic Bharatanatyam physical conditioning and Aramandi posture exercises',
+            'Practice of fundamental Adavus in three Kalas (Vilambit, Madhya, Drut)',
+            'Drishti Bheda (eye), Griva Bheda (neck), and Shiro Bheda (head) movements',
+            'Introduction to Sapta Talas (7 Talas) and Pancha Jatis'
+          ],
+          theory: [
+            'Practical-only foundational year (formal written theory begins in Year 2)'
+          ]
+        },
+        'year-2': {
+          tag: 'Year 2 · Prathama Part 2',
+          title: '2nd Year — Hastas, Alarippu & Jathiswaram',
+          overview: 'Introduces classical hand gestures, foundational concert pieces, and core South Indian dance theory.',
+          practical: [
+            'Asamyukta Hastas (single-hand) and Samyukta Hastas (double-hand gestures)',
+            'Nadai Adavus and clapping practice for Sapta Talas across 5 Jatis',
+            'Repertoire: Alarippu (Tisram) and Jathiswaram'
+          ],
+          theory: [
+            'Mythological origin of Indian dance; definitions of Nritta, Nritya, and Natya',
+            'Overview of India\'s major classical dance forms and South Indian Tala system',
+            'Introduction to Abhinaya Darpana and contribution of the Tanjore Quartet',
+            'Writing basic bols and talas in South Indian notation'
+          ]
+        },
+        'year-3': {
+          tag: 'Year 3 · Madhyama Part 1',
+          title: '3rd Year — Viniyoga, Shabdam & Padams',
+          overview: 'Intermediate expressive repertoire with Pada Bhedas, Pushpanjali, Shabdam, and Padams alongside Natya Shastra study.',
+          practical: [
+            'Revision of Year 1–2 Adavus and Hastas',
+            'Asamyukta Hasta Viniyoga (1 to 10) and Pada Bhedas',
+            'Repertoire: Pushpanjali (1), Shabdam (1), and Padam (2)'
+          ],
+          theory: [
+            'Brief study of Natya Shastra and basic knowledge of North Indian Talas',
+            'Mahabharata narrative themes in dance and major Bharatanatyam Banis',
+            'Study of Tandava (Shiva\'s cosmic dance) and life sketch of Rukmini Devi Arundale',
+            'South Indian notation writing for intermediate compositions'
+          ]
+        },
+        'year-4': {
+          tag: 'Year 4 · Madhyama Part 2',
+          title: '4th Year — Mandala Bheda, Tillana & Kirtanam',
+          overview: 'Completes Asamyukta Hasta Viniyoga and introduces rhythmic Tillana and devotional Kirtanam repertoire.',
+          practical: [
+            'Completion of all Asamyukta Hasta Viniyoga and Mandala Bheda (stances)',
+            'Repertoire: Padam (1), Tillana (1), and Kirtanam (1)'
+          ],
+          theory: [
+            'Deeper study of Natya Shastra features and North Indian Talas',
+            'Ramayana and Mahabharata themes in classical dance',
+            'Origin and history of Bharatanatyam; definitions of Tandava and Lasya',
+            'Biographies of T. Balasaraswati and Rukmini Devi Arundale'
+          ]
+        },
+        'year-5': {
+          tag: 'Year 5 · Visharad Part 1',
+          title: '5th Year — Varnam & Navarasas',
+          overview: 'Diploma-level transition featuring the centerpiece Varnam, Ashtapadi/Kshetriya Padam, and deep Abhinaya theory.',
+          practical: [
+            'Devata Hastas, Jatiya Hastas, and Bandhava Hastas',
+            'Repertoire: Varnam (1), Kirtanam / Javali / Padam (1), Kshetriya Padam or Ashtapadi (1), Slokam (1)'
+          ],
+          theory: [
+            'Four-fold Abhinaya (Angika, Vachika, Aharya, Satvika) and the Navarasas',
+            'Comparative study of major Indian classical dance styles',
+            'Historical outline (Chola & Pallava periods) and stories of Shiva\'s Tandavas',
+            'Comparative study of North and South Indian Tala systems'
+          ]
+        },
+        'year-6': {
+          tag: 'Year 6 · Visharad Part 2',
+          title: '6th Year — Complete Visharad Repertoire',
+          overview: 'Full Visharad graduation-level repertoire with Dashavatara/Navagraha Hastas and classical text comparisons.',
+          practical: [
+            'Dashavatara Hastas and Navagraha Hastas',
+            'Repertoire: Kautuvam (1), Jatiswaram (1), Shabdam (1), Javali/Padam (1), Kshetriya Padam/Ashtapadi (1), Tillana (1), Slokam (1)'
+          ],
+          theory: [
+            'Comparative study of Abhinaya Darpana and Natya Shastra',
+            'Devadasi tradition, Indian Dance Renaissance, and historical evolution of Bharatanatyam',
+            'Krishna themes (Ras Lila, Kaliya Mardana) and Nayak-Nayika Bheda',
+            'Allied forms: Bhagavata Mela, Yakshagana, and Chhau'
+          ]
+        },
+        'year-7': {
+          tag: 'Year 7 · Nipun Part 1',
+          title: '7th Year — Advanced Margam & Banis',
+          overview: 'Master-level execution of traditional Margam, complex Korvais, and deep historical/stylistic analysis.',
+          practical: [
+            'Master-level execution of full Margam items with intricate Korvais and Jati variations',
+            'Advanced Ashtapadis, multi-layered Abhinaya, and self-Nattuvangam / Solkattu practice'
+          ],
+          theory: [
+            'Rasa-Sutra of Bharata Muni and structural analysis of a traditional Margam',
+            'In-depth study of regional Banis (Pandanallur, Vazhuvoor, Thanjavur, Mysore)',
+            'Historical critique of temple dance traditions and social transformations'
+          ]
+        },
+        'year-8': {
+          tag: 'Year 8 · Nipun Part 2',
+          title: '8th Year — Arangetram & Manodharma Mastery',
+          overview: 'Final mastery level focused on solo Arangetram stage readiness, spontaneous improvisation, and choreography.',
+          practical: [
+            'Full solo stage performance mastery (Arangetram standard)',
+            'Spontaneous improvisational Abhinaya & rhythm (Manodharma)',
+            'Complex Tala structures and original classical choreography'
+          ],
+          theory: [
+            'Research-level analysis of Bharatanatyam evolution and contemporary global presentation',
+            'Lineages, pedagogy, and stylistic contributions of legendary Gurus'
+          ]
+        }
+      };
+
+      const yearsGrid = document.getElementById('bhatkhande-years-grid');
+      if (yearsGrid) {
+        for (let y = 1; y <= 8; y++) {
+          const item = CURRICULUM_DATA[`year-${y}`];
+          const card = document.createElement('div');
+          card.className = 'social-card';
+          card.style.cssText = 'cursor:pointer; padding:22px; display:flex; flex-direction:column; justify-content:space-between;';
+          card.onclick = () => openCurriculumModal(`year-${y}`);
+          card.innerHTML = `
+            <div>
+              <div class="card-tag">${item.tag}</div>
+              <h3 class="card-title" style="margin:6px 0 10px;">${item.title}</h3>
+              <p class="card-desc" style="margin:0;">${item.overview}</p>
+            </div>
+            <div style="margin-top:16px; font-size:0.82rem; color:var(--gold-bright);">View Year ${y} Syllabus →</div>
+          `;
+          yearsGrid.appendChild(card);
+        }
+      }
+
+      function openCurriculumModal(key) {
+        const item = CURRICULUM_DATA[key];
+        if (!item) return;
+        document.getElementById('cm-tag').textContent = item.tag;
+        document.getElementById('cm-title').textContent = item.title;
+        document.getElementById('cm-overview').textContent = item.overview;
+        document.getElementById('cm-body').innerHTML = `
+          <div style="margin-bottom:14px;">
+            <strong style="color:var(--gold-bright); display:block; margin-bottom:6px;">Practical</strong>
+            <ul style="margin:0; padding-left:18px;">${item.practical.map(p => `<li style="margin-bottom:4px;">${p}</li>`).join('')}</ul>
+          </div>
+          <div>
+            <strong style="color:var(--gold-bright); display:block; margin-bottom:6px;">Theory</strong>
+            <ul style="margin:0; padding-left:18px;">${item.theory.map(t => `<li style="margin-bottom:4px;">${t}</li>`).join('')}</ul>
+          </div>
+        `;
+        document.getElementById('curriculum-modal-backdrop').classList.add('active');
+      }
+
+      function closeCurriculumModal() {
+        document.getElementById('curriculum-modal-backdrop').classList.remove('active');
+      }
     </script>
     <script src="config.js"></script>
     <script src="subpage.js?v=1.3"></script>
