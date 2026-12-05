@@ -724,7 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let visitorCountry = '';
         let visitorCurrency = 'USD';
-        let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 2600, hourly_rate: 16.67 };
+        let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 2999, hourly_rate: 19.22 };
         const EURO_SET = new Set(['EU','AT','BE','HR','CY','EE','FI','FR','DE','GR','IE','IT','LV','LT','LU','MT','NL','PT','SK','SI','ES']);
         const bookingCountrySelect = document.getElementById('booking-country-select');
 
@@ -751,11 +751,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const span = card.querySelector('span');
                 if (!span) return;
                 if (card.dataset.price === '50') span.textContent = trialLabel;
-                if (card.dataset.price === '2600') span.textContent = certLabel;
+                if (card.dataset.price === '2999') span.textContent = certLabel;
             });
             const activeCard = document.querySelector('.pricing-card-option.active');
             const p = activeCard ? activeCard.dataset.price : '50';
-            const amt = p === '2600' ? visitorPricing.certification_year : visitorPricing.trial_pass;
+            const amt = p === '2999' ? visitorPricing.certification_year : visitorPricing.trial_pass;
             const displayAmt = appliedPromoCode ? '₹1.00' : formatVisitorAmount(amt);
             const currCode = appliedPromoCode ? 'INR' : visitorCurrency;
             userState.selectedPlanPrice = displayAmt;
@@ -1203,7 +1203,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     updateSubmitPaymentButtonLabel(displayAmt, appliedPromoCode ? 'INR' : visitorCurrency);
-                } else if (price === '2600') {
+                } else if (price === '2999') {
                     userState.selectedPlanName = name;
                     const displayAmt = appliedPromoCode ? '₹1.00' : formatVisitorAmount(visitorPricing.certification_year);
                     userState.selectedPlanPrice = displayAmt;

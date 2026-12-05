@@ -112,8 +112,8 @@ PLAN_PRICING_USD = {
     'Trial Pass': 50.00,
     'Single Class': 20.00,
     'Weekly Class': 75.00,
-    'Certification Year': 2600.00,
-    '1-Year Course': 2600.00,
+    'Certification Year': 2999.00,
+    '1-Year Course': 2999.00,
 }
 
 PLAN_PRICING_INR = {
@@ -493,7 +493,7 @@ def get_config():
         'pricing': {
             'currency': currency,
             'symbol': CURRENCY_SYMBOLS.get(currency, '$'),
-            'hourly_rate': 999 if currency == 'INR' else round(16.67 * CURRENCY_RATES.get(currency, 1.0), 2),
+            'hourly_rate': 999 if currency == 'INR' else round(19.22 * CURRENCY_RATES.get(currency, 1.0), 2),
             'trial_pass': price_for_plan('3-Day Pass', currency),
             'certification_year': price_for_plan('Certification Year', currency),
         }
