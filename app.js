@@ -721,7 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let visitorCurrency = 'USD';
-        let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 1599, hourly_rate: 16.67 };
+        let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 2600, hourly_rate: 16.67 };
 
         function formatVisitorAmount(usdOrInrAmount) {
             return visitorCurrency === 'INR'
@@ -732,17 +732,17 @@ document.addEventListener('DOMContentLoaded', () => {
         function applyVisitorPricingUI() {
             const isINR = visitorCurrency === 'INR';
             const trialLabel = isINR ? '₹2,997 (₹999/hr)' : '$50';
-            const certLabel = isINR ? '₹95,904 (Annual)' : '$1,599';
+            const certLabel = isINR ? '₹1,55,844 (Annual)' : '$2,600';
             priceOptions.forEach(card => {
                 const span = card.querySelector('span');
                 if (!span) return;
                 if (card.dataset.price === '50') span.textContent = trialLabel;
-                if (card.dataset.price === '1599') span.textContent = certLabel;
+                if (card.dataset.price === '2600') span.textContent = certLabel;
             });
             if (checkoutAmountDisplay) {
                 const activeCard = document.querySelector('.pricing-card-option.active');
                 const p = activeCard ? activeCard.dataset.price : '50';
-                if (p === '1599') {
+                if (p === '2600') {
                     checkoutAmountDisplay.textContent = formatVisitorAmount(visitorPricing.certification_year);
                 } else if (p === '50') {
                     checkoutAmountDisplay.textContent = formatVisitorAmount(visitorPricing.trial_pass);
@@ -1117,14 +1117,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
-                } else if (price === '1599') {
+                } else if (price === '2600') {
                     userState.selectedPlanName = name;
                     const displayAmt = formatVisitorAmount(visitorPricing.certification_year);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
-                } else if (price === 'local') {
-                    updateLocalSelection();
                 }
             });
         });

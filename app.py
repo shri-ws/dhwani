@@ -112,8 +112,8 @@ PLAN_PRICING_USD = {
     'Trial Pass': 50.00,
     'Single Class': 20.00,
     'Weekly Class': 75.00,
-    'Certification Year': 1599.00,
-    '1-Year Course': 1599.00,
+    'Certification Year': 2600.00,
+    '1-Year Course': 2600.00,
 }
 
 PLAN_PRICING_INR = {
@@ -123,8 +123,8 @@ PLAN_PRICING_INR = {
     'Trial Pass': 2997,
     'Single Class': 999,
     'Weekly Class': 3996,
-    'Certification Year': 95904,
-    '1-Year Course': 95904,
+    'Certification Year': 155844,
+    '1-Year Course': 155844,
 }
 
 
@@ -463,7 +463,7 @@ def get_config():
             'symbol': '₹' if currency == 'INR' else '$',
             'hourly_rate': 999 if currency == 'INR' else 16.67,
             'trial_pass': 2997 if currency == 'INR' else 50,
-            'certification_year': 95904 if currency == 'INR' else 1599,
+            'certification_year': 155844 if currency == 'INR' else 2600,
         }
     })
 
