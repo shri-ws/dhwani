@@ -209,6 +209,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Update login status and UI displays
     function updateAuthUI(session) {
+        const canAccessDashboard = !!(session && (session.role === 'admin' || session.role === 'trainer' || session.has_paid));
+        document.querySelectorAll('[data-dashboard-nav]').forEach(el => {
+            el.style.display = canAccessDashboard ? '' : 'none';
+        });
         if (session) {
             if (loggedOutActions) loggedOutActions.classList.add('hidden');
             if (userProfileMenu) userProfileMenu.classList.remove('hidden');
@@ -247,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (upgradePromoBox) upgradePromoBox.classList.remove('hidden');
             }
 
-            if (memberDashboard) memberDashboard.classList.remove('hidden');
+            if (memberDashboard) memberDashboard.classList.toggle('hidden', !canAccessDashboard);
         } else {
             if (loggedOutActions) loggedOutActions.classList.remove('hidden');
             if (userProfileMenu) userProfileMenu.classList.add('hidden');
@@ -315,13 +319,15 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(() => {});
 
-    // Profile Trigger -> open user's Dashboard directly
+    // Profile Trigger -> open Dashboard only if trial/course booked (or trainer/admin); else Book Trial
     if (profileTriggerBtn && userProfileMenu) {
         profileTriggerBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             const role = activeSession && activeSession.role;
-            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
+            if (role === 'admin') window.location.href = 'admin.html';
+            else if (role === 'trainer' || (activeSession && activeSession.has_paid)) window.location.href = 'dashboard.html';
+            else window.location.href = 'register.html';
         });
     }
 
@@ -1421,6 +1427,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 name: userState.name,
                 email: userState.email,
                 role: userState.role || 'learner',
+                has_paid: true,
                 timezone: userState.timezone,
                 slots: userState.selectedSlots,
                 planName: userState.selectedPlanName,

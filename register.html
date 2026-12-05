@@ -183,7 +183,7 @@
         <li><a href="index.html#founder">Founder</a></li>
         <li><a href="index.html#social">Watch</a></li>
         <li><a href="index.html#pricing">Pricing</a></li>
-        <li><a href="dashboard.html">Dashboard</a></li>
+        <li data-dashboard-nav style="display:none;"><a href="dashboard.html">Dashboard</a></li>
         <li><a href="careers.html">Careers</a></li>
       </ul>
 
@@ -198,7 +198,7 @@
             <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
           </button>
           <div class="profile-dropdown-content">
-            <a href="dashboard.html" id="dropdown-dash-link">Dashboard</a>
+            <a href="dashboard.html" id="dropdown-dash-link" data-dashboard-nav style="display:none;">Dashboard</a>
             <a href="#" id="header-logout-btn">Log Out</a>
           </div>
         </div>
@@ -214,7 +214,7 @@
       <a href="index.html#founder">Founder</a>
       <a href="index.html#social">Watch</a>
       <a href="index.html#pricing">Pricing</a>
-      <a href="dashboard.html">Dashboard</a>
+      <a href="dashboard.html" data-dashboard-nav style="display:none;">Dashboard</a>
       <a href="careers.html">Careers</a>
     </div>
   </div>
@@ -523,7 +523,7 @@
 <!-- Load Global Environment API Base Config -->
 <script src="config.js"></script>
 <!-- Bind Main Application Core Interactive Logic -->
-<script src="app.js?v=1.4"></script>
+<script src="app.js?v=1.5"></script>
 
 </body>
 </html>

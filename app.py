@@ -555,7 +555,7 @@ def google_auth():
             b_row = conn.execute('''
                 SELECT COUNT(*) as count 
                 FROM bookings 
-                WHERE user_email = ? AND payment_status = 'completed'
+                WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?)) AND payment_status = 'completed'
             ''', (email,)).fetchone()
             has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
             
@@ -1161,7 +1161,7 @@ def login():
             b_row = conn.execute('''
                 SELECT COUNT(*) as count 
                 FROM bookings 
-                WHERE user_email = ? AND payment_status = 'completed'
+                WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?)) AND payment_status = 'completed'
             ''', (user_row['email'],)).fetchone()
             has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
             
@@ -1216,7 +1216,7 @@ def user_session():
             b_row = conn.execute('''
                 SELECT COUNT(*) as count 
                 FROM bookings 
-                WHERE user_email = ? AND payment_status = 'completed'
+                WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?)) AND payment_status = 'completed'
             ''', (current_user.email,)).fetchone()
             has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
         conn.close()

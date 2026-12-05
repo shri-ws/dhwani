@@ -129,7 +129,7 @@
             <li><a href="index.html#founder">Founder</a></li>
             <li><a href="index.html#social">Watch</a></li>
             <li><a href="index.html#pricing">Pricing</a></li>
-            <li><a href="dashboard.html">Dashboard</a></li>
+            <li data-dashboard-nav style="display:none;"><a href="dashboard.html">Dashboard</a></li>
             <li><a href="careers.html" class="active">Careers</a></li>
           </ul>
           <div class="header-auth-controls">
@@ -144,7 +144,7 @@
                 <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
               </button>
               <div class="profile-dropdown-content">
-                <a href="dashboard.html" id="dropdown-dash-link">Dashboard</a>
+                <a href="dashboard.html" id="dropdown-dash-link" data-dashboard-nav style="display:none;">Dashboard</a>
                 <a href="#" id="header-logout-btn">Log Out</a>
               </div>
             </div>
@@ -158,7 +158,7 @@
           <a href="index.html#founder">Founder</a>
           <a href="index.html#social">Watch</a>
           <a href="index.html#pricing">Pricing</a>
-          <a href="dashboard.html">Dashboard</a>
+          <a href="dashboard.html" data-dashboard-nav style="display:none;">Dashboard</a>
           <a href="careers.html">Careers</a>
           <a href="register.html" class="cta-highlight" style="display:inline-block; width:fit-content; padding:8px 16px; border-radius:999px;">Book Trial ↗</a>
         </div>
@@ -293,6 +293,6 @@
         .catch(err => alert(err.message));
       }
     </script>
-    <script src="subpage.js?v=1.3"></script>
+    <script src="subpage.js?v=1.4"></script>
 </body>
 </html>

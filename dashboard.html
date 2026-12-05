@@ -401,6 +401,49 @@
       #reschedule-grid-container { grid-template-columns: 1fr !important; gap: 14px !important; }
       #resched-slots-wrapper { max-height: none !important; overflow-y: visible !important; }
     }
+    /* SCHEDULE CALENDAR */
+    .dash-cal-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .dash-cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 0.78rem; color: var(--gold-bright); font-weight: 600; margin-bottom: 6px; }
+    .dash-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .dash-cal-cell {
+      min-height: 68px;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--jasmine-dim);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .dash-cal-cell.empty { background: transparent; border-color: transparent; }
+    .dash-cal-cell.has-class {
+      border-color: rgba(234, 203, 124, 0.65);
+      background: rgba(234, 203, 124, 0.12);
+      color: var(--jasmine);
+      cursor: pointer;
+    }
+    .dash-cal-cell.has-class:hover { border-color: var(--gold-bright); background: rgba(234, 203, 124, 0.2); }
+    .dash-cal-cell.selected { border: 2px solid var(--gold-bright); background: rgba(234, 203, 124, 0.24); }
+    .dash-cal-pill {
+      margin-top: 4px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: rgba(234, 203, 124, 0.22);
+      color: var(--gold-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 640px) {
+      .dash-cal-cell { min-height: 52px; padding: 4px; font-size: 0.72rem; }
+      .dash-cal-pill { font-size: 0.6rem; }
+    }
+
     @keyframes ctaShimmer {
       0% { transform: translateX(-160%) skewX(-22deg); }
       50%, 100% { transform: translateX(260%) skewX(-22deg); }
@@ -519,28 +562,14 @@
 
     <!-- 1. LEARNER VIEW -->
     <div class="hidden" id="learner-portal">
-      <!-- Payment Gating Card (Shown only to unpaid learners) -->
-      <div id="learner-unpaid-gate-card" class="card hidden" style="text-align: center; max-width: 500px; margin: 40px auto; padding: 40px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel);">
+      <!-- Booking Gating Card (Shown only when learner has NOT booked trial/course yet) -->
+      <div id="learner-unpaid-gate-card" class="card hidden" style="text-align: center; max-width: 540px; margin: 40px auto; padding: 40px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel);">
         <i class="fa-solid fa-lock" style="font-size: 3.5rem; color: var(--gold-bright); margin-bottom: 20px;"></i>
-        <h3 style="font-family:'Marcellus',serif; margin-bottom: 12px; color:var(--jasmine);">Activation Required</h3>
-        <p style="color: var(--jasmine-dim); font-size: 0.92rem; line-height: 1.6; margin-bottom: 30px;">
-          Welcome to Dhwani classical Bharatanatyam school! To schedule your 1-on-1 private lessons and access the guru selection directory, you must activate your account by purchasing the 3-Day Trial Pass.
+        <h3 style="font-family:'Marcellus',serif; margin-bottom: 12px; color:var(--jasmine);">Trial Booking Required</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.94rem; line-height: 1.65; margin-bottom: 26px;">
+          Dashboard entry is unlocked only after you book your Trial Class (or 1-Year Program). Book your 3 slots first — once confirmed, your trial sessions, class calendar, and schedule will appear here automatically.
         </p>
-        <div style="border: 1px solid var(--border); padding: 25px; border-radius: 12px; margin-bottom: 30px; background: rgba(0,0,0,0.15);">
-          <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--gold-bright); letter-spacing: 0.05em; font-family:'Space Grotesk',sans-serif; margin-bottom: 5px;">One-on-One Trial Pass</div>
-          <div id="unpaid-pass-price" style="font-size: 2.2rem; font-family:'Marcellus',serif; color: var(--jasmine); font-weight: 700; margin-bottom: 5px;">$50.00</div>
-          <div style="font-size: 0.8rem; color: var(--jasmine-dim);">Includes 3 private sessions with Carnatic-exposed gurus</div>
-        </div>
-        <div style="margin-bottom: 16px; text-align: left;">
-          <label for="dash-promo-code" style="font-size: 0.75rem; text-transform: uppercase; color: var(--gold-bright); display: block; margin-bottom: 6px;">Promo Code</label>
-          <div style="display: flex; gap: 8px;">
-            <input type="text" id="dash-promo-code" placeholder="Enter promo code" style="flex: 1; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-dark); color: var(--jasmine); font-family: inherit; font-size: 0.88rem;">
-            <button type="button" class="btn btn-outline" style="padding: 9px 14px;" onclick="applyDashPromo()">Apply</button>
-          </div>
-          <div id="dash-promo-status" style="font-size: 0.8rem; margin-top: 6px; color: var(--jasmine-dim);"></div>
-        </div>
-        <button class="btn btn-primary cta-highlight" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
-        <a href="register.html" class="btn btn-outline cta-highlight" style="width: 100%; padding: 12px; margin-top: 10px; display: inline-block; text-decoration: none; box-sizing: border-box;">Choose 3 Trial Slots & Book →</a>
+        <a href="register.html" class="btn btn-primary cta-highlight" style="width: 100%; padding: 14px; font-weight: 600; display: inline-block; text-decoration: none; box-sizing: border-box;">Book Your Trial Class & Choose Slots →</a>
       </div>
 
       <!-- Sub-Tabs Navigation for Learner Portal -->
@@ -600,10 +629,32 @@
           </div>
         </div>
 
+        <!-- Scheduled Classes Calendar -->
+        <div class="card" style="margin-bottom: 30px;">
+          <div class="dash-cal-header">
+            <div>
+              <h3 style="margin:0; font-family:'Marcellus', serif; color:var(--gold-bright);">Your Class Schedule Calendar</h3>
+              <div id="learner-cal-badge" style="font-size:0.82rem; color:var(--jasmine-dim); margin-top:4px;">Loading your class dates...</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" class="btn btn-outline" style="padding:6px 12px;" onclick="changeLearnerCalendarMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+              <strong id="learner-cal-title" style="min-width:140px; text-align:center; font-family:'Marcellus',serif; color:var(--jasmine);">Month Year</strong>
+              <button type="button" class="btn btn-outline" style="padding:6px 12px;" onclick="changeLearnerCalendarMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="dash-cal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="learner-cal-grid" class="dash-cal-grid"></div>
+          <div id="learner-cal-day-detail" style="margin-top:16px; padding:14px 16px; border-radius:8px; border:1px solid var(--border); background:rgba(255,255,255,0.02); font-size:0.88rem; color:var(--jasmine-dim);">
+            Click any highlighted class date above to view session details.
+          </div>
+        </div>
+
         <!-- Lesson slots and rescheduling -->
         <div class="card">
           <h3>Your Lesson Slots & Rescheduling</h3>
-          <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
+          <p id="learner-slots-note" style="color: var(--jasmine-dim); font-size: 0.85rem; margin-bottom: 20px;">
             Note: Trial pass classes must be completed within 30 days. You can reschedule any upcoming session up to 12 hours in advance.
           </p>
           <div class="table-container">
@@ -1670,6 +1721,143 @@
       }
     }
 
+    let learnerCalendarState = { year: new Date().getFullYear(), month: new Date().getMonth(), eventsByDate: {}, selectedKey: '' };
+
+    function parseBookingDate(str) {
+      if (!str) return null;
+      const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return null;
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function toDateKey(d) {
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${m}-${day}`;
+    }
+
+    function buildScheduleEvents(bookings) {
+      const eventsByDate = {};
+      if (!bookings || bookings.length === 0) return { eventsByDate, isOneYear: false, totalTarget: 0 };
+
+      const isOneYear = bookings.some(b => /certification|1-year|year/i.test(b.plan_name || ''));
+      const addEvent = (d, ev) => {
+        const key = toDateKey(d);
+        if (!eventsByDate[key]) eventsByDate[key] = [];
+        eventsByDate[key].push(ev);
+      };
+
+      if (isOneYear) {
+        const anchors = bookings
+          .map(b => ({ b, d: parseBookingDate(b.date) }))
+          .filter(x => x.d !== null)
+          .sort((a, b) => a.d - b.d);
+
+        let classNum = 0;
+        for (let week = 0; week < 52 && classNum < 156; week++) {
+          for (let i = 0; i < anchors.length && classNum < 156; i++) {
+            classNum++;
+            const d = new Date(anchors[i].d.getTime());
+            d.setDate(d.getDate() + week * 7);
+            const src = anchors[i].b;
+            addEvent(d, {
+              title: `1-Year Course · Class ${classNum} of 156`,
+              dateLabel: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+              time: src.time,
+              ist_time: src.ist_time,
+              status: week === 0 ? (src.class_status || 'scheduled') : 'scheduled',
+              bookingId: week === 0 ? src.id : null,
+              rawDate: src.date
+            });
+          }
+        }
+        return { eventsByDate, isOneYear: true, totalTarget: classNum || 156 };
+      }
+
+      bookings.forEach((b, idx) => {
+        const d = parseBookingDate(b.date);
+        if (!d) return;
+        addEvent(d, {
+          title: `Trial Session ${idx + 1} of ${bookings.length}`,
+          dateLabel: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+          time: b.time,
+          ist_time: b.ist_time,
+          status: b.class_status || 'scheduled',
+          bookingId: b.id,
+          rawDate: b.date
+        });
+      });
+      return { eventsByDate, isOneYear: false, totalTarget: bookings.length };
+    }
+
+    function renderLearnerCalendar() {
+      const grid = document.getElementById('learner-cal-grid');
+      const titleEl = document.getElementById('learner-cal-title');
+      if (!grid || !titleEl) return;
+
+      const { year, month, eventsByDate, selectedKey } = learnerCalendarState;
+      const monthStart = new Date(year, month, 1);
+      titleEl.textContent = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+
+      const firstDow = monthStart.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDow; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'dash-cal-cell empty';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(year, month, day);
+        const key = toDateKey(d);
+        const dayEvents = eventsByDate[key] || [];
+        const cell = document.createElement('div');
+        cell.className = `dash-cal-cell${dayEvents.length ? ' has-class' : ''}${selectedKey === key ? ' selected' : ''}`;
+        let inner = `<div style="font-weight:${dayEvents.length ? '700' : '500'};">${day}</div>`;
+        if (dayEvents.length) {
+          inner += dayEvents.slice(0, 2).map(ev => `<div class="dash-cal-pill">${ev.time}</div>`).join('');
+          cell.onclick = () => selectCalendarDay(key);
+        }
+        cell.innerHTML = inner;
+        grid.appendChild(cell);
+      }
+    }
+
+    function changeLearnerCalendarMonth(delta) {
+      const next = new Date(learnerCalendarState.year, learnerCalendarState.month + delta, 1);
+      learnerCalendarState.year = next.getFullYear();
+      learnerCalendarState.month = next.getMonth();
+      renderLearnerCalendar();
+    }
+
+    function selectCalendarDay(key) {
+      learnerCalendarState.selectedKey = key;
+      renderLearnerCalendar();
+      const detailEl = document.getElementById('learner-cal-day-detail');
+      if (!detailEl) return;
+      const list = learnerCalendarState.eventsByDate[key] || [];
+      if (!list.length) {
+        detailEl.textContent = 'No classes scheduled on this date.';
+        return;
+      }
+      detailEl.innerHTML = list.map(ev => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:6px 0;">
+          <div>
+            <strong style="color:var(--gold-bright);">${ev.title}</strong>
+            <div style="color:var(--jasmine); margin-top:2px;">${ev.dateLabel} · ${ev.time} (${ev.ist_time})</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge badge-${ev.status}">${ev.status}</span>
+            ${ev.bookingId && ev.status === 'scheduled' ? `<button class="action-btn btn-attend" onclick="openRescheduleModal(${ev.bookingId}, '${ev.rawDate}', '${ev.ist_time}')">Reschedule</button>` : ''}
+          </div>
+        </div>
+      `).join('<hr style="border:none; border-top:1px solid var(--border); margin:6px 0;">');
+    }
+
     function loadLearnerPortalData(session) {
       document.getElementById('learner-profile-name').textContent = session.name;
       document.getElementById('learner-profile-email').textContent = session.email;
@@ -1681,28 +1869,56 @@
         avatarBox.textContent = session.name.charAt(0).toUpperCase();
       }
 
-      // Fetch bookings from database (Trial slots)
+      // Fetch bookings from database (Trial slots / 1-Year anchor slots)
       callAPI(`/api/learner/trial-slots`)
       .then(data => {
         const bookings = (data.bookings || []).filter(b => b.payment_status === 'completed');
+        const schedule = buildScheduleEvents(bookings);
+        learnerCalendarState.eventsByDate = schedule.eventsByDate;
+
+        const firstKey = Object.keys(schedule.eventsByDate).sort()[0];
+        if (firstKey) {
+          const firstDate = parseBookingDate(firstKey);
+          if (firstDate) {
+            learnerCalendarState.year = firstDate.getFullYear();
+            learnerCalendarState.month = firstDate.getMonth();
+            learnerCalendarState.selectedKey = firstKey;
+          }
+        }
+        renderLearnerCalendar();
+        if (firstKey) selectCalendarDay(firstKey);
+
+        const calBadge = document.getElementById('learner-cal-badge');
+        if (calBadge) {
+          calBadge.textContent = schedule.isOneYear
+            ? `1-Year Program Calendar · ${schedule.totalTarget} classes scheduled (3 days/week across 52 weeks)`
+            : `3-Day Trial Schedule · ${bookings.length} private session${bookings.length === 1 ? '' : 's'} booked`;
+        }
+
+        const slotsNote = document.getElementById('learner-slots-note');
+        if (slotsNote) {
+          slotsNote.textContent = schedule.isOneYear
+            ? 'Your 1-Year Program repeats 3 days/week (156 classes/year) across 52 weeks as shown on the calendar above. Upcoming slots can be rescheduled up to 12 hours in advance.'
+            : 'Note: Trial pass classes must be completed within 30 days. You can reschedule any upcoming session up to 12 hours in advance.';
+        }
+
         const billingSummary = document.getElementById('learner-billing-summary');
         if (billingSummary) {
           if (bookings.length > 0) {
-            const firstPlan = bookings[0].plan_name || '3-Day Trial Pass';
+            const firstPlan = schedule.isOneYear ? '1-Year Course (156 Classes)' : (bookings[0].plan_name || '3-Day Trial Pass');
             const slotDates = bookings.map(b => `${b.date} (${b.time})`).join(', ');
             billingSummary.innerHTML = `
-              <div style="color: #8ce8a4; font-weight: 600;">Trial Status: Booked (${bookings.length} slot${bookings.length > 1 ? 's' : ''})</div>
+              <div style="color: #8ce8a4; font-weight: 600;">Status: Booked (${schedule.isOneYear ? '1-Year Program' : `${bookings.length} Trial Slot${bookings.length > 1 ? 's' : ''}`})</div>
               <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">${firstPlan} · ${slotDates}</div>
             `;
           } else {
             billingSummary.innerHTML = `
-              <div style="color: var(--gold-bright); font-weight: 600;">Trial Status: Not Booked Yet</div>
-              <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;"><a href="register.html" style="color:var(--gold-bright); text-decoration:underline;">Schedule your trial slots →</a></div>
+              <div style="color: var(--gold-bright); font-weight: 600;">Booking Active</div>
+              <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">View enrolled courses below</div>
             `;
           }
         }
         
-        let scheduled = 0;
         let attended = 0;
         let missed = 0;
 
@@ -1710,19 +1926,18 @@
         rowsContainer.innerHTML = '';
 
         if (bookings.length === 0) {
-          rowsContainer.innerHTML = `<tr><td colspan="6" style="text-align:center; font-style:italic; color:var(--jasmine-dim);">No active lessons found. Please schedule trial sessions from registration checkout step.</td></tr>`;
-          updateLearnerStats(0, 0, 0);
+          rowsContainer.innerHTML = `<tr><td colspan="6" style="text-align:center; font-style:italic; color:var(--jasmine-dim);">No slot bookings found yet.</td></tr>`;
+          updateLearnerStats(0, 0, 0, 0);
           return;
         }
 
         bookings.forEach((b, idx) => {
-          if (b.class_status === 'scheduled') scheduled++;
-          else if (b.class_status === 'attended') attended++;
+          if (b.class_status === 'attended') attended++;
           else if (b.class_status === 'missed') missed++;
 
           const row = document.createElement('tr');
           row.innerHTML = `
-            <td>Session ${idx + 1}</td>
+            <td>${schedule.isOneYear ? `Weekly Slot ${idx + 1}` : `Session ${idx + 1}`}</td>
             <td>${b.date}</td>
             <td style="color: var(--jasmine); font-weight:600;">${b.time}</td>
             <td>${b.ist_time}</td>
@@ -1734,21 +1949,21 @@
           rowsContainer.appendChild(row);
         });
 
-        updateLearnerStats(scheduled, attended, missed);
+        updateLearnerStats(schedule.totalTarget, attended, missed, schedule.totalTarget);
       })
       .catch(() => {
-        updateLearnerStats(0, 0, 0);
+        updateLearnerStats(0, 0, 0, 0);
       });
       
       // Also load enrollments
       loadLearnerClasses();
     }
 
-    function updateLearnerStats(sch, att, mis) {
+    function updateLearnerStats(sch, att, mis, totalTarget = 3) {
       document.getElementById('learner-scheduled-count').textContent = sch;
       document.getElementById('learner-attended-count').textContent = att;
       document.getElementById('learner-missed-count').textContent = mis;
-      document.getElementById('learner-left-count').textContent = Math.max(0, 3 - att);
+      document.getElementById('learner-left-count').textContent = Math.max(0, totalTarget - att);
     }
 
     // Tab 1: Load Active Marketplace Enrollments
@@ -2172,22 +2387,56 @@
       .catch(err => alert(err.message));
     }
 
-    // Tab 3: My Bookings purchase receipts log
+    // Tab 3: My Bookings purchase receipts log (Trial / 1-Year Slot Bookings + Marketplace Enrollments)
     function loadLearnerBookings() {
       const rows = document.getElementById('learner-bookings-rows');
-      rows.innerHTML = '<tr><td colspan="5" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading invoice records...</td></tr>';
-      
-      callAPI('/api/learner/bookings', {}, { bookings: [] })
-      .then(data => {
+      rows.innerHTML = '<tr><td colspan="5" style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading booking records...</td></tr>';
+
+      Promise.all([
+        callAPI('/api/learner/trial-slots', {}, { bookings: [] }),
+        callAPI('/api/learner/bookings', {}, { bookings: [] })
+      ])
+      .then(([slotRes, mktRes]) => {
         rows.innerHTML = '';
-        const bookings = data.bookings || [];
-        
-        if (bookings.length === 0) {
-          rows.innerHTML = '<tr><td colspan="5" style="text-align:center; font-style:italic;">No purchases registered on the marketplace yet.</td></tr>';
+        const slotBookings = slotRes.bookings || [];
+        const mktBookings = mktRes.bookings || [];
+
+        const groupedOrders = {};
+        slotBookings.forEach(b => {
+          const key = b.razorpay_order_id || `slot_${b.id}`;
+          if (!groupedOrders[key]) {
+            groupedOrders[key] = {
+              plan: b.plan_name || '3-Day Trial Pass',
+              amount: b.amount,
+              status: b.payment_status,
+              orderId: b.razorpay_order_id || '-',
+              createdAt: b.created_at,
+              slots: []
+            };
+          }
+          groupedOrders[key].slots.push(`${b.date} (${b.time})`);
+        });
+
+        const orderEntries = Object.values(groupedOrders);
+        if (orderEntries.length === 0 && mktBookings.length === 0) {
+          rows.innerHTML = '<tr><td colspan="5" style="text-align:center; font-style:italic;">No bookings recorded yet.</td></tr>';
           return;
         }
-        
-        bookings.forEach(b => {
+
+        orderEntries.forEach(o => {
+          const dt = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-';
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td style="font-weight:600; color:var(--jasmine);">${o.plan}<div style="font-size:0.76rem; color:var(--jasmine-dim); font-weight:400; margin-top:2px;">${o.slots.join(' · ')}</div></td>
+            <td>${o.amount}</td>
+            <td><span class="badge badge-${o.status === 'completed' ? 'completed' : 'pending'}">${o.status}</span></td>
+            <td><span style="color:var(--jasmine-dim); font-size:0.8rem;">${o.orderId}</span></td>
+            <td>${dt}</td>
+          `;
+          rows.appendChild(row);
+        });
+
+        mktBookings.forEach(b => {
           const date = new Date(b.enrolled_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           const row = document.createElement('tr');
           
@@ -2209,7 +2458,7 @@
         });
       })
       .catch(() => {
-        rows.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--red-accent);">Failed to retrieve purchases.</td></tr>';
+        rows.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--red-accent);">Failed to retrieve bookings.</td></tr>';
       });
     }
 

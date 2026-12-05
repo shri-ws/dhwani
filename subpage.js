@@ -27,15 +27,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 2. Profile Click -> open Dashboard directly
+    // 2. Profile Click -> open Dashboard only after trial/course booking (or trainer/admin)
     const profileTriggerBtn = document.getElementById('profile-trigger-btn');
     if (profileTriggerBtn) {
         profileTriggerBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            let role = 'learner';
-            try { role = (JSON.parse(localStorage.getItem('userSession')) || {}).role || 'learner'; } catch (err) {}
-            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem('userSession')); } catch (err) {}
+            const role = (s && s.role) || 'learner';
+            if (role === 'admin') window.location.href = 'admin.html';
+            else if (role === 'trainer' || (s && s.has_paid)) window.location.href = 'dashboard.html';
+            else window.location.href = 'register.html';
         });
     }
 
@@ -48,6 +51,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiBase = window.API_BASE_URL || '';
 
     function applyHeaderAuth(session) {
+        const canAccessDashboard = !!(session && (session.role === 'admin' || session.role === 'trainer' || session.has_paid));
+        document.querySelectorAll('[data-dashboard-nav]').forEach(el => {
+            el.style.display = canAccessDashboard ? '' : 'none';
+        });
         if (session && session.email) {
             if (loggedOutActions) loggedOutActions.style.display = 'none';
             if (userProfileMenu) userProfileMenu.style.display = 'block';
