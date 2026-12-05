@@ -177,8 +177,16 @@ def currency_for_country(cc):
     return COUNTRY_TO_CURRENCY.get(cc, "USD")
 
 
+def resolve_country_for_request(req, override_country=""):
+    ip_cc = visitor_country(req)
+    req_cc = (override_country or "").strip().upper()
+    if req_cc == "IN" and ip_cc and ip_cc != "IN":
+        return ip_cc
+    return req_cc or ip_cc
+
+
 def currency_for_visitor(req, override_country=""):
-    cc = (override_country or "").strip().upper() or visitor_country(req)
+    cc = resolve_country_for_request(req, override_country)
     return currency_for_country(cc)
 
 
@@ -472,12 +480,14 @@ def send_whatsapp_notification(name, email, slots, tz):
 @app.route('/api/config', methods=['GET'])
 def get_config():
     override_cc = (request.args.get('country') or '').strip().upper()
-    cc = override_cc or visitor_country(request)
+    ip_cc = visitor_country(request)
+    cc = resolve_country_for_request(request, override_cc)
     currency = currency_for_country(cc)
     return jsonify({
         'google_client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
         'razorpay_key_id': razorpay_key_id,
         'country': cc,
+        'visitor_country': ip_cc,
         'currency': currency,
         'seats': get_seat_availability(),
         'pricing': {

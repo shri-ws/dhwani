@@ -107,9 +107,13 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch(`${apiBase}/api/config`)
             .then(r => r.ok ? r.json() : null)
             .then(cfg => {
-                if (!cfg || cfg.currency !== 'INR') return;
-                if (annualPriceEl) annualPriceEl.textContent = '₹1,55,844';
-                if (trialCtaEl) trialCtaEl.textContent = 'Book 3-Day Trial — ₹2,997';
+                if (!cfg || !cfg.pricing) return;
+                const sym = cfg.pricing.symbol || '$';
+                const locale = cfg.currency === 'INR' ? 'en-IN' : 'en-US';
+                const annualStr = `${sym}${Number(cfg.pricing.certification_year).toLocaleString(locale)}`;
+                const trialStr = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString(locale)}`;
+                if (annualPriceEl) annualPriceEl.textContent = annualStr;
+                if (trialCtaEl) trialCtaEl.textContent = `Book 3-Day Trial — ${trialStr}`;
             })
             .catch(() => {});
     }

@@ -763,8 +763,13 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSubmitPaymentButtonLabel(displayAmt, currCode);
         }
 
-        function syncCountryDropdown(cc) {
-            if (!bookingCountrySelect || !cc) return;
+        function syncCountryDropdown(cc, realIpCc) {
+            if (!bookingCountrySelect) return;
+            if (realIpCc && realIpCc !== 'IN') {
+                const inOpt = bookingCountrySelect.querySelector('option[value="IN"]');
+                if (inOpt) inOpt.remove();
+            }
+            if (!cc) return;
             const upper = cc.toUpperCase();
             if (EURO_SET.has(upper)) bookingCountrySelect.value = 'EU';
             else if (['IN','US','CA','GB','AU','AE','SG'].includes(upper)) bookingCountrySelect.value = upper;
@@ -790,7 +795,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(cfg => {
                 if (cfg && cfg.country) {
                     visitorCountry = cfg.country;
-                    syncCountryDropdown(cfg.country);
+                    syncCountryDropdown(cfg.country, cfg.visitor_country || '');
                 }
                 if (cfg && cfg.currency) {
                     visitorCurrency = cfg.currency;

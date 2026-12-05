@@ -1241,8 +1241,13 @@
       callAPI('/api/config')
         .then(cfg => {
           const el = document.getElementById('unpaid-pass-price');
-          if (el && cfg && cfg.currency === 'INR') {
-            el.textContent = '₹2,997 (₹999/hr)';
+          if (el && cfg && cfg.pricing) {
+            if (cfg.currency === 'INR') {
+              el.textContent = '₹2,997 (₹999/hr)';
+            } else {
+              const sym = cfg.pricing.symbol || '$';
+              el.textContent = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
           }
         })
         .catch(() => {});
