@@ -960,13 +960,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const displayAmt = formatVisitorAmount(visitorPricing.trial_pass);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
-                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
                 } else if (price === '1599') {
                     userState.selectedPlanName = name;
                     const displayAmt = formatVisitorAmount(visitorPricing.certification_year);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
-                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Pay Annual Fee (EMI Available)';
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
                 } else if (price === 'local') {
                     updateLocalSelection();
                 }
