@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="dds-logo.png">
+  <link rel="shortcut icon" type="image/png" href="dds-logo.png">
+  <link rel="apple-touch-icon" href="dds-logo.png">
+  <meta property="og:image" content="https://dhwanidanceschool.com/dds-logo.png">
+  <meta name="twitter:image" content="https://dhwanidanceschool.com/dds-logo.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dhwani Portal - Dashboard</title>
   
@@ -396,7 +400,7 @@
   <!-- Header -->
   <header>
     <a href="index.html" class="logo-container">
-      <img src="dds-logo.png" alt="Dhwani Dance School" style="height:30px; width:auto; border-radius:4px; object-fit:contain;">
+      <img src="dds-logo.png" alt="Dhwani Dance School" style="height:44px; width:44px; border-radius:50%; object-fit:cover;">
       <span class="logo-text">DHWANI</span>
     </a>
     
@@ -1959,6 +1963,7 @@
             amount: Math.round(order.amount * 100),
             currency: order.currency || "USD",
             name: "Dhwani Dance School",
+            image: "https://dhwanidanceschool.com/dds-logo.png",
             description: `Course Enrollment: ${order.course_title}`,
             order_id: order.order_id,
             handler: function (response) {
@@ -2026,6 +2031,7 @@
             amount: Math.round(order.amount * 100),
             currency: order.currency || "USD",
             name: "Dhwani Dance School",
+            image: "https://dhwanidanceschool.com/dds-logo.png",
             description: "Bharatanatyam School - 3-Day Trial Pass Activation",
             order_id: order.order_id,
             handler: function (response) {

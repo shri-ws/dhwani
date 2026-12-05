@@ -1005,6 +1005,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     amount: data.amount,
                     currency: data.currency,
                     name: "Dhwani Dance School",
+                    image: "https://dhwanidanceschool.com/dds-logo.png",
                     description: `Enrollment: ${userState.selectedPlanName}`,
                     order_id: data.order_id,
                     handler: function(response) {
