@@ -428,6 +428,9 @@
       <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 10px;">
         <!-- Google button renders here -->
       </div>
+      <p style="font-size: 0.82rem; color: var(--jasmine-dim); margin: 4px 0 0;">
+        New student? <a href="register.html" style="color: var(--gold-bright); text-decoration: underline;">Sign up with Google</a>
+      </p>
 
       <div style="display: flex; align-items: center; width: 100%; margin: 15px 0; color: var(--jasmine-dim); font-size: 0.8rem;">
         <span style="flex: 1; height: 1px; background: var(--border);"></span>
@@ -495,8 +498,8 @@
             <input type="file" id="learner-avatar-file-input" style="display: none;" accept="image/*" onchange="handleAvatarFileChange(this, 'learner')">
           </div>
           <div style="flex: 1;">
-            <h3 id="learner-profile-name" style="margin: 0; color: var(--jasmine);">Sarah Jenkins</h3>
-            <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="learner-profile-email">sarah.jenkins@gmail.com</div>
+            <h3 id="learner-profile-name" style="margin: 0; color: var(--jasmine);">Student</h3>
+            <div style="font-size: 0.8rem; color: var(--jasmine-dim); margin-top: 2px;" id="learner-profile-email">—</div>
           </div>
           <div style="text-align: right; font-size: 0.85rem;" id="learner-billing-summary">
             <div style="color: var(--gold-bright); font-weight: 600;">3-Day Trial Pass</div>
@@ -1155,13 +1158,8 @@
     let activeUserSession = null;
     let selectedLoginRole = 'learner'; // Defaults to learner
 
-    // API Caller with fallback mock overrides for standalone deployments
-    function callAPI(endpoint, options = {}, mockFallback = null) {
-      if (!isLocalhost && !apiBase) {
-        console.log(`[Standalone Mock Sandbox] serving mock data for ${endpoint}`);
-        return Promise.resolve(mockFallback);
-      }
-      
+    // API Caller
+    function callAPI(endpoint, options = {}) {
       // Include credentials for CORS session management
       options.credentials = 'include';
       
@@ -1417,14 +1415,19 @@
     // Google Sign-In Initialization
     function initGoogleSignInWidget() {
       if (window.google) {
-        google.accounts.id.initialize({
-          client_id: '820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com',
-          callback: handleGoogleAuthCallback
-        });
-        google.accounts.id.renderButton(
-          document.getElementById('google-signin-container'),
-          { theme: "filled_black", size: "large", shape: "pill", width: "240" }
-        );
+        callAPI('/api/config')
+          .then(config => {
+            if (!config.google_client_id) return;
+            google.accounts.id.initialize({
+              client_id: config.google_client_id,
+              callback: handleGoogleAuthCallback
+            });
+            google.accounts.id.renderButton(
+              document.getElementById('google-signin-container'),
+              { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: "240" }
+            );
+          })
+          .catch(err => console.error('Failed to load Google Sign-In config:', err));
       } else {
         setTimeout(initGoogleSignInWidget, 500);
       }
@@ -1435,9 +1438,6 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_token: response.credential, role: selectedLoginRole })
-      }, {
-        status: 'success',
-        user: { email: 'learner@example.com', name: 'Fresh User', role: selectedLoginRole, avatar_url: null }
       })
       .then(data => {
         // Redirection blocks
@@ -1967,6 +1967,10 @@
               name: activeUserSession.name,
               email: activeUserSession.email
             },
+            notes: {
+              brand: "Dhwani Dance School",
+              website: "dhwanidanceschool.com"
+            },
             theme: {
               color: "#eacb7c"
             }
@@ -2030,6 +2034,10 @@
             prefill: {
               name: activeUserSession.name,
               email: activeUserSession.email
+            },
+            notes: {
+              brand: "Dhwani Dance School",
+              website: "dhwanidanceschool.com"
             },
             theme: {
               color: "#eacb7c"

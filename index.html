@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <!-- Custom CSS -->
 <link rel="stylesheet" href="index.css?v=1.1">
+<!-- Google Identity Services SDK -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 
 <!-- Frameless video styling for the showcase (thin golden frame, no CTA) -->
 <style>
@@ -92,12 +94,12 @@
           <i class="fa-solid fa-moon" id="theme-icon"></i>
         </button>
 
-        <!-- User Auth Controls (Hidden for Clean Landing Page) -->
-        <div id="logged-out-actions" style="display: none;">
-          <button class="btn btn-sm btn-outline" id="header-login-trigger">Login</button>
+        <!-- User Auth Controls -->
+        <div id="logged-out-actions">
+          <button class="btn btn-sm btn-outline" id="header-login-trigger">Sign In</button>
         </div>
         
-        <div class="profile-menu" id="user-profile-menu" style="display: none;">
+        <div class="profile-menu hidden" id="user-profile-menu">
           <button class="profile-trigger" id="profile-trigger-btn">
             <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
           </button>
@@ -278,15 +280,15 @@
 
 <!-- LOGIN MODAL -->
 <div id="login-modal-backdrop" class="modal-backdrop">
-  <div class="modal" role="dialog">
-    <button id="login-modal-close-btn" aria-label="Close login" style="float:right; background:none; border:none; font-size:18px;">&times;</button>
-    <h3>Login</h3>
-    <form id="login-form">
-      <label for="login-email">Email</label>
-      <input id="login-email" type="email" required style="width:100%; padding:8px; margin:8px 0;">
-      <div id="login-spinner" class="hidden">Signing in...</div>
-      <button type="submit" class="btn btn-primary">Sign in</button>
-    </form>
+  <div class="modal" role="dialog" style="text-align:center; color:#1a0c0e;">
+    <button id="login-modal-close-btn" aria-label="Close login" style="float:right; background:none; border:none; font-size:18px; color:#1a0c0e; cursor:pointer;">&times;</button>
+    <h3 style="color:#1a0c0e;">Sign In</h3>
+    <p style="font-size:0.9rem; color:#4a3538; margin-bottom:16px;">Continue with your Google account</p>
+    <div id="modal-google-signin-container" style="display:flex; justify-content:center; margin:12px 0;"></div>
+    <div id="login-spinner" class="hidden" style="margin-top:8px; color:#1a0c0e;">Signing in...</div>
+    <div style="margin-top:16px; font-size:0.88rem; color:#4a3538;">
+      New student? <a href="register.html" style="color:#801a2b; text-decoration:underline;">Sign up with Google</a>
+    </div>
   </div>
 </div>
 

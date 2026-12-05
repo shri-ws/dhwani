@@ -73,10 +73,15 @@ def super_admin_required(f):
     return decorated_function
 
 # Configure Razorpay Client
-razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', 'rzp_test_MockRazorpayKeyId12345')
-razorpay_key_secret = os.getenv('RAZORPAY_KEY_SECRET', 'MockRazorpayKeySecret67890')
+razorpay_key_id = os.getenv('RAZORPAY_KEY_ID', '')
+razorpay_key_secret = os.getenv('RAZORPAY_KEY_SECRET', '')
 
-is_mock_razorpay = 'mock' in razorpay_key_id.lower() or 'mock' in razorpay_key_secret.lower()
+is_mock_razorpay = (
+    not razorpay_key_id
+    or not razorpay_key_secret
+    or 'mock' in razorpay_key_id.lower()
+    or 'mock' in razorpay_key_secret.lower()
+)
 
 if not is_mock_razorpay:
     razorpay_client = razorpay.Client(auth=(razorpay_key_id, razorpay_key_secret))
@@ -125,38 +130,11 @@ def add_cors_headers(response):
 
 # Verify Google client ID token
 def verify_google_token(token):
-    # Retrieve client configurations
     google_client_id = os.getenv('GOOGLE_CLIENT_ID')
-    flask_env = os.getenv('FLASK_ENV', 'production')
-    
-    # Support development/sandbox token mocks ONLY when environment is explicitly set to development
-    if flask_env == 'development':
-        if token in ['mock_jwt_token_bypass_auth', 'mock_token_admin', 'mock_token_trainer']:
-            email = 'sarah.jenkins@gmail.com'
-            name = 'Sarah Jenkins'
-            if token == 'mock_token_admin':
-                email = 'shriee@gmail.com'
-                name = 'Shri (Admin)'
-            elif token == 'mock_token_trainer':
-                email = 'trainer@dhwanidanceschool.com'
-                name = 'Trainer Person'
-            return {
-                'email': email,
-                'name': name,
-                'sub': 'mock_google_id_123'
-            }
-            
-        if not google_client_id or 'mock' in google_client_id:
-            return {
-                'email': 'sarah.jenkins@gmail.com',
-                'name': 'Sarah Jenkins',
-                'sub': 'mock_google_id_123'
-            }
-            
     if not google_client_id:
-        print("Google Auth token verification blocked: GOOGLE_CLIENT_ID is not configured in production.")
+        print("Google Auth token verification blocked: GOOGLE_CLIENT_ID is not configured.")
         return None
-        
+
     try:
         idinfo = id_token.verify_oauth2_token(token, google_requests.Request(), google_client_id)
         return idinfo
@@ -207,7 +185,7 @@ def send_whatsapp_notification(name, email, slots, tz):
 @app.route('/api/config', methods=['GET'])
 def get_config():
     return jsonify({
-        'google_client_id': os.getenv('GOOGLE_CLIENT_ID', '107384729102-mockgoogleclientid.apps.googleusercontent.com'),
+        'google_client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
         'razorpay_key_id': razorpay_key_id
     })
 
@@ -383,8 +361,15 @@ def create_razorpay_order():
         order_data = {
             'amount': amount_in_cents,
             'currency': 'USD',
-            'receipt': f"receipt_{int(time.time())}",
-            'payment_capture': 1
+            'receipt': f"dds_booking_{int(time.time())}",
+            'payment_capture': 1,
+            'notes': {
+                'brand': 'Dhwani Dance School',
+                'website': 'dhwanidanceschool.com',
+                'type': 'class_booking',
+                'plan_name': str(plan_name or '')[:200],
+                'student_email': str(email or '')[:200]
+            }
         }
         order = razorpay_client.order.create(data=order_data)
         
@@ -1147,7 +1132,15 @@ def enroll_in_batch():
                 razorpay_order = razorpay_client.order.create({
                     'amount': order_amount_paise,
                     'currency': 'INR',
-                    'payment_capture': '1'
+                    'receipt': f"dds_enroll_{batch_id}_{int(time.time())}",
+                    'payment_capture': '1',
+                    'notes': {
+                        'brand': 'Dhwani Dance School',
+                        'website': 'dhwanidanceschool.com',
+                        'type': 'batch_enrollment',
+                        'course_title': str(batch['course_title'])[:200],
+                        'student_email': str(current_user.email)[:200]
+                    }
                 })
                 order_id = razorpay_order['id']
             except Exception as e:
@@ -1257,8 +1250,14 @@ def learner_buy_pass():
         order_data = {
             'amount': int(amount * 100),
             'currency': 'INR',
-            'receipt': f"receipt_pass_{int(time.time())}",
-            'payment_capture': 1
+            'receipt': f"dds_pass_{current_user.id}_{int(time.time())}",
+            'payment_capture': 1,
+            'notes': {
+                'brand': 'Dhwani Dance School',
+                'website': 'dhwanidanceschool.com',
+                'type': 'trial_pass',
+                'student_email': str(current_user.email)[:200]
+            }
         }
         rz_order = razorpay_client.order.create(data=order_data)
         return jsonify({

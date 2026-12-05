@@ -4,14 +4,31 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Global User State
     const userState = {
-        name: 'Sarah Jenkins',
-        email: 'sarah.jenkins@gmail.com',
+        name: '',
+        email: '',
         timezone: '',
         selectedSlots: [],
         selectedPlanName: '3-Day Pass',
         selectedPlanPrice: '$50.00',
         currentStep: 1
     };
+
+    function callAPI(endpoint, options = {}) {
+        const apiBase = window.API_BASE_URL || '';
+        options.credentials = 'include';
+        const url = endpoint.startsWith('http') ? endpoint : `${apiBase}${endpoint}`;
+
+        return fetch(url, options).then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                if (res.status === 409) {
+                    throw new Error(data.error || 'This slot is already booked. Please choose another slot.');
+                }
+                throw new Error(data.error || `API returned HTTP error ${res.status}`);
+            }
+            return data;
+        });
+    }
 
     // Fetch and parse course_data.csv on startup
     let localCourses = [];
@@ -275,11 +292,68 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    /* --- LOGIN MODAL LOGIC --- */
-    
-    if (headerLoginTrigger && loginModalBackdrop) {
+    /* --- LOGIN MODAL LOGIC (GOOGLE SIGN-IN) --- */
+    const modalGoogleSignInContainer = document.getElementById('modal-google-signin-container');
+
+    function handleModalGoogleCredential(response) {
+        if (loginSpinner) loginSpinner.classList.remove('hidden');
+        callAPI('/api/google-auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_token: response.credential })
+        })
+        .then(data => {
+            if (loginSpinner) loginSpinner.classList.add('hidden');
+            if (loginModalBackdrop) loginModalBackdrop.classList.remove('active');
+
+            const role = data.user.role || 'learner';
+            const sessionData = {
+                name: data.user.name,
+                email: data.user.email,
+                role: role,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'
+            };
+            localStorage.setItem('userSession', JSON.stringify(sessionData));
+            activeSession = sessionData;
+            updateAuthUI(sessionData);
+
+            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
+        })
+        .catch(err => {
+            if (loginSpinner) loginSpinner.classList.add('hidden');
+            alert(err.message || 'Google Sign-In failed. Please try again.');
+        });
+    }
+
+    function initModalGoogleSignIn() {
+        if (!modalGoogleSignInContainer) return;
+        if (!window.google) {
+            setTimeout(initModalGoogleSignIn, 500);
+            return;
+        }
+        callAPI('/api/config')
+            .then(config => {
+                if (!config.google_client_id) return;
+                google.accounts.id.initialize({
+                    client_id: config.google_client_id,
+                    callback: handleModalGoogleCredential
+                });
+                google.accounts.id.renderButton(
+                    modalGoogleSignInContainer,
+                    { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: "240" }
+                );
+            })
+            .catch(err => console.error("Failed to load Google Sign-In config:", err));
+    }
+
+    if (headerLoginTrigger) {
         headerLoginTrigger.addEventListener('click', () => {
-            loginModalBackdrop.classList.add('active');
+            if (loginModalBackdrop) {
+                loginModalBackdrop.classList.add('active');
+                initModalGoogleSignIn();
+            } else {
+                window.location.href = 'dashboard.html';
+            }
         });
     }
 
@@ -292,53 +366,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginModalBackdrop) {
         loginModalBackdrop.addEventListener('click', (e) => {
             if (e.target === loginModalBackdrop) loginModalBackdrop.classList.remove('active');
-        });
-    }
-
-    if (loginForm && loginSpinner && loginModalBackdrop) {
-        loginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const enteredEmail = document.getElementById('login-email').value;
-            
-            loginSpinner.classList.remove('hidden');
-            
-            setTimeout(() => {
-                loginSpinner.classList.add('hidden');
-                loginModalBackdrop.classList.remove('active');
-                
-                let role = 'learner';
-                if (enteredEmail === 'shriee@gmail.com' || enteredEmail.toLowerCase().includes('admin')) {
-                    role = 'admin';
-                } else if (enteredEmail.toLowerCase().includes('trainer')) {
-                    role = 'trainer';
-                }
-                
-                // Generate standard session credentials
-                const sessionData = {
-                    name: role === 'admin' ? 'Shri (Admin)' : (role === 'trainer' ? 'Trainer Person' : (enteredEmail.includes('jenkins') ? 'Sarah Jenkins' : 'Dance Scholar')),
-                    email: enteredEmail,
-                    role: role,
-                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-                    date: 'Tuesday, August 11, 2026',
-                    time: '02:00 PM',
-                    planName: '3-Day Pass',
-                    planPrice: '$50.00',
-                    slots: [
-                        { date: 'Wed Aug 12 2026', time: '03:30 PM EDT', ist_time: '03:30 PM IST' },
-                        { date: 'Thu Aug 13 2026', time: '05:00 PM EDT', ist_time: '05:00 PM IST' },
-                        { date: 'Fri Aug 14 2026', time: '06:30 PM EDT', ist_time: '06:30 PM IST' }
-                    ]
-                };
-                
-                localStorage.setItem('userSession', JSON.stringify(sessionData));
-                activeSession = sessionData;
-                updateAuthUI(sessionData);
-                
-                setTimeout(() => {
-                    window.location.href = 'dashboard.html';
-                }, 300);
-                
-            }, 1200);
         });
     }
 
@@ -370,40 +397,6 @@ document.addEventListener('DOMContentLoaded', () => {
     /* --- REGISTRATION MODAL / PAGE CONTROLLER (STEP-BY-STEP) --- */
     
     if (googleSignInContainer && confirmBookingBtn && submitPaymentBtn) {
-        
-        function callAPI(endpoint, options = {}, mockFallback = null) {
-            const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            const apiBase = window.API_BASE_URL || '';
-            
-            if (!isLocalhost && !apiBase) {
-                console.log(`[GitHub Pages Sandbox] Graceful fallback active for ${endpoint}`);
-                return Promise.resolve(mockFallback);
-            }
-            
-            // Include credentials for CORS sessions
-            options.credentials = 'include';
-            
-            const url = endpoint.startsWith('http') ? endpoint : `${apiBase}${endpoint}`;
-            
-            return fetch(url, options)
-                .then(res => {
-                    if (!res.ok) {
-                        if (res.status === 409) {
-                            throw new Error('This slot is already booked. Please choose another slot.');
-                        }
-                        throw new Error(`API returned HTTP error ${res.status}`);
-                    }
-                    return res.json();
-                })
-                .catch(err => {
-                    console.warn(`Connection failed for ${endpoint}:`, err);
-                    if (mockFallback !== null) {
-                        console.log(`[API connection down] Using local sandbox data for ${endpoint}`);
-                        return Promise.resolve(mockFallback);
-                    }
-                    throw err;
-                });
-        }
         
         const openModal = () => {
             if (modalBackdrop) modalBackdrop.classList.add('active');
@@ -475,12 +468,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id_token: response.credential })
-            }, {
-                status: 'success',
-                user: {
-                    email: 'sarah.jenkins@gmail.com',
-                    name: 'Sarah Jenkins'
-                }
             })
             .then(data => {
                 if (authSpinner) authSpinner.classList.add('hidden');
@@ -516,46 +503,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function initGoogleSignIn() {
             if (window.google && googleSignInContainer) {
-                callAPI('/api/config', {}, {
-                    google_client_id: '820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com'
-                })
+                callAPI('/api/config')
                 .then(config => {
-                    const clientId = config.google_client_id;
+                    if (!config.google_client_id) {
+                        console.error("GOOGLE_CLIENT_ID is not configured on backend.");
+                        return;
+                    }
                     google.accounts.id.initialize({
-                        client_id: clientId,
+                        client_id: config.google_client_id,
                         callback: window.handleGoogleCredential
                     });
                     google.accounts.id.renderButton(
                         googleSignInContainer,
-                        { theme: "filled_black", size: "large", shape: "pill", width: "240" }
+                        { theme: "filled_black", size: "large", shape: "pill", text: "signup_with", width: "240" }
                     );
                 })
-                .catch(() => {
-                    console.error("Failed to load backend client config");
-                    google.accounts.id.initialize({
-                        client_id: "820233499753-mfl4gn0adgsb0dpk7lr0m7n4mll7362t.apps.googleusercontent.com",
-                        callback: window.handleGoogleCredential
-                    });
-                    google.accounts.id.renderButton(
-                        googleSignInContainer,
-                        { theme: "filled_black", size: "large", shape: "pill", width: "240" }
-                    );
+                .catch(err => {
+                    console.error("Failed to load backend client config", err);
                 });
+            } else if (googleSignInContainer) {
+                setTimeout(initGoogleSignIn, 500);
             }
         }
         
         // Load GIS Button
         setTimeout(initGoogleSignIn, 500);
-
-        // Handle developer sandbox bypass
-        const devSandboxLogin = document.getElementById('dev-sandbox-login');
-        if (devSandboxLogin) {
-            devSandboxLogin.addEventListener('click', () => {
-                window.handleGoogleCredential({
-                    credential: 'mock_jwt_token_bypass_auth'
-                });
-            });
-        }
 
         // STEP 2: Timezone and dynamic scheduling slot database checking
         if (backToStep1) {
@@ -918,11 +890,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     plan_name: userState.selectedPlanName,
                     price: userState.selectedPlanPrice
                 })
-            }, {
-                order_id: `order_mock_${Date.now()}`,
-                amount: userState.selectedPlanPrice === '$50.00' ? 5000 : 159900,
-                currency: 'USD',
-                key: 'rzp_test_MockRazorpayKeyId12345'
             })
             .then(data => {
                 if (paymentLoadingText) paymentLoadingText.textContent = "Launching secure Razorpay portal...";
@@ -954,6 +921,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         name: userState.name,
                         email: userState.email
                     },
+                    notes: {
+                        brand: "Dhwani Dance School",
+                        website: "dhwanidanceschool.com"
+                    },
                     theme: {
                         color: "#801a2b"
                     },
@@ -983,16 +954,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     razorpay_payment_id: paymentResponse.razorpay_payment_id,
                     razorpay_signature: paymentResponse.razorpay_signature
                 })
-            }, {
-                status: 'success',
-                booking: {
-                    name: userState.name,
-                    email: userState.email,
-                    timezone: userState.timezone,
-                    slots: userState.selectedSlots,
-                    plan_name: userState.selectedPlanName,
-                    price: userState.selectedPlanPrice
-                }
             })
             .then(data => {
                 if (paymentSpinner) paymentSpinner.classList.add('hidden');
@@ -1150,8 +1111,9 @@ document.addEventListener('DOMContentLoaded', () => {
     /* CANVAS AUTOPLAY BRAND VIDEO SIMULATOR */
     
     const canvas = document.getElementById('video-canvas');
-    const ctx = canvas.getContext('2d');
     const soundBtn = document.getElementById('sound-btn');
+    if (canvas && soundBtn) {
+    const ctx = canvas.getContext('2d');
     const heroAudio = document.getElementById('hero-audio');
     const soundIcon = document.getElementById('sound-icon');
     const soundText = document.getElementById('sound-text');
@@ -1400,6 +1362,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     animateVideoSimulation();
+    }
 
     // Scroll Reveal Intersection Observer
     const reveals = document.querySelectorAll('.reveal');
@@ -1417,12 +1380,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Ken Burns background slideshow rotator for video-wrapper
     const slides = document.querySelectorAll('.video-slideshow .slide');
-    let currentSlide = 0;
-    setInterval(() => {
-        slides[currentSlide].classList.remove('active');
-        currentSlide = (currentSlide + 1) % slides.length;
-        slides[currentSlide].classList.add('active');
-    }, 6000);
+    if (slides.length > 0) {
+        let currentSlide = 0;
+        setInterval(() => {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }, 6000);
+    }
 
     // YouTube Video Lightbox Overlay
     const lightboxModal = document.getElementById('lightbox-modal-backdrop');

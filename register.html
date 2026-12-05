@@ -108,6 +108,7 @@
     border: 1px solid rgba(34,139,34,0.4);
     color: #8ce8a4;
   }
+  .hidden { display: none !important; }
 </style>
 <!-- Google Identity Services SDK -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -200,20 +201,20 @@
       
       <div class="form-group">
         <label for="reg-name">Student Full Name</label>
-        <input type="text" id="reg-name" placeholder="Sarah Jenkins" value="Sarah Jenkins">
+        <input type="text" id="reg-name" placeholder="Full Name">
       </div>
       <div class="form-group">
         <label for="reg-email">Email Address</label>
-        <input type="email" id="reg-email" placeholder="sarah.jenkins@gmail.com" value="sarah.jenkins@gmail.com">
+        <input type="email" id="reg-email" placeholder="you@example.com">
       </div>
       
       <div style="margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 15px;">
         <div id="google-signin-container">
           <!-- Real Google Button renders here -->
         </div>
-        <button id="dev-sandbox-login" style="background:none; border:none; color:var(--gold-bright); text-decoration:underline; font-size:0.85rem; cursor:pointer; font-family:'Space Grotesk',sans-serif; letter-spacing:0.02em;">
-          Sandbox Trial (Bypass Google Auth)
-        </button>
+        <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin: 0;">
+          Already have an account? <a href="dashboard.html" style="color: var(--gold-bright); text-decoration: underline;">Sign in with Google</a>
+        </p>
       </div>
       <div id="auth-spinner" class="hidden" style="margin-top: 15px; color: var(--gold-bright);">
         <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i>Connecting Profile...
@@ -314,7 +315,7 @@
         
         <div style="margin-bottom: 12px;">
           <label for="card-name" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Name on Card</label>
-          <input type="text" id="card-name" placeholder="Sarah Jenkins" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
+          <input type="text" id="card-name" placeholder="Full Name on Card" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
         </div>
 
         <div style="margin-bottom: 12px;">
