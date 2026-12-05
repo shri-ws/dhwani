@@ -430,6 +430,43 @@ document.addEventListener('DOMContentLoaded', () => {
         initModalGoogleSignIn();
     }
 
+    const modalPasswordLoginForm = document.getElementById('modal-password-login-form');
+    if (modalPasswordLoginForm) {
+        modalPasswordLoginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('modal-login-email').value.trim();
+            const password = document.getElementById('modal-login-password').value;
+            if (loginSpinner) loginSpinner.classList.remove('hidden');
+            callAPI('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            })
+            .then(data => {
+                if (loginSpinner) loginSpinner.classList.add('hidden');
+                if (loginModalBackdrop) loginModalBackdrop.classList.remove('active');
+                const role = data.user.role || 'learner';
+                const sessionData = {
+                    name: data.user.name,
+                    email: data.user.email,
+                    role: role,
+                    has_paid: !!data.user.has_paid,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'
+                };
+                localStorage.setItem('userSession', JSON.stringify(sessionData));
+                activeSession = sessionData;
+                updateAuthUI(sessionData);
+                if (role === 'admin') window.location.href = 'admin.html';
+                else if (role === 'learner' && !data.user.has_paid) window.location.href = 'register.html';
+                else window.location.href = 'dashboard.html';
+            })
+            .catch(err => {
+                if (loginSpinner) loginSpinner.classList.add('hidden');
+                alert(err.message || 'Invalid email or password.');
+            });
+        });
+    }
+
     if (headerLoginTrigger) {
         headerLoginTrigger.addEventListener('click', () => {
             if (loginModalBackdrop) {
@@ -624,6 +661,64 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Load GIS Button immediately
         initGoogleSignIn();
+
+        // Toggle between Sign Up and Sign In views inside Step 1
+        const regSignupView = document.getElementById('reg-signup-view');
+        const regSigninView = document.getElementById('reg-signin-view');
+        const showRegSigninBtn = document.getElementById('show-reg-signin-btn');
+        const showRegSignupBtn = document.getElementById('show-reg-signup-btn');
+        if (showRegSigninBtn && regSignupView && regSigninView) {
+            showRegSigninBtn.addEventListener('click', () => {
+                regSignupView.classList.add('hidden');
+                regSigninView.classList.remove('hidden');
+            });
+        }
+        if (showRegSignupBtn && regSignupView && regSigninView) {
+            showRegSignupBtn.addEventListener('click', () => {
+                regSigninView.classList.add('hidden');
+                regSignupView.classList.remove('hidden');
+            });
+        }
+
+        const regPasswordLoginForm = document.getElementById('reg-password-login-form');
+        if (regPasswordLoginForm) {
+            regPasswordLoginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('reg-login-email').value.trim();
+                const password = document.getElementById('reg-login-password').value;
+                if (authSpinner) authSpinner.classList.remove('hidden');
+                callAPI('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                })
+                .then(data => {
+                    if (authSpinner) authSpinner.classList.add('hidden');
+                    const role = data.user.role || 'learner';
+                    userState.name = data.user.name;
+                    userState.email = data.user.email;
+                    userState.role = role;
+                    if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
+                    const sessionData = {
+                        name: data.user.name,
+                        email: data.user.email,
+                        role: role,
+                        has_paid: !!data.user.has_paid,
+                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'
+                    };
+                    localStorage.setItem('userSession', JSON.stringify(sessionData));
+                    activeSession = sessionData;
+                    updateAuthUI(sessionData);
+                    if (role === 'admin') window.location.href = 'admin.html';
+                    else if (role === 'trainer' || data.user.has_paid) window.location.href = 'dashboard.html';
+                    else navigateToStep(2);
+                })
+                .catch(err => {
+                    if (authSpinner) authSpinner.classList.add('hidden');
+                    alert(err.message || 'Invalid email or password.');
+                });
+            });
+        }
 
         let visitorCurrency = 'USD';
         let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 1599, hourly_rate: 16.67 };

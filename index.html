@@ -291,13 +291,31 @@
 
 <!-- LOGIN MODAL -->
 <div id="login-modal-backdrop" class="modal-backdrop">
-  <div class="modal" role="dialog" style="text-align:center; color:#1a0c0e;">
+  <div class="modal" role="dialog" style="text-align:center; color:#1a0c0e; max-width:400px; width:92%;">
     <button id="login-modal-close-btn" aria-label="Close login" style="float:right; background:none; border:none; font-size:18px; color:#1a0c0e; cursor:pointer;">&times;</button>
-    <h3 style="color:#1a0c0e;">Sign In</h3>
-    <p style="font-size:0.9rem; color:#4a3538; margin-bottom:16px;">Continue with your Google account</p>
-    <div id="modal-google-signin-container" style="display:flex; justify-content:center; margin:12px 0;"></div>
-    <div id="modal-google-signup-container" style="display:flex; justify-content:center; margin:10px 0;"></div>
+    <h3 style="color:#1a0c0e; margin-bottom:6px;">Sign In</h3>
+    <p style="font-size:0.85rem; color:#4a3538; margin-bottom:14px;">Sign in with your email and password or Google</p>
+    <form id="modal-password-login-form" style="text-align:left; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+      <div>
+        <label for="modal-login-email" style="font-size:0.78rem; color:#4a3538; display:block; margin-bottom:4px;">Email</label>
+        <input id="modal-login-email" type="email" required placeholder="you@example.com" style="width:100%; padding:9px 10px; border:1px solid #d5c8ca; border-radius:6px; box-sizing:border-box; color:#1a0c0e; background:#fff;">
+      </div>
+      <div>
+        <label for="modal-login-password" style="font-size:0.78rem; color:#4a3538; display:block; margin-bottom:4px;">Password</label>
+        <input id="modal-login-password" type="password" required placeholder="Password" style="width:100%; padding:9px 10px; border:1px solid #d5c8ca; border-radius:6px; box-sizing:border-box; color:#1a0c0e; background:#fff;">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; padding:10px; margin-top:4px;">Sign In</button>
+    </form>
+    <div style="display:flex; align-items:center; margin:10px 0; color:#6b5457; font-size:0.78rem;">
+      <span style="flex:1; height:1px; background:#e2d6d8;"></span>
+      <span style="margin:0 10px; text-transform:uppercase;">or</span>
+      <span style="flex:1; height:1px; background:#e2d6d8;"></span>
+    </div>
+    <div id="modal-google-signin-container" style="display:flex; justify-content:center; margin:10px 0;"></div>
     <div id="login-spinner" class="hidden" style="margin-top:8px; color:#1a0c0e;">Signing in...</div>
+    <div style="margin-top:12px; font-size:0.85rem; color:#4a3538;">
+      Don't have an account? <a href="register.html" style="color:#801a2b; text-decoration:underline;">Sign up</a>
+    </div>
   </div>
 </div>
 

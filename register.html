@@ -243,24 +243,58 @@
 
     <!-- STEP 1: Account Info -->
     <div id="step-1-content" class="step-content active">
-      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Sign Up or Sign In</h3>
-      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">New students can sign up with Google; existing students are signed in directly.</p>
-      
-      <div class="form-group">
-        <label for="reg-name">Student Full Name</label>
-        <input type="text" id="reg-name" placeholder="Full Name">
-      </div>
-      <div class="form-group">
-        <label for="reg-email">Email Address</label>
-        <input type="email" id="reg-email" placeholder="you@example.com">
-      </div>
-      
-      <div style="margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px;">
-        <div id="google-signup-container" style="min-height:40px; display:flex; align-items:center; justify-content:center; color:var(--jasmine-dim); font-size:0.85rem;">
-          Loading Google Sign-Up...
+      <div id="reg-signup-view">
+        <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Sign Up</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 22px;">Create your account to schedule your 1-on-1 trial sessions.</p>
+        
+        <div class="form-group">
+          <label for="reg-name">Student Full Name</label>
+          <input type="text" id="reg-name" placeholder="Full Name">
         </div>
-        <div id="google-signin-container" style="min-height:40px; display:flex; align-items:center; justify-content:center; color:var(--jasmine-dim); font-size:0.85rem;">
-          Loading Google Sign-In...
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" placeholder="you@example.com">
+        </div>
+        
+        <div style="margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+          <div id="google-signup-container" style="min-height:40px; display:flex; align-items:center; justify-content:center; color:var(--jasmine-dim); font-size:0.85rem;">
+            Loading Google Sign-Up...
+          </div>
+          <p style="color: var(--jasmine-dim); font-size: 0.88rem; margin: 6px 0 0;">
+            Already have an account? <button type="button" id="show-reg-signin-btn" style="background:none; border:none; color:var(--gold-bright); text-decoration:underline; cursor:pointer; font-size:0.88rem; padding:0; font-family:inherit;">Sign in</button>
+          </p>
+        </div>
+      </div>
+
+      <div id="reg-signin-view" class="hidden">
+        <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Sign In</h3>
+        <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 20px;">Sign in with your email and password or Google.</p>
+
+        <form id="reg-password-login-form" style="text-align: left;">
+          <div class="form-group">
+            <label for="reg-login-email">Email Address</label>
+            <input type="email" id="reg-login-email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label for="reg-login-password">Password</label>
+            <input type="password" id="reg-login-password" required placeholder="Password">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 600;">Sign In</button>
+        </form>
+
+        <div style="display: flex; align-items: center; width: 100%; margin: 18px 0; color: var(--jasmine-dim); font-size: 0.8rem;">
+          <span style="flex: 1; height: 1px; background: var(--border);"></span>
+          <span style="margin: 0 10px; text-transform: uppercase; font-weight: 600;">or</span>
+          <span style="flex: 1; height: 1px; background: var(--border);"></span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+          <div id="google-signin-container" style="min-height:40px; display:flex; align-items:center; justify-content:center; color:var(--jasmine-dim); font-size:0.85rem;">
+            Loading Google Sign-In...
+          </div>
+          <p style="color: var(--jasmine-dim); font-size: 0.88rem; margin: 4px 0 0;">
+            Don't have an account? <button type="button" id="show-reg-signup-btn" style="background:none; border:none; color:var(--gold-bright); text-decoration:underline; cursor:pointer; font-size:0.88rem; padding:0; font-family:inherit;">Sign up</button>
+          </p>
         </div>
       </div>
       <div id="auth-spinner" class="hidden" style="margin-top: 15px; color: var(--gold-bright);">

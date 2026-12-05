@@ -444,9 +444,6 @@
       <div id="google-signin-container" style="display: flex; justify-content: center; margin-bottom: 10px;">
         <!-- Sign in with Google renders here -->
       </div>
-      <div id="google-signup-container" style="display: flex; justify-content: center; margin-bottom: 10px;">
-        <!-- Sign up with Google renders here -->
-      </div>
 
       <div style="display: flex; align-items: center; width: 100%; margin: 15px 0; color: var(--jasmine-dim); font-size: 0.8rem;">
         <span style="flex: 1; height: 1px; background: var(--border);"></span>
@@ -1448,14 +1445,6 @@
               container,
               { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: "240" }
             );
-            const signupContainer = document.getElementById('google-signup-container');
-            if (signupContainer) {
-              signupContainer.innerHTML = '';
-              google.accounts.id.renderButton(
-                signupContainer,
-                { theme: "outline", size: "large", shape: "pill", text: "signup_with", width: "240" }
-              );
-            }
           })
           .catch(err => console.error('Failed to load Google Sign-In config:', err));
       } else {
