@@ -1,11 +1,16 @@
 import os
+import json
 import time
+import shutil
 import sqlite3
+import tempfile
+import threading
 from flask import Flask, jsonify, request, redirect, url_for
 from dotenv import load_dotenv
 import razorpay
-from google.oauth2 import id_token
+from google.oauth2 import id_token, service_account
 from google.auth.transport import requests as google_requests
+from google.auth.transport.requests import AuthorizedSession
 from twilio.rest import Client
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -99,6 +104,128 @@ def get_db_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
+
+GDRIVE_SYNC_FOLDER_ID = os.getenv('GDRIVE_SYNC_FOLDER_ID', '').strip()
+GDRIVE_SERVICE_ACCOUNT_JSON = os.getenv('GDRIVE_SERVICE_ACCOUNT_JSON', '').strip()
+_gdrive_sync_lock = threading.Lock()
+
+
+def _gdrive_session():
+    """Return an authorized Google Drive v3 session if sync env vars are configured."""
+    if not GDRIVE_SYNC_FOLDER_ID or not GDRIVE_SERVICE_ACCOUNT_JSON:
+        return None
+    info = json.loads(GDRIVE_SERVICE_ACCOUNT_JSON)
+    creds = service_account.Credentials.from_service_account_info(
+        info, scopes=['https://www.googleapis.com/auth/drive']
+    )
+    return AuthorizedSession(creds)
+
+
+def _find_gdrive_db_file_id(session):
+    """Find the existing bookings.db file ID inside GDRIVE_SYNC_FOLDER_ID, or None."""
+    resp = session.get(
+        'https://www.googleapis.com/drive/v3/files',
+        params={
+            'q': f"'{GDRIVE_SYNC_FOLDER_ID}' in parents and name = 'bookings.db' and trashed = false",
+            'fields': 'files(id, name)',
+            'pageSize': 1,
+        },
+        timeout=15,
+    )
+    resp.raise_for_status()
+    files = resp.json().get('files', [])
+    return files[0]['id'] if files else None
+
+
+def restore_db_from_gdrive():
+    """Restore bookings.db from Google Drive on startup if local DB does not exist yet."""
+    if os.path.exists(DB_PATH) and os.path.getsize(DB_PATH) > 0:
+        return
+    try:
+        session = _gdrive_session()
+        if not session:
+            return
+        file_id = _find_gdrive_db_file_id(session)
+        if not file_id:
+            return
+        resp = session.get(
+            f'https://www.googleapis.com/drive/v3/files/{file_id}',
+            params={'alt': 'media'},
+            timeout=30,
+        )
+        resp.raise_for_status()
+        tmp_path = f'{DB_PATH}.restore.tmp'
+        with open(tmp_path, 'wb') as f:
+            f.write(resp.content)
+        os.replace(tmp_path, DB_PATH)
+        print(f"Restored bookings.db from Google Drive (file ID: {file_id}).")
+    except Exception as e:
+        print("Google Drive DB restore skipped/failed:", e)
+
+
+def _sync_db_to_gdrive_worker():
+    """Safely snapshot bookings.db via SQLite backup API and upload to Google Drive."""
+    if not _gdrive_sync_lock.acquire(blocking=False):
+        return
+    tmp_path = None
+    try:
+        session = _gdrive_session()
+        if not session or not os.path.exists(DB_PATH):
+            return
+        fd, tmp_path = tempfile.mkstemp(suffix='.db')
+        os.close(fd)
+        src = sqlite3.connect(DB_PATH)
+        dst = sqlite3.connect(tmp_path)
+        src.backup(dst)
+        dst.close()
+        src.close()
+
+        with open(tmp_path, 'rb') as f:
+            db_bytes = f.read()
+
+        file_id = _find_gdrive_db_file_id(session)
+        if file_id:
+            resp = session.patch(
+                f'https://www.googleapis.com/upload/drive/v3/files/{file_id}',
+                params={'uploadType': 'media'},
+                headers={'Content-Type': 'application/x-sqlite3'},
+                data=db_bytes,
+                timeout=30,
+            )
+            resp.raise_for_status()
+        else:
+            boundary = '===dhwani_db_sync_boundary==='
+            meta = json.dumps({'name': 'bookings.db', 'parents': [GDRIVE_SYNC_FOLDER_ID]}).encode('utf-8')
+            body = (
+                f'--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'.encode('utf-8')
+                + meta
+                + f'\r\n--{boundary}\r\nContent-Type: application/x-sqlite3\r\n\r\n'.encode('utf-8')
+                + db_bytes
+                + f'\r\n--{boundary}--\r\n'.encode('utf-8')
+            )
+            resp = session.post(
+                'https://www.googleapis.com/upload/drive/v3/files',
+                params={'uploadType': 'multipart'},
+                headers={'Content-Type': f'multipart/related; boundary={boundary}'},
+                data=body,
+                timeout=30,
+            )
+            resp.raise_for_status()
+    except Exception as e:
+        print("Google Drive DB sync failed:", e)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        _gdrive_sync_lock.release()
+
+
+def sync_db_to_gdrive_async():
+    if GDRIVE_SYNC_FOLDER_ID and GDRIVE_SERVICE_ACCOUNT_JSON:
+        threading.Thread(target=_sync_db_to_gdrive_worker, daemon=True).start()
+
 # CORS Response Header Configuration
 @app.after_request
 def add_cors_headers(response):
@@ -129,6 +256,8 @@ def add_cors_headers(response):
         
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
     response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
+    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and response.status_code < 400:
+        sync_db_to_gdrive_async()
     return response
 
 # Verify Google client ID token
@@ -2837,6 +2966,7 @@ def admin_invite_new_member():
         conn.close()
 
 
+restore_db_from_gdrive()
 check_db_schema_upgrades()
 
 
