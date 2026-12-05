@@ -23,6 +23,9 @@ app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dhwani-dance-school-secret-key-1
 if os.getenv('FLASK_ENV', 'production') != 'development':
     app.config['SESSION_COOKIE_SAMESITE'] = 'None'
     app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'None'
+    app.config['REMEMBER_COOKIE_SECURE'] = True
+app.config['SESSION_PERMANENT'] = True
 
 # Admin and Trainer email lists for dynamic login role mapping
 ADMIN_EMAILS = [e.strip() for e in os.getenv('ADMIN_EMAILS', 'shriee@gmail.com,admin@dhwanidanceschool.com').split(',') if e.strip()]
@@ -382,7 +385,7 @@ def google_auth():
             has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
             
         # Initialize Flask-Login session
-        login_user(User(user_id, name, email, role, avatar_url))
+        login_user(User(user_id, name, email, role, avatar_url), remember=True)
     except Exception as e:
         print("Error saving user:", e)
         role = 'learner'
@@ -910,7 +913,7 @@ def register():
             conn.commit()
             
         # Log in user automatically
-        login_user(User(user_id, name, email, role, None))
+        login_user(User(user_id, name, email, role, None), remember=True)
         
         return jsonify({
             'status': 'success',
@@ -967,7 +970,7 @@ def login():
             ''', (user_row['email'],)).fetchone()
             has_paid = (p_row['count'] > 0 or b_row['count'] > 0)
             
-        login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url'], status, is_sa))
+        login_user(User(user_row['id'], user_row['name'], user_row['email'], role, user_row['avatar_url'], status, is_sa), remember=True)
         
         redirect_url = 'admin.html' if role == 'admin' else 'dashboard.html'
         return jsonify({
@@ -1069,7 +1072,7 @@ def register_first_admin():
         user_id = cursor.lastrowid
         
         # Log in the new admin
-        login_user(User(user_id, name, email, 'admin', None))
+        login_user(User(user_id, name, email, 'admin', None), remember=True)
         
         return jsonify({
             'status': 'success',
@@ -1381,7 +1384,7 @@ def learner_buy_pass():
     try:
         order_data = {
             'amount': int(amount * 100),
-            'currency': 'INR',
+            'currency': 'USD',
             'receipt': f"dds_pass_{current_user.id}_{int(time.time())}",
             'payment_capture': 1,
             'notes': {
@@ -1397,6 +1400,7 @@ def learner_buy_pass():
             'is_mock': False,
             'order_id': rz_order['id'],
             'amount': amount,
+            'currency': 'USD',
             'key_id': razorpay_key_id
         })
     except Exception as e:

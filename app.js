@@ -255,8 +255,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Run UI layout check initially
+    // Run UI layout check initially and sync with server session
     updateAuthUI(activeSession);
+    callAPI('/api/user-session')
+        .then(data => {
+            if (data.logged_in && data.user) {
+                const synced = {
+                    name: data.user.name,
+                    email: data.user.email,
+                    role: data.user.role || 'learner',
+                    has_paid: !!data.user.has_paid,
+                    timezone: (activeSession && activeSession.timezone) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'
+                };
+                localStorage.setItem('userSession', JSON.stringify(synced));
+                activeSession = synced;
+                updateAuthUI(synced);
+            }
+        })
+        .catch(() => {});
 
     // Profile Trigger Menu Toggle
     if (profileTriggerBtn && userProfileMenu) {
@@ -284,6 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (headerLogoutBtn) {
         headerLogoutBtn.addEventListener('click', (e) => {
             e.preventDefault();
+            callAPI('/api/logout', { method: 'POST' }).catch(() => {});
             localStorage.removeItem('userSession');
             activeSession = null;
             updateAuthUI(null);
@@ -535,18 +552,26 @@ document.addEventListener('DOMContentLoaded', () => {
         // Load GIS Button
         setTimeout(initGoogleSignIn, 500);
 
-        // If already signed in via server session, jump directly to Step 2 (slot selection)
-        callAPI('/api/user-session')
-            .then(data => {
-                if (data.logged_in && data.user) {
-                    userState.name = data.user.name;
-                    userState.email = data.user.email;
-                    userState.role = data.user.role || 'learner';
-                    if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
-                    navigateToStep(2);
-                }
-            })
-            .catch(() => {});
+        // If already signed in, jump directly to Step 2 (slot selection) without showing Step 1
+        if (activeSession && activeSession.email) {
+            userState.name = activeSession.name || '';
+            userState.email = activeSession.email;
+            userState.role = activeSession.role || 'learner';
+            if (webhookEmailVal) webhookEmailVal.textContent = activeSession.email;
+            navigateToStep(2);
+        } else {
+            callAPI('/api/user-session')
+                .then(data => {
+                    if (data.logged_in && data.user) {
+                        userState.name = data.user.name;
+                        userState.email = data.user.email;
+                        userState.role = data.user.role || 'learner';
+                        if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
+                        navigateToStep(2);
+                    }
+                })
+                .catch(() => {});
+        }
 
         // STEP 2: Timezone and dynamic scheduling slot database checking
         if (backToStep1) {
