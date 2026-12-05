@@ -236,8 +236,8 @@
 
     <!-- STEP 1: Account Info -->
     <div id="step-1-content" class="step-content active">
-      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Create Your Account</h3>
-      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">Register your details to coordinate your personal student calendar dashboard.</p>
+      <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Sign Up or Sign In</h3>
+      <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">New students can sign up with Google; existing students are signed in directly.</p>
       
       <div class="form-group">
         <label for="reg-name">Student Full Name</label>
@@ -248,13 +248,13 @@
         <input type="email" id="reg-email" placeholder="you@example.com">
       </div>
       
-      <div style="margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 15px;">
-        <div id="google-signin-container">
-          <!-- Real Google Button renders here -->
+      <div style="margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+        <div id="google-signup-container">
+          <!-- Sign up with Google renders here -->
         </div>
-        <p style="color: var(--jasmine-dim); font-size: 0.85rem; margin: 0;">
-          Already have an account? <a href="dashboard.html" style="color: var(--gold-bright); text-decoration: underline;">Sign in with Google</a>
-        </p>
+        <div id="google-signin-container">
+          <!-- Sign in with Google renders here -->
+        </div>
       </div>
       <div id="auth-spinner" class="hidden" style="margin-top: 15px; color: var(--gold-bright);">
         <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i>Connecting Profile...

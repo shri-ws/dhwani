@@ -373,6 +373,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     modalGoogleSignInContainer,
                     { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: "240" }
                 );
+                const modalGoogleSignUpContainer = document.getElementById('modal-google-signup-container');
+                if (modalGoogleSignUpContainer) {
+                    modalGoogleSignUpContainer.innerHTML = '';
+                    google.accounts.id.renderButton(
+                        modalGoogleSignUpContainer,
+                        { theme: "outline", size: "large", shape: "pill", text: "signup_with", width: "240" }
+                    );
+                }
             })
             .catch(err => console.error("Failed to load Google Sign-In config:", err));
     }
@@ -525,7 +533,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 activeSession = sessionData;
                 updateAuthUI(sessionData);
                 
-                if (userState.role === 'admin' || userState.role === 'trainer') {
+                if (userState.role === 'admin') {
+                    window.location.href = 'admin.html';
+                } else if (userState.role === 'trainer' || data.user.has_paid) {
                     window.location.href = 'dashboard.html';
                 } else {
                     navigateToStep(2);
@@ -549,9 +559,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         client_id: config.google_client_id,
                         callback: window.handleGoogleCredential
                     });
+                    const googleSignUpContainer = document.getElementById('google-signup-container');
+                    if (googleSignUpContainer) {
+                        googleSignUpContainer.innerHTML = '';
+                        google.accounts.id.renderButton(
+                            googleSignUpContainer,
+                            { theme: "filled_black", size: "large", shape: "pill", text: "signup_with", width: "240" }
+                        );
+                    }
+                    googleSignInContainer.innerHTML = '';
                     google.accounts.id.renderButton(
                         googleSignInContainer,
-                        { theme: "filled_black", size: "large", shape: "pill", text: "signup_with", width: "240" }
+                        { theme: "outline", size: "large", shape: "pill", text: "signin_with", width: "240" }
                     );
                 })
                 .catch(err => {
