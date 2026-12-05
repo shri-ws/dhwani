@@ -102,6 +102,87 @@ else:
 
 DB_PATH = os.environ.get('DB_PATH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bookings.db'))
 
+GEO_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "geo", "dbip-country-lite.mmdb")
+_geo_reader = None
+
+PLAN_PRICING_USD = {
+    '3-Day Trial': 50.00,
+    '3-Day Pass': 50.00,
+    'Trial Class': 50.00,
+    'Trial Pass': 50.00,
+    'Single Class': 20.00,
+    'Weekly Class': 75.00,
+    'Certification Year': 1599.00,
+    '1-Year Course': 1599.00,
+}
+
+PLAN_PRICING_INR = {
+    '3-Day Trial': 1497,
+    '3-Day Pass': 1497,
+    'Trial Class': 1497,
+    'Trial Pass': 1497,
+    'Single Class': 499,
+    'Weekly Class': 1996,
+    'Certification Year': 47904,
+    '1-Year Course': 47904,
+}
+
+
+def _geo():
+    global _geo_reader
+    if _geo_reader is None:
+        try:
+            import maxminddb
+            _geo_reader = maxminddb.open_database(GEO_DB_PATH)
+        except Exception as e:
+            print(f"Geo database not loaded ({e}); falling back to headers/default.")
+            _geo_reader = False
+    return _geo_reader or None
+
+
+def _client_ip(req):
+    if req is None:
+        return ""
+    fwd = (req.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+    return fwd or (req.remote_addr or "")
+
+
+def visitor_country(req):
+    try:
+        ip = _client_ip(req)
+        r = _geo()
+        if r and ip and ip not in ("127.0.0.1", "::1", "localhost"):
+            d = r.get(ip) or {}
+            cc = ((d.get("country") or {}).get("iso_code") or "").upper()
+            if cc:
+                return cc
+    except Exception:
+        pass
+    cf_cc = (req.headers.get("CF-IPCountry") or "").strip().upper()
+    if cf_cc and cf_cc not in ("XX", "T1"):
+        return cf_cc
+    return ""
+
+
+def currency_for_visitor(req):
+    return "INR" if visitor_country(req) == "IN" else "USD"
+
+
+def price_for_plan(plan_name, currency):
+    if currency == "INR":
+        if plan_name in PLAN_PRICING_INR:
+            return PLAN_PRICING_INR[plan_name]
+        usd = PLAN_PRICING_USD.get(plan_name, 50.00)
+        return round(usd * (1497.0 / 50.0))
+    return PLAN_PRICING_USD.get(plan_name, 50.00)
+
+
+def price_from_usd(usd_amount, currency):
+    if currency == "INR":
+        return round(float(usd_amount) * (1497.0 / 50.0))
+    return float(usd_amount)
+
+
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -319,9 +400,20 @@ def send_whatsapp_notification(name, email, slots, tz):
 
 @app.route('/api/config', methods=['GET'])
 def get_config():
+    currency = currency_for_visitor(request)
+    cc = visitor_country(request)
     return jsonify({
         'google_client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
-        'razorpay_key_id': razorpay_key_id
+        'razorpay_key_id': razorpay_key_id,
+        'country': cc,
+        'currency': currency,
+        'pricing': {
+            'currency': currency,
+            'symbol': '₹' if currency == 'INR' else '$',
+            'hourly_rate': 499 if currency == 'INR' else 16.67,
+            'trial_pass': 1497 if currency == 'INR' else 50,
+            'certification_year': 47904 if currency == 'INR' else 1599,
+        }
     })
 
 
@@ -432,16 +524,8 @@ def create_razorpay_order():
     timezone = data.get('timezone')
     plan_name = data.get('plan_name')
     
-    # Secure server-side pricing verification based on plan_name
-    PLAN_PRICING = {
-        '3-Day Trial': 50.00,
-        '3-Day Pass': 50.00,
-        'Trial Class': 50.00,
-        'Trial Pass': 50.00,
-        'Single Class': 20.00,
-        'Weekly Class': 75.00
-    }
-    price_amount = PLAN_PRICING.get(plan_name, 50.00)
+    currency = currency_for_visitor(request)
+    price_amount = price_for_plan(plan_name, currency)
 
     # 1. Double Booking check for all slots at database level
     conn = get_db_connection()
@@ -483,7 +567,7 @@ def create_razorpay_order():
         return jsonify({
             'order_id': mock_id,
             'amount': amount_in_cents,
-            'currency': 'USD',
+            'currency': currency,
             'key': razorpay_key_id,
             'prefill': {
                 'name': name,
@@ -492,10 +576,10 @@ def create_razorpay_order():
         })
 
     try:
-        # Create real Razorpay order in USD
+        # Create real Razorpay order in visitor's currency (INR for India, USD abroad)
         order_data = {
             'amount': amount_in_cents,
-            'currency': 'USD',
+            'currency': currency,
             'receipt': f"dds_booking_{int(time.time())}",
             'payment_capture': 1,
             'notes': {
@@ -517,7 +601,7 @@ def create_razorpay_order():
         return jsonify({
             'order_id': order['id'],
             'amount': amount_in_cents,
-            'currency': 'USD',
+            'currency': currency,
             'key': razorpay_key_id,
             'prefill': {
                 'name': name,
@@ -1256,7 +1340,8 @@ def enroll_in_batch():
             conn.close()
             return jsonify({'error': 'This batch is fully booked.'}), 409
             
-        price = batch['price']
+        currency = currency_for_visitor(request)
+        price = price_from_usd(batch['price'], currency)
         
         # Create Razorpay Order
         order_amount_paise = int(price * 100)
@@ -1266,7 +1351,7 @@ def enroll_in_batch():
             try:
                 razorpay_order = razorpay_client.order.create({
                     'amount': order_amount_paise,
-                    'currency': 'USD',
+                    'currency': currency,
                     'receipt': f"dds_enroll_{batch_id}_{int(time.time())}",
                     'payment_capture': '1',
                     'notes': {
@@ -1300,6 +1385,7 @@ def enroll_in_batch():
             'status': 'success',
             'order_id': order_id,
             'amount': price,
+            'currency': currency,
             'course_title': batch['course_title'],
             'enrollment_id': enrollment_id,
             'key_id': razorpay_key_id,
@@ -1369,7 +1455,8 @@ def verify_enroll_payment():
 @app.route('/api/learner/buy-pass', methods=['POST'])
 @role_required('learner')
 def learner_buy_pass():
-    amount = 50.00
+    currency = currency_for_visitor(request)
+    amount = price_for_plan('3-Day Pass', currency)
     order_id = f"pass_{int(time.time())}"
     
     if is_mock_razorpay:
@@ -1378,13 +1465,14 @@ def learner_buy_pass():
             'is_mock': True,
             'order_id': f"order_mock_{secrets.token_hex(8)}",
             'amount': amount,
+            'currency': currency,
             'key_id': 'mock_key'
         })
         
     try:
         order_data = {
             'amount': int(amount * 100),
-            'currency': 'USD',
+            'currency': currency,
             'receipt': f"dds_pass_{current_user.id}_{int(time.time())}",
             'payment_capture': 1,
             'notes': {
@@ -1400,7 +1488,7 @@ def learner_buy_pass():
             'is_mock': False,
             'order_id': rz_order['id'],
             'amount': amount,
-            'currency': 'USD',
+            'currency': currency,
             'key_id': razorpay_key_id
         })
     except Exception as e:

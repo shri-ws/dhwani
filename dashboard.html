@@ -474,7 +474,7 @@
         </p>
         <div style="border: 1px solid var(--border); padding: 25px; border-radius: 12px; margin-bottom: 30px; background: rgba(0,0,0,0.15);">
           <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--gold-bright); letter-spacing: 0.05em; font-family:'Space Grotesk',sans-serif; margin-bottom: 5px;">One-on-One Trial Pass</div>
-          <div style="font-size: 2.2rem; font-family:'Marcellus',serif; color: var(--jasmine); font-weight: 700; margin-bottom: 5px;">$50.00</div>
+          <div id="unpaid-pass-price" style="font-size: 2.2rem; font-family:'Marcellus',serif; color: var(--jasmine); font-weight: 700; margin-bottom: 5px;">$50.00</div>
           <div style="font-size: 0.8rem; color: var(--jasmine-dim);">Includes 3 private sessions with Carnatic-exposed gurus</div>
         </div>
         <button class="btn btn-primary" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
@@ -1179,6 +1179,16 @@
 
     // Initialize layout and authentication
     document.addEventListener('DOMContentLoaded', () => {
+      // Fetch visitor currency from server IP geo
+      callAPI('/api/config')
+        .then(cfg => {
+          const el = document.getElementById('unpaid-pass-price');
+          if (el && cfg && cfg.currency === 'INR') {
+            el.textContent = '₹1,497 (₹499/hr)';
+          }
+        })
+        .catch(() => {});
+
       // Fetch session from server Flask-Login session
       callAPI('/api/user-session', {}, { logged_in: false })
       .then(data => {

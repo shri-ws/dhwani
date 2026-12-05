@@ -552,6 +552,50 @@ document.addEventListener('DOMContentLoaded', () => {
         // Load GIS Button
         setTimeout(initGoogleSignIn, 500);
 
+        let visitorCurrency = 'USD';
+        let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 1599, hourly_rate: 16.67 };
+
+        function formatVisitorAmount(usdOrInrAmount) {
+            return visitorCurrency === 'INR'
+                ? `₹${Number(usdOrInrAmount).toLocaleString('en-IN')}`
+                : `$${Number(usdOrInrAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function applyVisitorPricingUI() {
+            const isINR = visitorCurrency === 'INR';
+            const trialLabel = isINR ? '₹1,497 (₹499/hr)' : '$50';
+            const certLabel = isINR ? '₹47,904' : '$1,599';
+            priceOptions.forEach(card => {
+                const span = card.querySelector('span');
+                if (!span) return;
+                if (card.dataset.price === '50') span.textContent = trialLabel;
+                if (card.dataset.price === '1599') span.textContent = certLabel;
+            });
+            if (checkoutAmountDisplay) {
+                const activeCard = document.querySelector('.pricing-card-option.active');
+                const p = activeCard ? activeCard.dataset.price : '50';
+                if (p === '1599') {
+                    checkoutAmountDisplay.textContent = formatVisitorAmount(visitorPricing.certification_year);
+                } else if (p === '50') {
+                    checkoutAmountDisplay.textContent = formatVisitorAmount(visitorPricing.trial_pass);
+                }
+            }
+        }
+
+        callAPI('/api/config')
+            .then(cfg => {
+                if (cfg && cfg.currency) {
+                    visitorCurrency = cfg.currency;
+                    if (cfg.pricing) visitorPricing = cfg.pricing;
+                    applyVisitorPricingUI();
+                }
+            })
+            .catch(() => {});
+
+        let currentCalendarYear = new Date().getFullYear();
+        let currentCalendarMonth = new Date().getMonth();
+        let selectedCalendarDate = new Date();
+
         // If already signed in, jump directly to Step 2 (slot selection) without showing Step 1
         if (activeSession && activeSession.email) {
             userState.name = activeSession.name || '';
@@ -577,10 +621,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (backToStep1) {
             backToStep1.addEventListener('click', () => navigateToStep(1));
         }
-
-        let currentCalendarYear = new Date().getFullYear();
-        let currentCalendarMonth = new Date().getMonth();
-        let selectedCalendarDate = new Date();
 
         function setupSmartScheduler() {
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
@@ -907,14 +947,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 if (price === '50') {
                     userState.selectedPlanName = name;
-                    userState.selectedPlanPrice = '$50.00';
-                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = '$50.00';
+                    const displayAmt = formatVisitorAmount(visitorPricing.trial_pass);
+                    userState.selectedPlanPrice = displayAmt;
+                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
                 } else if (price === '1599') {
                     userState.selectedPlanName = name;
-                    userState.selectedPlanPrice = '$1,599.00';
-                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = '$1,599.00';
-                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Set Up 0% EMI ($133.25/mo)';
+                    const displayAmt = formatVisitorAmount(visitorPricing.certification_year);
+                    userState.selectedPlanPrice = displayAmt;
+                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
+                    if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Authorize & Secure Spot';
                 } else if (price === 'local') {
                     updateLocalSelection();
                 }
