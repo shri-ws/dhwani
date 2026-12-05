@@ -401,6 +401,36 @@
       #reschedule-grid-container { grid-template-columns: 1fr !important; gap: 14px !important; }
       #resched-slots-wrapper { max-height: none !important; overflow-y: visible !important; }
     }
+    @keyframes ctaShimmer {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      45%, 100% { transform: translateX(240%) skewX(-20deg); }
+    }
+    @keyframes ctaBreath {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(234, 203, 124, 0.35), 0 6px 20px rgba(234, 203, 124, 0.18); }
+      50% { box-shadow: 0 0 0 2px rgba(234, 203, 124, 0.65), 0 10px 28px rgba(234, 203, 124, 0.34); }
+    }
+    .cta-highlight {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(234, 203, 124, 0.6) !important;
+      animation: ctaBreath 3.2s ease-in-out infinite;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .cta-highlight::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 248, 225, 0.32), transparent);
+      animation: ctaShimmer 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+    }
+    .cta-highlight:hover:not(:disabled) { transform: translateY(-2px); }
+    @media (prefers-reduced-motion: reduce) {
+      .cta-highlight, .cta-highlight::after { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -415,7 +445,7 @@
     <nav style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; font-size:0.88rem;">
       <a href="index.html" style="color:var(--jasmine-dim); text-decoration:none;">Home</a>
       <a href="classes.html" style="color:var(--jasmine-dim); text-decoration:none;">Programs</a>
-      <a href="register.html" style="color:var(--gold-bright); text-decoration:none; font-weight:600;">Book Trial</a>
+      <a href="register.html" class="cta-highlight" style="color:var(--gold-bright); text-decoration:none; font-weight:600; padding:6px 14px; border-radius:999px;">Book Trial</a>
     </nav>
     
     <div class="user-profile-badge hidden" id="header-profile">
@@ -505,8 +535,8 @@
           </div>
           <div id="dash-promo-status" style="font-size: 0.8rem; margin-top: 6px; color: var(--jasmine-dim);"></div>
         </div>
-        <button class="btn btn-primary" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
-        <a href="register.html" class="btn btn-outline" style="width: 100%; padding: 12px; margin-top: 10px; display: inline-block; text-decoration: none; box-sizing: border-box;">Choose 3 Trial Slots & Book →</a>
+        <button class="btn btn-primary cta-highlight" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
+        <a href="register.html" class="btn btn-outline cta-highlight" style="width: 100%; padding: 12px; margin-top: 10px; display: inline-block; text-decoration: none; box-sizing: border-box;">Choose 3 Trial Slots & Book →</a>
       </div>
 
       <!-- Sub-Tabs Navigation for Learner Portal -->
