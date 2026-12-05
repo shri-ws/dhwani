@@ -272,11 +272,11 @@
       </div>
     </div>
 
-    <!-- STEP 3: Stripe secure Checkout Form -->
+    <!-- STEP 3: Razorpay Checkout -->
     <div id="step-3-content" class="step-content hidden">
       <h3 style="margin-bottom: 12px; font-family:'Marcellus',serif;">Secure Storefront Checkout</h3>
       <p style="color: var(--jasmine-dim); font-size: 0.9rem; margin-bottom: 25px;">
-        Dhwani uses **Stripe**, the optimal processing gateway for secure credit/debit card transactions across the **US, Canada, Europe, and Australia**.
+        Powered by Razorpay — supports UPI, Cards &amp; NetBanking in India, and International Cards worldwide.
       </p>
 
       <!-- Selection cards -->
@@ -301,46 +301,6 @@
       <div id="local-course-container" class="form-group" style="display:none;">
         <label for="local-course-select">Choose Regional Program</label>
         <select id="local-course-select"></select>
-      </div>
-
-      <!-- Stripe Form Inputs -->
-      <div class="card-inputs-grid">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 15px;">
-          <span style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--gold-bright); letter-spacing: 0.05em;">Stripe Checkout</span>
-          <!-- Brand Icons -->
-          <div style="display: flex; gap: 8px; color: var(--jasmine-dim); font-size: 1.15rem;">
-            <i class="fa-brands fa-cc-stripe" title="Stripe Secured"></i>
-            <i class="fa-brands fa-cc-visa" title="Visa"></i>
-            <i class="fa-brands fa-cc-mastercard" title="Mastercard"></i>
-            <i class="fa-brands fa-cc-amex" title="American Express"></i>
-            <i class="fa-brands fa-cc-discover" title="Discover"></i>
-            <i class="fa-brands fa-apple-pay" title="Apple Pay"></i>
-          </div>
-        </div>
-        
-        <div style="margin-bottom: 12px;">
-          <label for="card-name" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Name on Card</label>
-          <input type="text" id="card-name" placeholder="Full Name on Card" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
-        </div>
-
-        <div style="margin-bottom: 12px;">
-          <label for="card-number" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Card Number</label>
-          <div style="position: relative; display: flex; align-items: center;">
-            <input type="text" id="card-number" placeholder="4242 4242 4242 4242" maxlength="19" style="width: 100%; padding: 10px 35px 10px 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
-            <i class="fa-solid fa-lock" style="position: absolute; right: 12px; color: var(--gold-bright); font-size: 0.8rem;"></i>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 15px;">
-          <div style="flex: 1;">
-            <label for="card-expiry" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">Expiry Date</label>
-            <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
-          </div>
-          <div style="flex: 1;">
-            <label for="card-cvc" style="font-size: 0.7rem; text-transform: uppercase; color: var(--jasmine-dim); display: block; margin-bottom: 4px;">CVC / CVV</label>
-            <input type="text" id="card-cvc" placeholder="123" maxlength="4" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--jasmine); font-family: inherit; font-size: 0.9rem;">
-          </div>
-        </div>
       </div>
 
       <!-- Payment Summary -->
