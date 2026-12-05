@@ -28,6 +28,10 @@
       @media (max-width: 960px) { .social-grid { grid-template-columns: repeat(2, 1fr); } }
       @media (max-width: 640px) { .social-grid { grid-template-columns: 1fr; } }
 
+      .years-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+      @media (max-width: 960px) { .years-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 560px) { .years-grid { grid-template-columns: 1fr; } }
+
       .card-media {
         border-radius: 12px;
         overflow: hidden;
@@ -58,6 +62,7 @@
           </a>
           <ul class="nav-links">
             <li><a href="index.html#top">Home</a></li>
+            <li><a href="classes.html">Courses</a></li>
             <li><a href="index.html#founder">Founder</a></li>
             <li><a href="index.html#social">Watch</a></li>
             <li><a href="index.html#pricing">Pricing</a></li>
@@ -86,6 +91,7 @@
         </nav>
         <div class="mobile-menu" id="mobileMenu">
           <a href="index.html#top">Home</a>
+          <a href="classes.html">Courses</a>
           <a href="index.html#founder">Founder</a>
           <a href="index.html#social">Watch</a>
           <a href="index.html#pricing">Pricing</a>
@@ -97,7 +103,7 @@
     </header>
 
     <!-- Main Content Container -->
-    <main class="container section">
+    <main class="wrap" style="padding-top: 72px; padding-bottom: 80px;">
         <div class="section-head reveal">
             <span class="eyebrow">Exquisite Curriculums</span>
             <h2>Our Dance Classes</h2>
@@ -154,7 +160,7 @@
             <p style="color:var(--jasmine-dim); font-size:0.95rem; margin-top:8px;">Click any year below to view its complete Practical &amp; Theory curriculum.</p>
         </div>
 
-        <div id="bhatkhande-years-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:22px;"></div>
+        <div id="bhatkhande-years-grid" class="years-grid"></div>
 
         <!-- Curriculum Detail Modal -->
         <div id="curriculum-modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeCurriculumModal()">
@@ -171,11 +177,14 @@
           </div>
         </div>
 
-        <div style="text-align: center; margin-top: 60px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <div style="text-align: center; margin-top: 60px; max-width: 680px; margin-left: auto; margin-right: auto;">
             <p style="color: var(--jasmine-dim); font-size: 1rem; line-height: 1.8; margin-bottom: 25px;">
               Dhwani is a pure Bharatanatyam academy offering a comprehensive 1-Year Graduation Course (156 classes/year) at <strong data-annual-price style="color: var(--gold-bright); font-size: 1.15rem;">$2,999</strong> (available as instalments / EMI).
             </p>
-            <a href="register.html" class="btn btn-lg btn-primary cta-highlight" data-trial-cta>Book 3-Day Trial — $50</a>
+            <div style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; align-items:center;">
+              <a href="one-year-course.html" class="btn btn-lg btn-outline">Click for 1 Year Complete Syllabus →</a>
+              <a href="register.html" class="btn btn-lg btn-primary cta-highlight" data-trial-cta>Book 3-Day Trial — $50</a>
+            </div>
         </div>
     </main>
 
