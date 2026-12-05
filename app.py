@@ -1266,7 +1266,7 @@ def enroll_in_batch():
             try:
                 razorpay_order = razorpay_client.order.create({
                     'amount': order_amount_paise,
-                    'currency': 'INR',
+                    'currency': 'USD',
                     'receipt': f"dds_enroll_{batch_id}_{int(time.time())}",
                     'payment_capture': '1',
                     'notes': {
