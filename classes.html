@@ -428,11 +428,11 @@
             <ul style="margin:0; padding-left:18px;">${item.theory.map(t => `<li style="margin-bottom:4px;">${t}</li>`).join('')}</ul>
           </div>
         `;
-        document.getElementById('curriculum-modal-backdrop').classList.add('active');
+        document.getElementById('curriculum-modal-backdrop').classList.add('show');
       }
 
       function closeCurriculumModal() {
-        document.getElementById('curriculum-modal-backdrop').classList.remove('active');
+        document.getElementById('curriculum-modal-backdrop').classList.remove('show');
       }
     </script>
     <script src="config.js"></script>
