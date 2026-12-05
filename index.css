@@ -1368,21 +1368,33 @@ body.light-theme .mudra-sticker {
 
 /* ---------- Elegant CTA Highlight & Shimmer ---------- */
 @keyframes ctaShimmer {
-  0% { transform: translateX(-140%) skewX(-20deg); }
-  45%, 100% { transform: translateX(240%) skewX(-20deg); }
+  0% { transform: translateX(-160%) skewX(-22deg); }
+  50%, 100% { transform: translateX(260%) skewX(-22deg); }
 }
 
 @keyframes ctaBreath {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(234, 203, 124, 0.35), 0 6px 20px rgba(234, 203, 124, 0.18); }
-  50% { box-shadow: 0 0 0 2px rgba(234, 203, 124, 0.65), 0 10px 28px rgba(234, 203, 124, 0.34); }
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(234, 203, 124, 0.55), 0 6px 20px rgba(234, 203, 124, 0.25);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.025);
+    box-shadow: 0 0 0 6px rgba(234, 203, 124, 0), 0 12px 30px rgba(234, 203, 124, 0.48);
+  }
 }
 
 .cta-highlight {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(234, 203, 124, 0.6) !important;
-  animation: ctaBreath 3.2s ease-in-out infinite;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  border: 1.5px solid rgba(234, 203, 124, 0.85) !important;
+  animation: ctaBreath 2.4s ease-in-out infinite;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.btn-primary.cta-highlight,
+.nav-cta.cta-highlight {
+  background: linear-gradient(120deg, var(--jasmine) 0%, var(--gold-bright) 50%, var(--jasmine) 100%);
+  background-size: 200% auto;
 }
 
 .cta-highlight::after {
@@ -1390,15 +1402,17 @@ body.light-theme .mudra-sticker {
   position: absolute;
   top: 0;
   left: 0;
-  width: 45%;
+  width: 55%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 248, 225, 0.32), transparent);
-  animation: ctaShimmer 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: ctaShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
 }
 
 .cta-highlight:hover:not(:disabled) {
-  transform: translateY(-2px);
+  animation-play-state: paused;
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 14px 34px rgba(234, 203, 124, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
