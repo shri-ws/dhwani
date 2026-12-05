@@ -835,12 +835,19 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (confirmBookingBtn) {
-                confirmBookingBtn.disabled = userState.selectedSlots.length !== 3;
+                confirmBookingBtn.disabled = false;
+                confirmBookingBtn.textContent = userState.selectedSlots.length === 3
+                    ? 'Confirm Slots (3/3) →'
+                    : `Confirm Slots (${userState.selectedSlots.length}/3)`;
             }
         }
 
         if (confirmBookingBtn) {
             confirmBookingBtn.addEventListener('click', () => {
+                if (userState.selectedSlots.length !== 3) {
+                    alert(`Please select 3 trial lesson slots to continue (${userState.selectedSlots.length}/3 selected).`);
+                    return;
+                }
                 navigateToStep(3);
             });
         }
@@ -873,7 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
         submitPaymentBtn.addEventListener('click', (e) => {
             e.preventDefault();
             const cardNameInput = document.getElementById('card-name');
-            const cardName = cardNameInput ? cardNameInput.value : userState.name;
+            const cardName = (cardNameInput && cardNameInput.value.trim()) ? cardNameInput.value.trim() : userState.name;
             userState.name = cardName;
             
             if (paymentSpinner) paymentSpinner.classList.remove('hidden');
