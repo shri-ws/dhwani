@@ -99,4 +99,18 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = 'index.html?showLogin=true';
         });
     }
+
+    // 4. Visitor IP-based pricing sync on subpages (e.g. classes.html)
+    const annualPriceEl = document.querySelector('[data-annual-price]');
+    const trialCtaEl = document.querySelector('[data-trial-cta]');
+    if (annualPriceEl || trialCtaEl) {
+        fetch(`${apiBase}/api/config`)
+            .then(r => r.ok ? r.json() : null)
+            .then(cfg => {
+                if (!cfg || cfg.currency !== 'INR') return;
+                if (annualPriceEl) annualPriceEl.textContent = '₹1,55,844';
+                if (trialCtaEl) trialCtaEl.textContent = 'Book 3-Day Trial — ₹2,997';
+            })
+            .catch(() => {});
+    }
 });

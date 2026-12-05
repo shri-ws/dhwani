@@ -131,6 +131,18 @@
             <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
               <i class="fa-solid fa-moon" id="theme-icon"></i>
             </button>
+            <div id="logged-out-actions">
+              <button class="btn btn-sm btn-outline" id="header-login-trigger">Sign In</button>
+            </div>
+            <div class="profile-menu" id="user-profile-menu" style="display: none;">
+              <button class="profile-trigger" id="profile-trigger-btn">
+                <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
+              </button>
+              <div class="profile-dropdown-content">
+                <a href="dashboard.html" id="dropdown-dash-link">Dashboard</a>
+                <a href="#" id="header-logout-btn">Log Out</a>
+              </div>
+            </div>
             <a class="nav-cta desktop" href="register.html">Book Trial ↗</a>
           </div>
           <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
@@ -220,23 +232,6 @@
       // Load configuration setup
       const apiBase = window.API_BASE_URL || '';
 
-      // Theme toggle handlers
-      const themeToggleBtn = document.getElementById('theme-toggle-btn');
-      const themeIcon = document.getElementById('theme-icon');
-      
-      themeToggleBtn.addEventListener('click', () => {
-        const bodyClass = document.body.classList;
-        if (bodyClass.contains('theme-dark')) {
-          bodyClass.remove('theme-dark');
-          bodyClass.add('theme-light');
-          themeIcon.className = 'fa-solid fa-sun';
-        } else {
-          bodyClass.remove('theme-light');
-          bodyClass.add('theme-dark');
-          themeIcon.className = 'fa-solid fa-moon';
-        }
-      });
-
       // Mobile Menu Toggle
       const navToggle = document.getElementById('navToggle');
       const mobileMenu = document.getElementById('mobileMenu');
@@ -292,5 +287,6 @@
         .catch(err => alert(err.message));
       }
     </script>
+    <script src="subpage.js?v=1.3"></script>
 </body>
 </html>
