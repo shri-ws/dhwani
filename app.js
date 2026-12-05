@@ -298,7 +298,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    callAPI('/api/config')
+    let _configPromise = null;
+    function getAppConfig() {
+        if (!_configPromise) {
+            _configPromise = callAPI('/api/config').catch(err => {
+                _configPromise = null;
+                throw err;
+            });
+        }
+        return _configPromise;
+    }
+
+    getAppConfig()
         .then(cfg => {
             if (cfg && cfg.seats) applySeatsUI(cfg.seats);
         })
@@ -386,10 +397,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (modalGisInitialized) return;
-        callAPI('/api/config')
+        modalGisInitialized = true;
+        getAppConfig()
             .then(config => {
-                if (!config.google_client_id) return;
-                modalGisInitialized = true;
+                if (!config.google_client_id) {
+                    modalGisInitialized = false;
+                    return;
+                }
                 modalGoogleSignInContainer.innerHTML = '';
                 google.accounts.id.initialize({
                     client_id: config.google_client_id,
@@ -574,8 +588,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         function initGoogleSignIn() {
-            if (window.google && googleSignInContainer) {
-                callAPI('/api/config')
+            if (!googleSignInContainer) return;
+            if (!window.google) {
+                setTimeout(initGoogleSignIn, 200);
+                return;
+            }
+            getAppConfig()
                 .then(config => {
                     if (!config.google_client_id) {
                         console.error("GOOGLE_CLIENT_ID is not configured on backend.");
@@ -602,13 +620,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 .catch(err => {
                     console.error("Failed to load backend client config", err);
                 });
-            } else if (googleSignInContainer) {
-                setTimeout(initGoogleSignIn, 500);
-            }
         }
-        
-        // Load GIS Button
-        setTimeout(initGoogleSignIn, 500);
+
+        // Load GIS Button immediately
+        initGoogleSignIn();
 
         let visitorCurrency = 'USD';
         let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 1599, hourly_rate: 16.67 };
@@ -640,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        callAPI('/api/config')
+        getAppConfig()
             .then(cfg => {
                 if (cfg && cfg.currency) {
                     visitorCurrency = cfg.currency;
