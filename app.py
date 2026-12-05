@@ -183,6 +183,56 @@ def price_from_usd(usd_amount, currency):
     return float(usd_amount)
 
 
+MAX_ANNUAL_SEATS = 8
+
+
+def get_seat_availability(conn=None):
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db_connection()
+    try:
+        row = conn.execute('''
+            SELECT COUNT(DISTINCT email) AS taken FROM (
+                SELECT LOWER(TRIM(user_email)) AS email
+                FROM bookings
+                WHERE user_email IS NOT NULL AND TRIM(user_email) != ''
+                  AND payment_status IN ('completed', 'pending')
+                UNION
+                SELECT LOWER(TRIM(u.email)) AS email
+                FROM enrollments e
+                JOIN users u ON e.learner_id = u.id
+                WHERE e.status = 'active' AND u.email IS NOT NULL AND TRIM(u.email) != ''
+            )
+        ''').fetchone()
+        taken = int(row['taken']) if row else 0
+        remaining = max(0, MAX_ANNUAL_SEATS - taken)
+        return {
+            'max_seats': MAX_ANNUAL_SEATS,
+            'seats_taken': min(MAX_ANNUAL_SEATS, taken),
+            'seats_remaining': remaining,
+            'is_full': remaining == 0,
+        }
+    finally:
+        if own_conn:
+            conn.close()
+
+
+def is_user_seated(conn, email):
+    norm = (email or '').strip().lower()
+    if not norm:
+        return False
+    row = conn.execute('''
+        SELECT 1 FROM bookings
+        WHERE LOWER(TRIM(user_email)) = ? AND payment_status IN ('completed', 'pending')
+        UNION
+        SELECT 1 FROM enrollments e
+        JOIN users u ON e.learner_id = u.id
+        WHERE LOWER(TRIM(u.email)) = ? AND e.status = 'active'
+        LIMIT 1
+    ''', (norm, norm)).fetchone()
+    return row is not None
+
+
 def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -407,6 +457,7 @@ def get_config():
         'razorpay_key_id': razorpay_key_id,
         'country': cc,
         'currency': currency,
+        'seats': get_seat_availability(),
         'pricing': {
             'currency': currency,
             'symbol': '₹' if currency == 'INR' else '$',
@@ -527,8 +578,12 @@ def create_razorpay_order():
     currency = currency_for_visitor(request)
     price_amount = price_for_plan(plan_name, currency)
 
-    # 1. Double Booking check for all slots at database level
+    # 1. Annual 8-seat cap & Double Booking check at database level
     conn = get_db_connection()
+    seats = get_seat_availability(conn)
+    if seats['is_full'] and not is_user_seated(conn, email):
+        conn.close()
+        return jsonify({'error': 'All 8 annual seats are currently filled. A 9th seat cannot be booked.'}), 409
     for s in slots:
         existing = conn.execute(
             "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending')",
@@ -1318,6 +1373,12 @@ def enroll_in_batch():
         
     conn = get_db_connection()
     try:
+        # Check annual 8-seat cap
+        seats = get_seat_availability(conn)
+        if seats['is_full'] and not is_user_seated(conn, current_user.email):
+            conn.close()
+            return jsonify({'error': 'All 8 annual seats are currently filled. A 9th seat cannot be booked.'}), 409
+
         # Check if already enrolled in this batch
         existing = conn.execute('SELECT id FROM enrollments WHERE learner_id = ? AND batch_id = ? AND status != "cancelled"', (current_user.id, batch_id)).fetchone()
         if existing:
@@ -1455,6 +1516,13 @@ def verify_enroll_payment():
 @app.route('/api/learner/buy-pass', methods=['POST'])
 @role_required('learner')
 def learner_buy_pass():
+    conn = get_db_connection()
+    seats = get_seat_availability(conn)
+    already_seated = is_user_seated(conn, current_user.email)
+    conn.close()
+    if seats['is_full'] and not already_seated:
+        return jsonify({'error': 'All 8 annual seats are currently filled. A 9th seat cannot be booked.'}), 409
+
     currency = currency_for_visitor(request)
     amount = price_for_plan('3-Day Pass', currency)
     order_id = f"pass_{int(time.time())}"

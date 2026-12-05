@@ -278,6 +278,32 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(() => {});
 
+    function applySeatsUI(seats) {
+        if (!seats) return;
+        const label = seats.is_full
+            ? `0 / ${seats.max_seats} Seats Available — Cohort Full`
+            : `${seats.seats_remaining} / ${seats.max_seats} Seats Available (${seats.seats_taken} Filled)`;
+        document.querySelectorAll('[data-seats-badge]').forEach(el => {
+            el.textContent = label;
+        });
+        if (seats.is_full) {
+            if (confirmBookingBtn) {
+                confirmBookingBtn.disabled = true;
+                confirmBookingBtn.textContent = 'All 8 Annual Seats Filled';
+            }
+            if (submitPaymentBtn) {
+                submitPaymentBtn.disabled = true;
+                submitPaymentBtn.textContent = 'All 8 Annual Seats Filled';
+            }
+        }
+    }
+
+    callAPI('/api/config')
+        .then(cfg => {
+            if (cfg && cfg.seats) applySeatsUI(cfg.seats);
+        })
+        .catch(() => {});
+
     // Profile Trigger Menu Toggle
     if (profileTriggerBtn && userProfileMenu) {
         profileTriggerBtn.addEventListener('click', (e) => {
@@ -621,6 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (cfg.pricing) visitorPricing = cfg.pricing;
                     applyVisitorPricingUI();
                 }
+                if (cfg && cfg.seats) applySeatsUI(cfg.seats);
             })
             .catch(() => {});
 
