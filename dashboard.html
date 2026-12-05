@@ -13,6 +13,8 @@
   
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Razorpay Standard Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
   <!-- CSS Variables & Layout -->
   <style>
@@ -476,6 +478,7 @@
           <div style="font-size: 0.8rem; color: var(--jasmine-dim);">Includes 3 private sessions with Carnatic-exposed gurus</div>
         </div>
         <button class="btn btn-primary" style="width: 100%; padding: 14px; font-weight: 600;" onclick="startUnpaidActivationPayment()">Pay & Activate Account ↗</button>
+        <a href="register.html" class="btn btn-outline" style="width: 100%; padding: 12px; margin-top: 10px; display: inline-block; text-decoration: none; box-sizing: border-box;">Choose 3 Trial Slots & Book →</a>
       </div>
 
       <!-- Sub-Tabs Navigation for Learner Portal -->
@@ -1919,7 +1922,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ batch_id: batchId })
-      }, { status: 'success', is_mock: true, order_id: 'order_mock_123', amount: 100, key_id: 'mock_key' })
+      })
       .then(order => {
         if (order.is_mock) {
           // Developer simulation mode: auto-verify immediately
@@ -1985,7 +1988,7 @@
     function startUnpaidActivationPayment() {
       callAPI('/api/learner/buy-pass', {
         method: 'POST'
-      }, { status: 'success', is_mock: true, order_id: 'order_mock_pass_123', amount: 50.00, key_id: 'mock_key' })
+      })
       .then(order => {
         if (order.is_mock) {
           // Developer simulation mode: auto-verify immediately

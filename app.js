@@ -317,7 +317,13 @@ document.addEventListener('DOMContentLoaded', () => {
             activeSession = sessionData;
             updateAuthUI(sessionData);
 
-            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
+            if (role === 'admin') {
+                window.location.href = 'admin.html';
+            } else if (role === 'learner' && !data.user.has_paid) {
+                window.location.href = 'register.html';
+            } else {
+                window.location.href = 'dashboard.html';
+            }
         })
         .catch(err => {
             if (loginSpinner) loginSpinner.classList.add('hidden');
@@ -528,6 +534,19 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Load GIS Button
         setTimeout(initGoogleSignIn, 500);
+
+        // If already signed in via server session, jump directly to Step 2 (slot selection)
+        callAPI('/api/user-session')
+            .then(data => {
+                if (data.logged_in && data.user) {
+                    userState.name = data.user.name;
+                    userState.email = data.user.email;
+                    userState.role = data.user.role || 'learner';
+                    if (webhookEmailVal) webhookEmailVal.textContent = data.user.email;
+                    navigateToStep(2);
+                }
+            })
+            .catch(() => {});
 
         // STEP 2: Timezone and dynamic scheduling slot database checking
         if (backToStep1) {

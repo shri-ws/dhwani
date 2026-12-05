@@ -1435,21 +1435,16 @@ def learner_verify_pass():
         
     conn = get_db_connection()
     try:
-        cursor = conn.execute('''
-            INSERT INTO enrollments (learner_id, batch_id, status)
-            VALUES (?, NULL, 'active')
-        ''', (current_user.id,))
-        enrollment_id = cursor.lastrowid
-        
+        pass_ts = int(time.time())
         conn.execute('''
-            INSERT INTO payments (enrollment_id, amount, currency, status, razorpay_payment_id, razorpay_order_id)
-            VALUES (?, 50.00, 'CAD', 'completed', ?, ?)
-        ''', (enrollment_id, payment_id, order_id))
+            INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
+            VALUES (?, ?, 'Unscheduled', 'Asia/Kolkata', ?, '3-Day Pass', 50, 'completed', ?)
+        ''', (current_user.email, f'Pass-{pass_ts}', f'Pass-{pass_ts}', order_id))
         
         conn.execute('''
             INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
-            VALUES (NULL, 'learner_activate_pass', 'users', ?, ?)
-        ''', (current_user.id, f"Learner activated account by purchasing Trial Pass. Payment ID: {payment_id}"))
+            VALUES (?, 'learner_activate_pass', 'users', ?, ?)
+        ''', (current_user.id, current_user.id, f"Learner activated account by purchasing Trial Pass. Payment ID: {payment_id}"))
         
         conn.commit()
         return jsonify({'status': 'success', 'message': 'Account activated successfully!'})
