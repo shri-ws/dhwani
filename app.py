@@ -196,7 +196,7 @@ def get_seat_availability(conn=None):
                 SELECT LOWER(TRIM(user_email)) AS email
                 FROM bookings
                 WHERE user_email IS NOT NULL AND TRIM(user_email) != ''
-                  AND payment_status IN ('completed', 'pending')
+                  AND payment_status = 'completed'
                 UNION
                 SELECT LOWER(TRIM(u.email)) AS email
                 FROM enrollments e
@@ -223,7 +223,7 @@ def is_user_seated(conn, email):
         return False
     row = conn.execute('''
         SELECT 1 FROM bookings
-        WHERE LOWER(TRIM(user_email)) = ? AND payment_status IN ('completed', 'pending')
+        WHERE LOWER(TRIM(user_email)) = ? AND payment_status = 'completed'
         UNION
         SELECT 1 FROM enrollments e
         JOIN users u ON e.learner_id = u.id
@@ -557,7 +557,7 @@ def check_slots():
         
     conn = get_db_connection()
     bookings = conn.execute(
-        "SELECT ist_time FROM bookings WHERE date = ? AND payment_status IN ('completed', 'pending')",
+        "SELECT ist_time FROM bookings WHERE date = ? AND payment_status = 'completed'",
         (date,)
     ).fetchall()
     conn.close()
@@ -586,17 +586,21 @@ def create_razorpay_order():
         return jsonify({'error': 'All 8 annual seats are currently filled. A 9th seat cannot be booked.'}), 409
     for s in slots:
         existing = conn.execute(
-            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending')",
+            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status = 'completed'",
             (s.get('date'), s.get('istTime'))
         ).fetchone()
         if existing:
             conn.close()
             return jsonify({'error': f"The slot {s.get('date')} @ {s.get('istTime')} was just booked by another student. Please pick another slot."}), 409
         
-    # Create temporary slot reservations to lock them during checkout
+    # Clear any abandoned unpaid pending locks on these slots before creating new checkout reservation
     temp_order_id = f"order_temp_{int(time.time())}"
     try:
         for s in slots:
+            conn.execute(
+                "DELETE FROM bookings WHERE date = ? AND ist_time = ? AND payment_status = 'pending'",
+                (s.get('date'), s.get('istTime'))
+            )
             conn.execute('''
                 INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
@@ -919,7 +923,7 @@ def reschedule_slot():
     try:
         # Check if the target slot is already booked
         existing = conn.execute(
-            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status IN ('completed', 'pending') AND id != ?",
+            "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status = 'completed' AND id != ?",
             (new_date, new_ist_time, booking_id)
         ).fetchone()
         
