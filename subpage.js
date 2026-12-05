@@ -27,18 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 2. Profile Dropdown Toggle
+    // 2. Profile Click -> open Dashboard directly
     const profileTriggerBtn = document.getElementById('profile-trigger-btn');
-    const dropdown = document.querySelector('.profile-dropdown-content');
-
-    if (profileTriggerBtn && dropdown) {
+    if (profileTriggerBtn) {
         profileTriggerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
-            dropdown.classList.toggle('show');
-        });
-
-        document.addEventListener('click', () => {
-            dropdown.classList.remove('show');
+            let role = 'learner';
+            try { role = (JSON.parse(localStorage.getItem('userSession')) || {}).role || 'learner'; } catch (err) {}
+            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
         });
     }
 

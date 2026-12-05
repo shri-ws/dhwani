@@ -183,6 +183,10 @@ def price_from_usd(usd_amount, currency):
     return float(usd_amount)
 
 
+def is_test_promo_valid(email, promo_code):
+    return (email or '').strip().lower() == 'eshri@gmail.com' and (promo_code or '').strip() == 'DDS@119'
+
+
 MAX_ANNUAL_SEATS = 8
 
 
@@ -566,17 +570,36 @@ def check_slots():
     return jsonify({'booked_slots': booked_slots})
 
 
+@app.route('/api/apply-promo', methods=['POST'])
+def apply_promo():
+    data = request.json or {}
+    email = data.get('email') or (current_user.email if current_user.is_authenticated else '')
+    promo_code = data.get('promo_code', '')
+    if is_test_promo_valid(email, promo_code):
+        return jsonify({
+            'valid': True,
+            'currency': 'INR',
+            'amount': 1,
+            'message': 'Promo DDS@119 applied! Payment set to ₹1.00.'
+        })
+    return jsonify({'valid': False, 'error': 'Invalid promo code for this email.'}), 400
+
+
 @app.route('/api/create-razorpay-order', methods=['POST'])
 def create_razorpay_order():
     data = request.json or {}
     name = data.get('name')
-    email = data.get('email')
+    email = data.get('email') or (current_user.email if current_user.is_authenticated else '')
     slots = data.get('slots', [])
     timezone = data.get('timezone')
     plan_name = data.get('plan_name')
+    promo_code = data.get('promo_code', '')
     
     currency = currency_for_visitor(request)
     price_amount = price_for_plan(plan_name, currency)
+    if is_test_promo_valid(email, promo_code):
+        currency = 'INR'
+        price_amount = 1
 
     # 1. Annual 8-seat cap & Double Booking check at database level
     conn = get_db_connection()
@@ -1529,6 +1552,10 @@ def learner_buy_pass():
 
     currency = currency_for_visitor(request)
     amount = price_for_plan('3-Day Pass', currency)
+    promo_code = (request.json or {}).get('promo_code', '') if request.is_json else ''
+    if is_test_promo_valid(current_user.email, promo_code):
+        currency = 'INR'
+        amount = 1
     order_id = f"pass_{int(time.time())}"
     
     if is_mock_razorpay:
@@ -1612,6 +1639,24 @@ def learner_verify_pass():
         
         conn.commit()
         return jsonify({'status': 'success', 'message': 'Account activated successfully!'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/learner/trial-slots', methods=['GET'])
+@role_required('learner', 'admin')
+def get_learner_trial_slots():
+    conn = get_db_connection()
+    try:
+        rows = conn.execute('''
+            SELECT id, user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, class_status, razorpay_order_id, created_at
+            FROM bookings
+            WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?)) AND payment_status = 'completed'
+            ORDER BY id ASC
+        ''', (current_user.email,)).fetchall()
+        return jsonify({'status': 'success', 'bookings': [dict(r) for r in rows]})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:

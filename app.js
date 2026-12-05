@@ -315,11 +315,13 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(() => {});
 
-    // Profile Trigger Menu Toggle
+    // Profile Trigger -> open user's Dashboard directly
     if (profileTriggerBtn && userProfileMenu) {
         profileTriggerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
-            userProfileMenu.classList.toggle('open');
+            const role = activeSession && activeSession.role;
+            window.location.href = role === 'admin' ? 'admin.html' : 'dashboard.html';
         });
     }
 
@@ -1102,7 +1104,47 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // STEP 3: Secure Stripe Hosted Checkout Redirect
+        let appliedPromoCode = '';
+        const promoCodeInput = document.getElementById('promo-code-input');
+        const applyPromoBtn = document.getElementById('apply-promo-btn');
+        const promoStatusMsg = document.getElementById('promo-status-msg');
+
+        if (applyPromoBtn && promoCodeInput) {
+            applyPromoBtn.addEventListener('click', () => {
+                const code = promoCodeInput.value.trim();
+                if (!code) {
+                    if (promoStatusMsg) {
+                        promoStatusMsg.style.color = '#ff7b7b';
+                        promoStatusMsg.textContent = 'Please enter a promo code.';
+                    }
+                    return;
+                }
+                callAPI('/api/apply-promo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userState.email, promo_code: code })
+                })
+                .then(res => {
+                    appliedPromoCode = code;
+                    if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = '₹1.00';
+                    userState.selectedPlanPrice = '₹1.00';
+                    if (promoStatusMsg) {
+                        promoStatusMsg.style.color = '#8ce8a4';
+                        promoStatusMsg.textContent = res.message || 'Promo applied! Total: ₹1.00';
+                    }
+                })
+                .catch(err => {
+                    appliedPromoCode = '';
+                    applyVisitorPricingUI();
+                    if (promoStatusMsg) {
+                        promoStatusMsg.style.color = '#ff7b7b';
+                        promoStatusMsg.textContent = err.message || 'Invalid promo code.';
+                    }
+                });
+            });
+        }
+
+        // STEP 3: Secure Checkout
         priceOptions.forEach(card => {
             card.addEventListener('click', () => {
                 priceOptions.forEach(opt => opt.classList.remove('active'));
@@ -1113,13 +1155,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 if (price === '50') {
                     userState.selectedPlanName = name;
-                    const displayAmt = formatVisitorAmount(visitorPricing.trial_pass);
+                    const displayAmt = appliedPromoCode ? '₹1.00' : formatVisitorAmount(visitorPricing.trial_pass);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
                 } else if (price === '2600') {
                     userState.selectedPlanName = name;
-                    const displayAmt = formatVisitorAmount(visitorPricing.certification_year);
+                    const displayAmt = appliedPromoCode ? '₹1.00' : formatVisitorAmount(visitorPricing.certification_year);
                     userState.selectedPlanPrice = displayAmt;
                     if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
                     if (submitPaymentBtn) submitPaymentBtn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Book Your Slot';
@@ -1145,7 +1187,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     slots: userState.selectedSlots,
                     timezone: userState.timezone,
                     plan_name: userState.selectedPlanName,
-                    price: userState.selectedPlanPrice
+                    price: userState.selectedPlanPrice,
+                    promo_code: appliedPromoCode || ''
                 })
             })
             .then(data => {
