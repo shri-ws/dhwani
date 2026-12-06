@@ -117,11 +117,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(r => r.ok ? r.json() : null)
             .then(cfg => {
                 if (!cfg || !cfg.pricing) return;
-                const sym = cfg.pricing.symbol || '$';
-                const locale = cfg.currency === 'INR' ? 'en-IN' : 'en-US';
-                const annualStr = `${sym}${Number(cfg.pricing.certification_year).toLocaleString(locale)}`;
-                const trialStr = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString(locale)}`;
-                const hourlyStr = `${sym}${Number(cfg.pricing.hourly_rate).toLocaleString(locale)}`;
+                const annualStr = `$${Number(cfg.pricing.certification_year).toLocaleString('en-US')}`;
+                const trialStr = `$${Number(cfg.pricing.trial_pass).toLocaleString('en-US')}`;
+                const hourlyStr = `$${Number(cfg.pricing.hourly_rate).toLocaleString('en-US')}`;
                 annualPriceEls.forEach(el => { el.textContent = annualStr; });
                 trialCtaEls.forEach(el => { el.textContent = `Book 3-Day Trial — ${trialStr}`; });
                 trialPriceEls.forEach(el => { el.textContent = trialStr; });

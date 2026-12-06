@@ -1317,21 +1317,13 @@
           window._dashConfig = cfg;
           const el = document.getElementById('unpaid-pass-price');
           if (el && cfg && cfg.pricing) {
-            if (cfg.currency === 'INR') {
-              el.textContent = '₹2,997 (₹999/hr)';
-            } else {
-              const sym = cfg.pricing.symbol || '$';
-              el.textContent = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            }
+            el.textContent = `$${Number(cfg.pricing.trial_pass).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
           }
           if (cfg && cfg.pricing && !annualAppliedPromoCode) {
-            const sym = cfg.pricing.symbol || '$';
-            const locale = cfg.currency === 'INR' ? 'en-IN' : 'en-US';
-            const opts = cfg.currency === 'INR' ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-            const formatted = `${sym}${Number(cfg.pricing.certification_year).toLocaleString(locale, opts)}`;
+            const formatted = `$${Number(cfg.pricing.certification_year).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             const annualLbl = document.getElementById('annual-upgrade-price-label');
             const bookCourseBtn = document.getElementById('book-course-btn');
-            if (annualLbl) annualLbl.textContent = `${formatted} (${cfg.currency})`;
+            if (annualLbl) annualLbl.textContent = `${formatted} (USD)`;
             if (bookCourseBtn) bookCourseBtn.textContent = `Book Course — ${formatted}`;
           }
         })

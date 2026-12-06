@@ -728,18 +728,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        let visitorCountry = '';
+        let visitorCountry = 'US';
         let visitorCurrency = 'USD';
         let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 2999, hourly_rate: 19.22 };
-        const EURO_SET = new Set(['EU','AT','BE','HR','CY','EE','FI','FR','DE','GR','IE','IT','LV','LT','LU','MT','NL','PT','SK','SI','ES']);
         const bookingCountrySelect = document.getElementById('booking-country-select');
 
         function formatVisitorAmount(amount) {
-            const sym = visitorPricing.symbol || '$';
-            if (visitorCurrency === 'INR') {
-                return `₹${Number(amount).toLocaleString('en-IN')}`;
-            }
-            return `${sym}${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            return `$${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         }
 
         function updateSubmitPaymentButtonLabel(displayAmt, currCode) {
@@ -748,11 +743,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function applyVisitorPricingUI() {
-            const isINR = visitorCurrency === 'INR';
-            const trialLabel = isINR
-                ? `${formatVisitorAmount(visitorPricing.trial_pass)} (₹999/hr)`
-                : formatVisitorAmount(visitorPricing.trial_pass);
-            const certLabel = `${formatVisitorAmount(visitorPricing.certification_year)}${isINR ? ' (Annual)' : ''}`;
+            const trialLabel = formatVisitorAmount(visitorPricing.trial_pass);
+            const certLabel = formatVisitorAmount(visitorPricing.certification_year);
             priceOptions.forEach(card => {
                 const span = card.querySelector('span');
                 if (!span) return;
@@ -763,22 +755,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const p = activeCard ? activeCard.dataset.price : '50';
             const amt = p === '2999' ? visitorPricing.certification_year : visitorPricing.trial_pass;
             const displayAmt = appliedPromoCode ? '₹1.00' : formatVisitorAmount(amt);
-            const currCode = appliedPromoCode ? 'INR' : visitorCurrency;
+            const currCode = appliedPromoCode ? 'INR' : 'USD';
             userState.selectedPlanPrice = displayAmt;
             if (checkoutAmountDisplay) checkoutAmountDisplay.textContent = displayAmt;
             updateSubmitPaymentButtonLabel(displayAmt, currCode);
         }
 
-        function syncCountryDropdown(cc, realIpCc) {
-            if (!bookingCountrySelect) return;
-            if (realIpCc && realIpCc !== 'IN') {
-                const inOpt = bookingCountrySelect.querySelector('option[value="IN"]');
-                if (inOpt) inOpt.remove();
-            }
-            if (!cc) return;
+        function syncCountryDropdown(cc) {
+            if (!bookingCountrySelect || !cc) return;
             const upper = cc.toUpperCase();
-            if (EURO_SET.has(upper)) bookingCountrySelect.value = 'EU';
-            else if (['IN','US','CA','GB','AU','AE','SG'].includes(upper)) bookingCountrySelect.value = upper;
+            if (['US','CA','GB','AU'].includes(upper)) bookingCountrySelect.value = upper;
             else bookingCountrySelect.value = 'OTHER';
         }
 

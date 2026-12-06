@@ -117,17 +117,6 @@ PLAN_PRICING_USD = {
     '1-Year Course': 2999.00,
 }
 
-PLAN_PRICING_INR = {
-    '3-Day Trial': 2997,
-    '3-Day Pass': 2997,
-    'Trial Class': 2997,
-    'Trial Pass': 2997,
-    'Single Class': 999,
-    'Weekly Class': 3996,
-    'Certification Year': 155844,
-    '1-Year Course': 155844,
-}
-
 
 def _geo():
     global _geo_reader
@@ -165,48 +154,32 @@ def visitor_country(req):
     return ""
 
 
-EURO_COUNTRIES = {"EU", "AT", "BE", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"}
-COUNTRY_TO_CURRENCY = {"IN": "INR", "GB": "GBP", "CA": "CAD", "AU": "AUD", "AE": "AED", "SG": "SGD"}
-CURRENCY_SYMBOLS = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "CAD": "CA$", "AUD": "A$", "AED": "AED ", "SGD": "S$"}
-CURRENCY_RATES = {"USD": 1.0, "EUR": 0.92, "GBP": 0.78, "CAD": 1.38, "AUD": 1.54, "AED": 3.67, "SGD": 1.34}
+CURRENCY_SYMBOLS = {"USD": "$"}
+CURRENCY_RATES = {"USD": 1.0}
 
 
 def currency_for_country(cc):
-    cc = (cc or "").strip().upper()
-    if cc in EURO_COUNTRIES:
-        return "EUR"
-    return COUNTRY_TO_CURRENCY.get(cc, "USD")
+    return "USD"
 
 
 def resolve_country_for_request(req, override_country=""):
     ip_cc = visitor_country(req)
     req_cc = (override_country or "").strip().upper()
-    if req_cc == "IN" and ip_cc and ip_cc != "IN":
-        return ip_cc
+    if req_cc in ("IN", "EU"):
+        return ip_cc if ip_cc not in ("IN", "EU", "") else "US"
     return req_cc or ip_cc
 
 
 def currency_for_visitor(req, override_country=""):
-    cc = resolve_country_for_request(req, override_country)
-    return currency_for_country(cc)
+    return "USD"
 
 
-def price_for_plan(plan_name, currency):
-    if currency == "INR":
-        if plan_name in PLAN_PRICING_INR:
-            return PLAN_PRICING_INR[plan_name]
-        usd = PLAN_PRICING_USD.get(plan_name, 50.00)
-        return round(usd * (2997.0 / 50.0))
-    usd = PLAN_PRICING_USD.get(plan_name, 50.00)
-    rate = CURRENCY_RATES.get(currency, 1.0)
-    return round(usd * rate) if rate != 1.0 else usd
+def price_for_plan(plan_name, currency="USD"):
+    return PLAN_PRICING_USD.get(plan_name, 50.00)
 
 
-def price_from_usd(usd_amount, currency):
-    if currency == "INR":
-        return round(float(usd_amount) * (2997.0 / 50.0))
-    rate = CURRENCY_RATES.get(currency, 1.0)
-    return round(float(usd_amount) * rate) if rate != 1.0 else float(usd_amount)
+def price_from_usd(usd_amount, currency="USD"):
+    return float(usd_amount)
 
 
 def is_test_promo_valid(email, promo_code):
@@ -492,11 +465,11 @@ def get_config():
         'currency': currency,
         'seats': get_seat_availability(),
         'pricing': {
-            'currency': currency,
-            'symbol': CURRENCY_SYMBOLS.get(currency, '$'),
-            'hourly_rate': 999 if currency == 'INR' else round(19.22 * CURRENCY_RATES.get(currency, 1.0), 2),
-            'trial_pass': price_for_plan('3-Day Pass', currency),
-            'certification_year': price_for_plan('Certification Year', currency),
+            'currency': 'USD',
+            'symbol': '$',
+            'hourly_rate': 19.22,
+            'trial_pass': price_for_plan('3-Day Pass', 'USD'),
+            'certification_year': price_for_plan('Certification Year', 'USD'),
         }
     })
 
