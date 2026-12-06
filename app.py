@@ -2377,7 +2377,6 @@ def check_db_schema_upgrades():
         cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'admin'")
         admin_count = cursor.fetchone()['count']
         if admin_count == 0:
-            from werkzeug.security import generate_password_hash
             import secrets
             random_admin_pass = secrets.token_urlsafe(18)
             hashed_p = generate_password_hash(random_admin_pass)
