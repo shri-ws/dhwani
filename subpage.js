@@ -128,3 +128,43 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(() => {});
     }
 });
+
+window.shareDhwaniWebsite = function(e, platform) {
+    if (e) e.preventDefault();
+    const shareUrl = 'https://dhwanidanceschool.com/';
+    const shareTitle = 'Dhwani Dance School — Experience Bharatanatyam, Taught Live 1-on-1';
+    const shareText = 'Learn authentic Bharatanatyam live 1-on-1 with Founder & Guru Ms. Pallavi Mishra (900+ students trained). Structured 8-year journey from beginner to Arangetram across USA, UK, Canada, Australia & South America. 3-Day Trial ($50) · 1-Year Course ($2,999).';
+
+    if (platform === 'whatsapp') {
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + '\n' + shareUrl)}`, '_blank', 'noopener');
+        return false;
+    }
+    if (platform === 'facebook') {
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+        return false;
+    }
+    if (platform === 'instagram') {
+        if (navigator.share) {
+            navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(() => {});
+            return false;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(`${shareText}\n${shareUrl}`).catch(() => {});
+        }
+        alert('Website share link & caption copied! Paste to share on Instagram.');
+        window.open('https://www.instagram.com/dds.artists', '_blank', 'noopener');
+        return false;
+    }
+    if (navigator.share) {
+        navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(() => {});
+        return false;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`${shareText}\n${shareUrl}`)
+            .then(() => alert('Website sharing link & caption copied!'))
+            .catch(() => prompt('Copy this sharing link:', shareUrl));
+    } else {
+        prompt('Copy this sharing link:', shareUrl);
+    }
+    return false;
+};
