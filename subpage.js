@@ -107,10 +107,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4. Visitor IP-based pricing sync on subpages (e.g. classes.html, one-year-course.html)
+    // 4. Visitor IP-based pricing sync on subpages (e.g. classes.html, one-year-course.html, bharatanatyam-online-classes.html)
     const annualPriceEls = document.querySelectorAll('[data-annual-price]');
     const trialCtaEls = document.querySelectorAll('[data-trial-cta]');
-    if (annualPriceEls.length || trialCtaEls.length) {
+    const trialPriceEls = document.querySelectorAll('[data-trial-cta-price]');
+    const hourlyRateEls = document.querySelectorAll('[data-hourly-rate]');
+    if (annualPriceEls.length || trialCtaEls.length || trialPriceEls.length || hourlyRateEls.length) {
         fetch(`${apiBase}/api/config`)
             .then(r => r.ok ? r.json() : null)
             .then(cfg => {
@@ -119,8 +121,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const locale = cfg.currency === 'INR' ? 'en-IN' : 'en-US';
                 const annualStr = `${sym}${Number(cfg.pricing.certification_year).toLocaleString(locale)}`;
                 const trialStr = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString(locale)}`;
+                const hourlyStr = `${sym}${Number(cfg.pricing.hourly_rate).toLocaleString(locale)}`;
                 annualPriceEls.forEach(el => { el.textContent = annualStr; });
                 trialCtaEls.forEach(el => { el.textContent = `Book 3-Day Trial — ${trialStr}`; });
+                trialPriceEls.forEach(el => { el.textContent = trialStr; });
+                hourlyRateEls.forEach(el => { el.textContent = hourlyStr; });
             })
             .catch(() => {});
     }
