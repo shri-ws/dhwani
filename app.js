@@ -728,10 +728,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        let visitorCountry = 'US';
         let visitorCurrency = 'USD';
         let visitorPricing = { symbol: '$', trial_pass: 50, certification_year: 2999, hourly_rate: 19.22 };
-        const bookingCountrySelect = document.getElementById('booking-country-select');
 
         function formatVisitorAmount(amount) {
             return `$${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -761,34 +759,8 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSubmitPaymentButtonLabel(displayAmt, currCode);
         }
 
-        function syncCountryDropdown(cc) {
-            if (!bookingCountrySelect || !cc) return;
-            const upper = cc.toUpperCase();
-            if (['US','CA','GB','AU'].includes(upper)) bookingCountrySelect.value = upper;
-            else bookingCountrySelect.value = 'OTHER';
-        }
-
-        if (bookingCountrySelect) {
-            bookingCountrySelect.addEventListener('change', () => {
-                visitorCountry = bookingCountrySelect.value;
-                callAPI(`/api/config?country=${encodeURIComponent(visitorCountry)}`)
-                    .then(cfg => {
-                        if (cfg && cfg.currency) {
-                            visitorCurrency = cfg.currency;
-                            if (cfg.pricing) visitorPricing = cfg.pricing;
-                            applyVisitorPricingUI();
-                        }
-                    })
-                    .catch(() => {});
-            });
-        }
-
         getAppConfig()
             .then(cfg => {
-                if (cfg && cfg.country) {
-                    visitorCountry = cfg.country;
-                    syncCountryDropdown(cfg.country, cfg.visitor_country || '');
-                }
                 if (cfg && cfg.currency) {
                     visitorCurrency = cfg.currency;
                     if (cfg.pricing) visitorPricing = cfg.pricing;
@@ -1224,7 +1196,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     timezone: userState.timezone,
                     plan_name: userState.selectedPlanName,
                     price: userState.selectedPlanPrice,
-                    country: (bookingCountrySelect && bookingCountrySelect.value) || visitorCountry || '',
                     promo_code: appliedPromoCode || ''
                 })
             })
