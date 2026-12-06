@@ -5,6 +5,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+import secrets
 from flask import Flask, jsonify, request, redirect, url_for
 from dotenv import load_dotenv
 import razorpay
@@ -1668,6 +1669,140 @@ def learner_verify_pass():
         
         conn.commit()
         return jsonify({'status': 'success', 'message': 'Account activated successfully!'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+
+@app.route('/api/learner/upgrade-annual', methods=['POST'])
+@role_required('learner', 'admin')
+def learner_upgrade_annual():
+    data = request.json if request.is_json else {}
+    promo_code = (data.get('promo_code') or '').strip()
+    selected_country = (data.get('country') or '').strip().upper()
+
+    conn = get_db_connection()
+    try:
+        already_annual = conn.execute('''
+            SELECT 1 FROM bookings
+            WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?))
+              AND payment_status = 'completed'
+              AND (LOWER(plan_name) LIKE '%certification%' OR LOWER(plan_name) LIKE '%1-year%' OR LOWER(plan_name) LIKE '%year%')
+            LIMIT 1
+        ''', (current_user.email,)).fetchone()
+        if already_annual:
+            return jsonify({'error': 'You are already enrolled in the 1-Year Course.'}), 409
+
+        seats = get_seat_availability(conn)
+        if seats['is_full'] and not is_user_seated(conn, current_user.email):
+            return jsonify({'error': 'All 8 annual seats are currently filled. A 9th seat cannot be booked.'}), 409
+    finally:
+        conn.close()
+
+    currency = currency_for_visitor(request, selected_country)
+    amount = price_for_plan('Certification Year', currency)
+    if is_test_promo_valid(current_user.email, promo_code):
+        currency = 'INR'
+        amount = 1
+
+    if is_mock_razorpay:
+        return jsonify({
+            'status': 'success',
+            'is_mock': True,
+            'order_id': f"order_mock_{secrets.token_hex(8)}",
+            'amount': amount,
+            'currency': currency,
+            'key_id': 'mock_key'
+        })
+
+    try:
+        order_data = {
+            'amount': int(round(amount * 100)),
+            'currency': currency,
+            'receipt': f"dds_annual_{current_user.id}_{int(time.time())}",
+            'payment_capture': 1,
+            'notes': {
+                'brand': 'Dhwani Dance School',
+                'website': 'dhwanidanceschool.com',
+                'type': 'annual_course_upgrade',
+                'plan_name': 'Certification Year',
+                'student_email': str(current_user.email)[:200]
+            }
+        }
+        rz_order = razorpay_client.order.create(data=order_data)
+        return jsonify({
+            'status': 'success',
+            'is_mock': False,
+            'order_id': rz_order['id'],
+            'amount': amount,
+            'currency': currency,
+            'key_id': razorpay_key_id
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/learner/verify-annual-upgrade', methods=['POST'])
+@role_required('learner', 'admin')
+def learner_verify_annual_upgrade():
+    data = request.json or {}
+    order_id = data.get('razorpay_order_id')
+    payment_id = data.get('razorpay_payment_id')
+    signature = data.get('razorpay_signature')
+    paid_amount = int(round(float(data.get('amount') or 2999)))
+
+    if not order_id or not payment_id:
+        return jsonify({'error': 'Missing parameters'}), 400
+
+    is_valid = False
+    if order_id.startswith('order_mock_') or is_mock_razorpay:
+        is_valid = True
+    else:
+        try:
+            params_dict = {
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': payment_id,
+                'razorpay_signature': signature
+            }
+            razorpay_client.utility.verify_payment_signature(params_dict)
+            is_valid = True
+        except Exception as e:
+            print("Annual upgrade signature verification failed:", e)
+            is_valid = False
+
+    if not is_valid:
+        return jsonify({'error': 'Invalid payment signature'}), 400
+
+    conn = get_db_connection()
+    try:
+        pass_ts = int(time.time())
+        conn.execute('''
+            INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
+            VALUES (?, ?, '156 Classes / Year', 'Asia/Kolkata', ?, 'Certification Year', ?, 'completed', ?)
+        ''', (current_user.email, f'Annual-Course-{pass_ts}', f'Annual-{pass_ts}', paid_amount, order_id))
+
+        conn.execute('''
+            INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+            VALUES (?, 'learner_book_annual_course', 'users', ?, ?)
+        ''', (current_user.id, current_user.id, f"Learner upgraded to 1-Year Course. Payment ID: {payment_id}"))
+
+        slot_rows = conn.execute('''
+            SELECT date, time, timezone, ist_time FROM bookings
+            WHERE LOWER(TRIM(user_email)) = LOWER(TRIM(?))
+              AND payment_status = 'completed'
+              AND date NOT LIKE 'Annual-Course-%'
+            ORDER BY id ASC
+        ''', (current_user.email,)).fetchall()
+        conn.commit()
+
+        send_whatsapp_notification(
+            name=current_user.name,
+            email=current_user.email,
+            slots=[dict(r) for r in slot_rows] if slot_rows else [{'date': f'Annual-Course-{pass_ts}', 'time': '156 Classes / Year', 'ist_time': 'Annual Plan'}],
+            tz=slot_rows[0]['timezone'] if slot_rows else 'Asia/Kolkata'
+        )
+        return jsonify({'status': 'success', 'message': '1-Year Course booked successfully!'})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:

@@ -601,6 +601,25 @@
           </div>
         </div>
 
+        <!-- Upgrade to Complete 1-Year Course (Shown for Trial-booked learners) -->
+        <div id="learner-book-course-card" class="card hidden" style="margin-bottom: 26px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; border: 1px solid rgba(234, 203, 124, 0.45); background: linear-gradient(135deg, rgba(234, 203, 124, 0.08), rgba(38, 17, 21, 0.85));">
+          <div style="flex: 1; min-width: 240px;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold-bright); font-weight: 600;">Complete One-Year Program</div>
+            <h3 style="margin: 4px 0 6px; font-family: 'Marcellus', serif; color: var(--jasmine);">Book Complete 1-Year Course (156 Classes / Year)</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--jasmine-dim); line-height: 1.5;">
+              Continue with your 3 weekly 1-on-1 slots across 52 weeks (<strong id="annual-upgrade-price-label" style="color: var(--gold-bright);">$2,999.00</strong>). Your full-year class calendar unlocks automatically upon payment.
+            </p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; min-width: 230px;">
+            <div style="display: flex; gap: 6px;">
+              <input type="text" id="annual-promo-code" placeholder="Promo code (optional)" style="flex: 1; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #100608; color: var(--jasmine); font-size: 0.82rem;">
+              <button type="button" class="btn btn-outline" style="padding: 8px 12px; width: auto; font-size: 0.8rem;" onclick="applyAnnualUpgradePromo()">Apply</button>
+            </div>
+            <div id="annual-promo-status" style="font-size: 0.75rem; color: var(--jasmine-dim); min-height: 14px;"></div>
+            <button type="button" id="book-course-btn" class="btn btn-primary cta-highlight" style="padding: 12px 22px; font-weight: 700;" onclick="startOneYearCoursePayment()">Book Course — $2,999.00</button>
+          </div>
+        </div>
+
         <!-- Stats Grid -->
         <div class="stats-grid">
           <div class="stat-card">
@@ -1295,6 +1314,7 @@
       // Fetch visitor currency from server IP geo
       callAPI('/api/config')
         .then(cfg => {
+          window._dashConfig = cfg;
           const el = document.getElementById('unpaid-pass-price');
           if (el && cfg && cfg.pricing) {
             if (cfg.currency === 'INR') {
@@ -1303,6 +1323,16 @@
               const sym = cfg.pricing.symbol || '$';
               el.textContent = `${sym}${Number(cfg.pricing.trial_pass).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
+          }
+          if (cfg && cfg.pricing && !annualAppliedPromoCode) {
+            const sym = cfg.pricing.symbol || '$';
+            const locale = cfg.currency === 'INR' ? 'en-IN' : 'en-US';
+            const opts = cfg.currency === 'INR' ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+            const formatted = `${sym}${Number(cfg.pricing.certification_year).toLocaleString(locale, opts)}`;
+            const annualLbl = document.getElementById('annual-upgrade-price-label');
+            const bookCourseBtn = document.getElementById('book-course-btn');
+            if (annualLbl) annualLbl.textContent = `${formatted} (${cfg.currency})`;
+            if (bookCourseBtn) bookCourseBtn.textContent = `Book Course — ${formatted}`;
           }
         })
         .catch(() => {});
@@ -1873,8 +1903,14 @@
       callAPI(`/api/learner/trial-slots`)
       .then(data => {
         const bookings = (data.bookings || []).filter(b => b.payment_status === 'completed');
+        const datedBookings = bookings.filter(b => !!parseBookingDate(b.date));
         const schedule = buildScheduleEvents(bookings);
         learnerCalendarState.eventsByDate = schedule.eventsByDate;
+
+        const bookCourseCard = document.getElementById('learner-book-course-card');
+        if (bookCourseCard) {
+          bookCourseCard.classList.toggle('hidden', bookings.length === 0 || schedule.isOneYear);
+        }
 
         const firstKey = Object.keys(schedule.eventsByDate).sort()[0];
         if (firstKey) {
@@ -1892,7 +1928,7 @@
         if (calBadge) {
           calBadge.textContent = schedule.isOneYear
             ? `1-Year Program Calendar · ${schedule.totalTarget} classes scheduled (3 days/week across 52 weeks)`
-            : `3-Day Trial Schedule · ${bookings.length} private session${bookings.length === 1 ? '' : 's'} booked`;
+            : `3-Day Trial Schedule · ${datedBookings.length} private session${datedBookings.length === 1 ? '' : 's'} booked`;
         }
 
         const slotsNote = document.getElementById('learner-slots-note');
@@ -1904,12 +1940,17 @@
 
         const billingSummary = document.getElementById('learner-billing-summary');
         if (billingSummary) {
-          if (bookings.length > 0) {
-            const firstPlan = schedule.isOneYear ? '1-Year Course (156 Classes)' : (bookings[0].plan_name || '3-Day Trial Pass');
-            const slotDates = bookings.map(b => `${b.date} (${b.time})`).join(', ');
+          if (datedBookings.length > 0) {
+            const firstPlan = schedule.isOneYear ? '1-Year Course (156 Classes)' : (datedBookings[0].plan_name || '3-Day Trial Pass');
+            const slotDates = datedBookings.map(b => `${b.date} (${b.time})`).join(', ');
             billingSummary.innerHTML = `
-              <div style="color: #8ce8a4; font-weight: 600;">Status: Booked (${schedule.isOneYear ? '1-Year Program' : `${bookings.length} Trial Slot${bookings.length > 1 ? 's' : ''}`})</div>
+              <div style="color: #8ce8a4; font-weight: 600;">Status: Booked (${schedule.isOneYear ? '1-Year Program' : `${datedBookings.length} Trial Slot${datedBookings.length > 1 ? 's' : ''}`})</div>
               <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">${firstPlan} · ${slotDates}</div>
+            `;
+          } else if (bookings.length > 0) {
+            billingSummary.innerHTML = `
+              <div style="color: #8ce8a4; font-weight: 600;">Status: Booked (1-Year Program)</div>
+              <div style="color: var(--jasmine-dim); font-size: 0.8rem; margin-top: 2px;">1-Year Course Active</div>
             `;
           } else {
             billingSummary.innerHTML = `
@@ -1925,13 +1966,13 @@
         const rowsContainer = document.getElementById('learner-slots-rows');
         rowsContainer.innerHTML = '';
 
-        if (bookings.length === 0) {
+        if (datedBookings.length === 0) {
           rowsContainer.innerHTML = `<tr><td colspan="6" style="text-align:center; font-style:italic; color:var(--jasmine-dim);">No slot bookings found yet.</td></tr>`;
-          updateLearnerStats(0, 0, 0, 0);
+          updateLearnerStats(schedule.totalTarget, 0, 0, schedule.totalTarget);
           return;
         }
 
-        bookings.forEach((b, idx) => {
+        datedBookings.forEach((b, idx) => {
           if (b.class_status === 'attended') attended++;
           else if (b.class_status === 'missed') missed++;
 
@@ -2283,6 +2324,95 @@
             theme: {
               color: "#eacb7c"
             }
+          };
+          const rzp = new Razorpay(options);
+          rzp.open();
+        }
+      })
+      .catch(err => alert(err.message));
+    }
+
+    let annualAppliedPromoCode = '';
+    function applyAnnualUpgradePromo() {
+      const code = (document.getElementById('annual-promo-code').value || '').trim();
+      const statusEl = document.getElementById('annual-promo-status');
+      const annualLbl = document.getElementById('annual-upgrade-price-label');
+      const bookCourseBtn = document.getElementById('book-course-btn');
+      if (!code) {
+        if (statusEl) { statusEl.style.color = '#ff7b7b'; statusEl.textContent = 'Please enter a promo code.'; }
+        return;
+      }
+      callAPI('/api/apply-promo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: activeUserSession ? activeUserSession.email : '', promo_code: code })
+      })
+      .then(res => {
+        annualAppliedPromoCode = code;
+        if (annualLbl) annualLbl.textContent = '₹1.00 (INR)';
+        if (bookCourseBtn) bookCourseBtn.textContent = 'Book Course — ₹1.00';
+        if (statusEl) { statusEl.style.color = '#8ce8a4'; statusEl.textContent = res.message || 'Promo applied! Total: ₹1.00'; }
+      })
+      .catch(err => {
+        annualAppliedPromoCode = '';
+        if (statusEl) { statusEl.style.color = '#ff7b7b'; statusEl.textContent = err.message || 'Invalid promo code.'; }
+      });
+    }
+
+    function startOneYearCoursePayment() {
+      callAPI('/api/learner/upgrade-annual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          promo_code: annualAppliedPromoCode || '',
+          country: (window._dashConfig && window._dashConfig.country) || ''
+        })
+      })
+      .then(order => {
+        const verifyPayload = (resp) => {
+          callAPI('/api/learner/verify-annual-upgrade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+              amount: order.amount
+            })
+          })
+          .then(() => {
+            alert('1-Year Complete Course booked! Your 156-class calendar is now unlocked.');
+            loadLearnerPortalData(activeUserSession);
+          })
+          .catch(err => alert(err.message));
+        };
+
+        if (order.is_mock) {
+          verifyPayload({
+            razorpay_order_id: order.order_id,
+            razorpay_payment_id: 'pay_mock_annual_' + Math.floor(Math.random() * 100000),
+            razorpay_signature: 'mock_sig'
+          });
+        } else {
+          const options = {
+            key: order.key_id,
+            amount: Math.round(order.amount * 100),
+            currency: order.currency || "USD",
+            name: "Dhwani Dance School",
+            image: "https://dhwanidanceschool.com/dds-logo.png",
+            description: "1-Year Complete Bharatanatyam Course (156 Classes)",
+            order_id: order.order_id,
+            handler: function (response) { verifyPayload(response); },
+            prefill: {
+              name: activeUserSession ? activeUserSession.name : '',
+              email: activeUserSession ? activeUserSession.email : ''
+            },
+            notes: {
+              brand: "Dhwani Dance School",
+              website: "dhwanidanceschool.com",
+              plan: "1-Year Course"
+            },
+            theme: { color: "#eacb7c" }
           };
           const rzp = new Razorpay(options);
           rzp.open();
