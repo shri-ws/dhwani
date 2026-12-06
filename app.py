@@ -1137,7 +1137,7 @@ def login():
         
     conn = get_db_connection()
     try:
-        user_row = conn.execute('SELECT id, name, email, password_hash, role, avatar_url, status, is_super_admin FROM users WHERE email = ?', (email,)).fetchone()
+        user_row = conn.execute('SELECT id, name, email, password_hash, role, avatar_url, status, is_super_admin FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))', (email,)).fetchone()
         if not user_row or not user_row['password_hash'] or not check_password_hash(user_row['password_hash'], password):
             conn.close()
             return jsonify({'error': 'Invalid email address or password'}), 401
@@ -2417,6 +2417,25 @@ def check_db_schema_upgrades():
         
         # Ensure CV folder exists
         os.makedirs('static/uploads/cvs', exist_ok=True)
+
+        # Sync optional reviewer account password configured privately via env vars
+        reviewer_email = (os.getenv('TEST_REVIEWER_EMAIL') or '').strip().lower()
+        reviewer_password = (os.getenv('TEST_REVIEWER_PASSWORD') or '').strip()
+        if reviewer_email and reviewer_password:
+            hashed_rev = generate_password_hash(reviewer_password)
+            rev_row = conn.execute(
+                "SELECT id FROM users WHERE LOWER(TRIM(email)) = ?",
+                (reviewer_email,)
+            ).fetchone()
+            if rev_row:
+                conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hashed_rev, rev_row['id']))
+            else:
+                cur_rev = conn.execute(
+                    "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'learner')",
+                    ('Pallavi Reviewer', reviewer_email, hashed_rev)
+                )
+                conn.execute("INSERT OR IGNORE INTO learner_profiles (user_id) VALUES (?)", (cur_rev.lastrowid,))
+            conn.commit()
             
     except Exception as e:
         print("Schema upgrade warning:", e)
