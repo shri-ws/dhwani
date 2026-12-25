@@ -1,3 +1,4 @@
+import base64
 import os
 import hashlib
 import hmac
@@ -10,6 +11,7 @@ import threading
 import re
 import secrets
 import urllib.request
+from urllib.parse import urlsplit
 from flask import Flask, jsonify, request, redirect, url_for
 from datetime import datetime, timedelta, timezone as dt_timezone
 from dotenv import load_dotenv
@@ -18,6 +20,10 @@ from google.oauth2 import id_token, service_account
 from google.auth.transport import requests as google_requests
 from google.auth.transport.requests import AuthorizedSession
 from twilio.rest import Client
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from py_vapid import Vapid
+from pywebpush import webpush, WebPushException
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
@@ -534,8 +540,137 @@ def verify_google_token(token):
         print("Google OAuth verification failed:", e)
         return None
 
+# ---------------------------------------------------------------------------
+# Phone notifications for the installed admin app (Web Push)
+# ---------------------------------------------------------------------------
+# Only the browsers' own push services, so the server can never be pointed at another address.
+PUSH_HOSTS = ('.googleapis.com', '.google.com', '.push.apple.com', '.push.services.mozilla.com', '.notify.windows.com')
+MAX_PUSH_DEVICES = 10
+
+
+def _load_push_key():
+    """Derive the push signing key from the login key, so no extra setting is needed."""
+    digest = hmac.new(app.secret_key.encode('utf-8'), b'dhwani-web-push-v1', hashlib.sha512).digest()
+    p256_order = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+    return ec.derive_private_key(int.from_bytes(digest, 'big') % (p256_order - 1) + 1, ec.SECP256R1())
+
+
+PUSH_KEY = _load_push_key()
+PUSH_PUBLIC_KEY = base64.urlsafe_b64encode(PUSH_KEY.public_key().public_bytes(
+    serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)).decode().rstrip('=')
+
+
+def _is_push_endpoint(url):
+    try:
+        parts = urlsplit(url)
+        return parts.scheme == 'https' and parts.port in (None, 443) and ('.' + (parts.hostname or '')).endswith(PUSH_HOSTS)
+    except ValueError:
+        return False
+
+
+def push_to_admins(title, body, tab, user_id=None):
+    """Notify the devices of every active admin, or of one of them. Returns how many accepted it."""
+    query = '''
+        SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s
+        JOIN users u ON u.id = s.user_id
+        WHERE u.role = 'admin' AND COALESCE(u.status, 'active') = 'active'
+    '''
+    params = ()
+    if user_id is not None:
+        query += ' AND u.id = ?'
+        params = (user_id,)
+    conn = get_db_connection()
+    try:
+        devices = conn.execute(query, params).fetchall()
+    finally:
+        conn.close()
+
+    payload = json.dumps({'title': title, 'body': body[:300], 'tab': tab})
+    sent, gone = 0, []
+    for device in devices:
+        try:
+            webpush(
+                {'endpoint': device['endpoint'], 'keys': {'p256dh': device['p256dh'], 'auth': device['auth']}},
+                data=payload,
+                vapid_private_key=Vapid(PUSH_KEY),
+                vapid_claims={'sub': 'https://dhwanidanceschool.com'},
+                ttl=86400,
+                headers={'Urgency': 'high'},
+                timeout=10,
+            )
+            sent += 1
+        except WebPushException as e:
+            status = e.response.status_code if e.response is not None else None
+            if status in (404, 410):
+                gone.append((device['id'],))
+            print('Phone notification failed: status', status)
+        except Exception as e:
+            print('Phone notification failed:', type(e).__name__)
+    if gone:
+        conn = get_db_connection()
+        try:
+            conn.executemany('DELETE FROM push_subscriptions WHERE id = ?', gone)
+            conn.commit()
+        finally:
+            conn.close()
+    return sent
+
+
+@app.route('/api/admin/push/key', methods=['GET'])
+@role_required('admin')
+def admin_push_key():
+    return jsonify({'key': PUSH_PUBLIC_KEY})
+
+
+@app.route('/api/admin/push/subscribe', methods=['POST'])
+@role_required('admin')
+def admin_push_subscribe():
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    keys = data.get('keys') if isinstance(data.get('keys'), dict) else {}
+    values = [data.get('endpoint'), keys.get('p256dh'), keys.get('auth')]
+    if not all(isinstance(v, str) and 0 < len(v) <= 2000 for v in values) or not _is_push_endpoint(values[0]):
+        return jsonify({'error': 'This browser sent an unknown notification address.'}), 400
+    conn = get_db_connection()
+    try:
+        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ?', (values[0],))
+        conn.execute('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)', (current_user.id, *values))
+        conn.execute('''
+            DELETE FROM push_subscriptions WHERE user_id = ? AND id NOT IN
+            (SELECT id FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT ?)
+        ''', (current_user.id, current_user.id, MAX_PUSH_DEVICES))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success'})
+
+
+@app.route('/api/admin/push/unsubscribe', methods=['POST'])
+@role_required('admin')
+def admin_push_unsubscribe():
+    data = request.get_json(silent=True)
+    endpoint = data.get('endpoint') if isinstance(data, dict) else None
+    conn = get_db_connection()
+    try:
+        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?', (str(endpoint), current_user.id))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success'})
+
+
+@app.route('/api/admin/push/test', methods=['POST'])
+@role_required('admin')
+def admin_push_test():
+    sent = push_to_admins('Dhwani Admin test', 'Notifications are working on this device.', 'enquiries', user_id=current_user.id)
+    return jsonify({'status': 'success', 'sent': sent})
+
+
 # Dispatches WhatsApp SMS Alert notifications to Owner
 def send_whatsapp_notification(name, email, slots, tz):
+    threading.Thread(target=push_to_admins, daemon=True, args=(
+        'New paid booking', f"{name}: " + ', '.join(f"{s['date']} {s['ist_time']}" for s in slots), 'bookings')).start()
+
     account_sid = os.getenv('TWILIO_ACCOUNT_SID')
     auth_token = os.getenv('TWILIO_AUTH_TOKEN')
     from_number = os.getenv('TWILIO_WHATSAPP_NUMBER', 'whatsapp:+14155238886')
@@ -641,16 +776,16 @@ def _send_owner_whatsapp(text):
         return False
 
 
-def alert_owner(text):
+def alert_owner(text, title, summary):
     """Alert the owner on every configured channel. The enquiry is already saved."""
-    sent = [_send_owner_telegram(text), _send_owner_whatsapp(text)]
+    sent = [push_to_admins(title, summary, 'enquiries'), _send_owner_telegram(text), _send_owner_whatsapp(text)]
     if not any(sent):
         print('Owner alert was not sent: no working channel. The enquiry is saved in the admin panel.')
     return any(sent)
 
 
-def alert_owner_async(text):
-    threading.Thread(target=alert_owner, args=(text,), daemon=True).start()
+def alert_owner_async(text, title, summary):
+    threading.Thread(target=alert_owner, args=(text, title, summary), daemon=True).start()
 
 
 @app.route('/api/demo-request', methods=['POST'])
@@ -695,7 +830,9 @@ def submit_demo_request():
         'New FREE DEMO request\n'
         f'Name: {name}\nStudent age: {age}\nCountry: {country}\nWhatsApp: {whatsapp}\n'
         f"Preferred time: {preferred_time or '-'} ({timezone or 'timezone unknown'})\n"
-        f'Chat: https://wa.me/{digits}'
+        f'Chat: https://wa.me/{digits}',
+        'New free demo request',
+        f"{name}, age {age}, {country}. Time: {preferred_time or 'flexible'}"
     )
     return jsonify({'status': 'success'})
 
@@ -1307,7 +1444,8 @@ def submit_query():
     finally:
         conn.close()
 
-    alert_owner_async(f'New website message\nName: {name}\nEmail: {email}\n\n{message[:1000]}')
+    alert_owner_async(f'New website message\nName: {name}\nEmail: {email}\n\n{message[:1000]}',
+                      'New website message', f'{name}: {message}')
     return jsonify({'status': 'success', 'message': 'Message sent successfully!'})
 
 
@@ -1520,6 +1658,7 @@ def user_session():
                 'email': current_user.email,
                 'role': current_user.role,
                 'avatar_url': current_user.avatar_url,
+                'is_super_admin': bool(current_user.is_super_admin),
                 'verification_status': verification_status,
                 'has_paid': has_paid
             }
@@ -2641,6 +2780,14 @@ def check_db_schema_upgrades():
                 message TEXT NOT NULL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 status TEXT NOT NULL DEFAULT 'new'
+            );
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                endpoint TEXT NOT NULL UNIQUE,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS demo_requests (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

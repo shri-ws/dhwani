@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <link rel="icon" type="image/png" href="dds-logo.png">
   <link rel="shortcut icon" type="image/png" href="dds-logo.png">
-  <link rel="apple-touch-icon" href="dds-logo.png">
+  <link rel="apple-touch-icon" href="admin-icon-192.png">
+  <link rel="manifest" href="admin.webmanifest">
+  <meta name="theme-color" content="#100608">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dhwani Admin">
   <meta property="og:image" content="https://dhwanidanceschool.com/dds-logo.png">
   <meta name="twitter:image" content="https://dhwanidanceschool.com/dds-logo.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -350,6 +354,23 @@
     table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     @media (max-width: 900px) {
       .admin-layout, .dashboard-grid { grid-template-columns: 1fr !important; }
+    }
+    /* Phone layout: the sidebar becomes a menu row that scrolls sideways. */
+    @media (max-width: 760px) {
+      body { display: block; }
+      main { height: auto; overflow: visible; }
+      aside { height: auto; z-index: 100; padding: 10px 12px; flex-direction: row; align-items: center; gap: 10px; border-right: none; border-bottom: 1px solid var(--border); }
+      aside > div { min-width: 0; flex: 1; }
+      .logo-container { display: none; }
+      .nav-menu { flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .nav-btn { flex: none; min-height: 44px; }
+      .logout-btn { flex: none; min-height: 44px; }
+      header { position: static; flex-wrap: wrap; gap: 10px; padding: 12px !important; }
+      .search-bar-container { width: 100% !important; }
+      .view-content { padding: 14px !important; }
+      .view-content [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+      .kpi-grid { grid-template-columns: 1fr 1fr !important; }
+      input, select, textarea { font-size: 16px !important; }
     }
   </style>
 </head>
@@ -738,6 +759,17 @@
       <!-- ENQUIRIES VIEW -->
       <div id="panel-enquiries" class="hidden">
         <div class="card">
+          <h3>Phone Notifications</h3>
+          <p id="app-card-text" style="margin:10px 0 15px; color:var(--jasmine-dim); line-height:1.5;"></p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="button" id="app-install-btn" class="btn btn-primary hidden">Install app</button>
+            <button type="button" id="push-on-btn" class="btn btn-primary hidden">Turn on notifications</button>
+            <button type="button" id="push-test-btn" class="btn btn-primary hidden">Send a test</button>
+            <button type="button" id="push-off-btn" class="btn btn-outline hidden">Turn off</button>
+          </div>
+          <p id="push-result" role="status" aria-live="polite" style="margin-top:12px; color:var(--gold-bright);"></p>
+        </div>
+        <div class="card">
           <h3>Free Demo Requests</h3>
           <div class="table-container"><table>
             <thead><tr><th>Received</th><th>Name</th><th>Age</th><th>Country</th><th>Preferred time</th><th>WhatsApp</th><th>Status</th></tr></thead>
@@ -898,7 +930,7 @@
             document.getElementById('invite-admin-container').classList.add('hidden');
           }
           
-          switchAdminTab('dashboard');
+          window.adminApp.start();
         } else {
           // Send back to dashboard sandbox logins
           window.location.href = 'dashboard.html';
@@ -919,7 +951,8 @@
     }
 
     function triggerAdminLogout() {
-      callAPI('/api/logout', { method: 'POST' })
+      window.adminApp.stop()
+      .then(() => callAPI('/api/logout', { method: 'POST' }))
       .then(() => {
         localStorage.removeItem('userSession');
         window.location.href = 'dashboard.html';
@@ -1672,5 +1705,6 @@
       .catch(err => alert(err.message));
     }
   </script>
+<script src="admin-app.js"></script>
 </body>
 </html>
