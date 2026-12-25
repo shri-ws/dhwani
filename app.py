@@ -1,11 +1,15 @@
 import os
+import hashlib
+import hmac
 import json
 import time
 import shutil
 import sqlite3
 import tempfile
 import threading
+import re
 import secrets
+import urllib.request
 from flask import Flask, jsonify, request, redirect, url_for
 from dotenv import load_dotenv
 import razorpay
@@ -20,7 +24,27 @@ from functools import wraps
 load_dotenv(override=True)
 
 app = Flask(__name__)
-app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dhwani-dance-school-secret-key-123')
+
+# This value was once the fallback in this public repository, so it must never sign logins.
+LEAKED_SECRET_KEY = 'dhwani-dance-school-secret-key-123'
+MIN_SECRET_KEY_LENGTH = 24
+
+
+def load_secret_key():
+    """Return the key that signs login cookies. It must never be guessable from the code."""
+    value = os.getenv('FLASK_SECRET_KEY', '').strip()
+    if len(value) >= MIN_SECRET_KEY_LENGTH and value != LEAKED_SECRET_KEY:
+        return value
+    # Derive a key from another private setting, so every worker and restart gets the same one.
+    value = os.getenv('RAZORPAY_KEY_SECRET', '').strip()
+    if len(value) >= 16 and 'mock' not in value.lower():
+        print('FLASK_SECRET_KEY is missing or weak; using a key derived from RAZORPAY_KEY_SECRET.')
+        return hmac.new(value.encode('utf-8'), b'dhwani-login-cookie-v1', hashlib.sha256).hexdigest()
+    print('FLASK_SECRET_KEY is missing or weak; using a random key. Logins end when the server restarts.')
+    return secrets.token_hex(32)
+
+
+app.secret_key = load_secret_key()
 if os.getenv('FLASK_ENV', 'production') != 'development':
     app.config['SESSION_COOKIE_SAMESITE'] = 'None'
     app.config['SESSION_COOKIE_SECURE'] = True
@@ -449,6 +473,163 @@ def send_whatsapp_notification(name, email, slots, tz):
     except Exception as e:
         print("Failed to dispatch Twilio WhatsApp notification:", e)
         return False
+
+
+# ---------------------------------------------------------------------------
+# Enquiries: free demo requests and contact messages
+# ---------------------------------------------------------------------------
+EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+LEAD_STATUSES = ('new', 'contacted', 'demo_booked', 'joined', 'closed')
+ENQUIRY_LIMIT = 5
+ENQUIRY_WINDOW_SECONDS = 600
+_enquiry_hits = {}
+_enquiry_lock = threading.Lock()
+
+
+def _enquiry_rate_limited(req):
+    """Allow a few public submissions per visitor, since each one alerts the owner."""
+    now = time.time()
+    # Behind Cloudflare, the forwarded address can be a proxy shared by many visitors.
+    ip = (req.headers.get('CF-Connecting-IP') or '').strip() or _client_ip(req)
+    with _enquiry_lock:
+        for key in [k for k, hits in _enquiry_hits.items() if now - hits[-1] > ENQUIRY_WINDOW_SECONDS]:
+            del _enquiry_hits[key]
+        hits = [t for t in _enquiry_hits.get(ip, []) if now - t < ENQUIRY_WINDOW_SECONDS]
+        if len(hits) >= ENQUIRY_LIMIT:
+            _enquiry_hits[ip] = hits
+            return True
+        _enquiry_hits[ip] = hits + [now]
+        return False
+
+
+def _clean_text(value, max_len):
+    return str(value or '').strip()[:max_len]
+
+
+def _send_owner_telegram(text):
+    token = os.getenv('TELEGRAM_BOT_TOKEN', '').strip()
+    chat_id = os.getenv('TELEGRAM_CHAT_ID', '').strip()
+    if not token or not chat_id:
+        return False
+    try:
+        req = urllib.request.Request(
+            f'https://api.telegram.org/bot{token}/sendMessage',
+            data=json.dumps({'chat_id': chat_id, 'text': text}).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status == 200
+    except Exception as e:
+        # The request URL contains the bot token, so log only the error type.
+        print('Telegram alert failed:', type(e).__name__)
+        return False
+
+
+def _send_owner_whatsapp(text):
+    account_sid = os.getenv('TWILIO_ACCOUNT_SID', '')
+    auth_token = os.getenv('TWILIO_AUTH_TOKEN', '')
+    if not account_sid or not auth_token or 'mock' in account_sid:
+        return False
+    try:
+        Client(account_sid, auth_token).messages.create(
+            body=text,
+            from_=os.getenv('TWILIO_WHATSAPP_NUMBER', 'whatsapp:+14155238886'),
+            to=os.getenv('OWNER_WHATSAPP_NUMBER', 'whatsapp:+918874826336'),
+        )
+        return True
+    except Exception as e:
+        print('WhatsApp alert failed:', type(e).__name__)
+        return False
+
+
+def alert_owner(text):
+    """Alert the owner on every configured channel. The enquiry is already saved."""
+    sent = [_send_owner_telegram(text), _send_owner_whatsapp(text)]
+    if not any(sent):
+        print('Owner alert was not sent: no working channel. The enquiry is saved in the admin panel.')
+    return any(sent)
+
+
+def alert_owner_async(text):
+    threading.Thread(target=alert_owner, args=(text,), daemon=True).start()
+
+
+@app.route('/api/demo-request', methods=['POST'])
+def submit_demo_request():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    # Hidden field that people never see; only bots fill it in.
+    if _clean_text(data.get('website'), 50):
+        return jsonify({'status': 'success'})
+
+    name = _clean_text(data.get('name'), 100)
+    age = _clean_text(data.get('student_age'), 20)
+    country = _clean_text(data.get('country'), 60)
+    whatsapp = _clean_text(data.get('whatsapp'), 30)
+    preferred_time = _clean_text(data.get('preferred_time'), 100)
+    timezone = _clean_text(data.get('timezone'), 60)
+    source = _clean_text(data.get('source'), 60)
+
+    if not name or not age or not country or not whatsapp:
+        return jsonify({'error': 'Please fill in name, age, country and WhatsApp number.'}), 400
+    digits = re.sub(r'\D', '', whatsapp)
+    if not 8 <= len(digits) <= 15 or not re.fullmatch(r'[+\d\s().-]+', whatsapp):
+        return jsonify({'error': 'Please enter a valid WhatsApp number with country code.'}), 400
+    if _enquiry_rate_limited(request):
+        return jsonify({'error': 'Too many requests. Please message us on WhatsApp instead.'}), 429
+
+    conn = get_db_connection()
+    try:
+        conn.execute('''
+            INSERT INTO demo_requests (name, student_age, country, whatsapp, preferred_time, timezone, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (name, age, country, whatsapp, preferred_time, timezone, source))
+        conn.commit()
+    except Exception as e:
+        print('Demo request could not be saved:', e)
+        return jsonify({'error': 'We could not save your request.'}), 500
+    finally:
+        conn.close()
+
+    alert_owner_async(
+        'New FREE DEMO request\n'
+        f'Name: {name}\nStudent age: {age}\nCountry: {country}\nWhatsApp: {whatsapp}\n'
+        f"Preferred time: {preferred_time or '-'} ({timezone or 'timezone unknown'})\n"
+        f'Chat: https://wa.me/{digits}'
+    )
+    return jsonify({'status': 'success'})
+
+
+@app.route('/api/admin/enquiries', methods=['GET'])
+@role_required('admin')
+def admin_enquiries():
+    conn = get_db_connection()
+    try:
+        demos = [dict(r) for r in conn.execute('SELECT * FROM demo_requests ORDER BY id DESC').fetchall()]
+        messages = [dict(r) for r in conn.execute(
+            'SELECT id, name, email, message, status, created_at FROM queries ORDER BY id DESC').fetchall()]
+        return jsonify({'demos': demos, 'messages': messages})
+    finally:
+        conn.close()
+
+
+@app.route('/api/admin/enquiries/status', methods=['POST'])
+@role_required('admin')
+def admin_enquiry_status():
+    data = request.get_json(silent=True) or {}
+    table = {'demo': 'demo_requests', 'message': 'queries'}.get(data.get('type'))
+    if not table or data.get('status') not in LEAD_STATUSES:
+        return jsonify({'error': 'Invalid enquiry update'}), 400
+    conn = get_db_connection()
+    try:
+        cur = conn.execute(f'UPDATE {table} SET status = ? WHERE id = ?', (data['status'], data.get('id')))
+        conn.commit()
+        if cur.rowcount == 0:
+            return jsonify({'error': 'Enquiry not found'}), 404
+        return jsonify({'status': 'success'})
+    finally:
+        conn.close()
 
 
 @app.route('/api/config', methods=['GET'])
@@ -974,26 +1155,35 @@ def reschedule_slot():
 
 @app.route('/api/submit-query', methods=['POST'])
 def submit_query():
-    data = request.json or {}
-    name = data.get('name')
-    email = data.get('email')
-    message = data.get('message')
-    
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    name = _clean_text(data.get('name'), 100)
+    email = _clean_text(data.get('email'), 200)
+    message = _clean_text(data.get('message'), 3000)
+
     if not name or not email or not message:
         return jsonify({'error': 'Name, email, and message are required'}), 400
-        
+    if not EMAIL_RE.match(email):
+        return jsonify({'error': 'Please enter a valid email address.'}), 400
+    if _enquiry_rate_limited(request):
+        return jsonify({'error': 'Too many requests. Please message us on WhatsApp instead.'}), 429
+
     conn = get_db_connection()
     try:
         conn.execute('''
-            INSERT INTO queries (name, email, message) 
+            INSERT INTO queries (name, email, message)
             VALUES (?, ?, ?)
         ''', (name, email, message))
         conn.commit()
-        return jsonify({'status': 'success', 'message': 'Message sent successfully!'})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        print('Contact message could not be saved:', e)
+        return jsonify({'error': 'We could not save your message.'}), 500
     finally:
         conn.close()
+
+    alert_owner_async(f'New website message\nName: {name}\nEmail: {email}\n\n{message[:1000]}')
+    return jsonify({'status': 'success', 'message': 'Message sent successfully!'})
 
 
 @app.route('/api/user/upload-avatar', methods=['POST'])
@@ -2322,6 +2512,19 @@ def check_db_schema_upgrades():
                 name TEXT NOT NULL,
                 email TEXT NOT NULL,
                 message TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                status TEXT NOT NULL DEFAULT 'new'
+            );
+            CREATE TABLE IF NOT EXISTS demo_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                student_age TEXT NOT NULL,
+                country TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                preferred_time TEXT,
+                timezone TEXT,
+                source TEXT,
+                status TEXT NOT NULL DEFAULT 'new',
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS trainer_profiles (
@@ -2456,6 +2659,12 @@ def check_db_schema_upgrades():
         if 'status' not in columns:
             print("Upgrading database schema: Adding status to users...")
             conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+            conn.commit()
+
+        # Add status to contact messages if missing
+        cursor.execute("PRAGMA table_info(queries)")
+        if 'status' not in [c['name'] for c in cursor.fetchall()]:
+            conn.execute("ALTER TABLE queries ADD COLUMN status TEXT NOT NULL DEFAULT 'new'")
             conn.commit()
 
         # 3. Add is_featured to courses if missing

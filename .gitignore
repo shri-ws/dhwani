@@ -2,3 +2,5 @@
 .env
 *.db
 __pycache__/
+admin_password.txt
+static/uploads/
