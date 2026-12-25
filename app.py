@@ -11,6 +11,7 @@ import re
 import secrets
 import urllib.request
 from flask import Flask, jsonify, request, redirect, url_for
+from datetime import datetime, timedelta, timezone as dt_timezone
 from dotenv import load_dotenv
 import razorpay
 from google.oauth2 import id_token, service_account
@@ -125,6 +126,76 @@ else:
     razorpay_client = None
     print("[DEVELOPER MODE] Razorpay is in Mock Sandbox Mode.")
 
+# Simulated payments are only for local development. On the live server, missing keys must
+# stop payments instead of giving courses away.
+simulated_payments = is_mock_razorpay and os.getenv('FLASK_ENV', 'production') == 'development'
+PAYMENTS_UNAVAILABLE = 'Payments are not available right now. Please message us on WhatsApp.'
+
+
+def payment_is_genuine(order_id, payment_id, signature):
+    """True only if Razorpay signed this payment for this order."""
+    if simulated_payments:
+        return str(order_id).startswith('order_mock_')
+    if razorpay_client is None or not signature:
+        return False
+    try:
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': order_id,
+            'razorpay_payment_id': payment_id,
+            'razorpay_signature': signature
+        })
+        return True
+    except Exception as e:
+        print('Payment signature verification failed:', type(e).__name__)
+        return False
+
+
+def paid_order_amount(order_id, order_type, email, simulated_amount):
+    """Return what was paid for an order, or None if it was for another product or student.
+
+    A signature alone only proves that some order was paid, so a receipt for the trial
+    must not be able to unlock the annual course.
+    """
+    if simulated_payments:
+        return simulated_amount
+    order = razorpay_client.order.fetch(order_id)
+    notes = order.get('notes') or {}
+    if not isinstance(notes, dict) or notes.get('type') != order_type:
+        return None
+    if str(notes.get('student_email') or '').strip().lower() != str(email or '').strip().lower():
+        return None
+    return int(round(order['amount'] / 100))
+
+
+def order_booking_owner(conn, order_id):
+    """Return the email that already used this order, or None if it is unused."""
+    row = conn.execute('SELECT user_email FROM bookings WHERE razorpay_order_id = ? LIMIT 1', (order_id,)).fetchone()
+    return (row['user_email'] or '').strip().lower() if row else None
+
+
+IST = dt_timezone(timedelta(hours=5, minutes=30))
+WEEKDAY_SLOTS = ('03:30 PM IST', '05:00 PM IST', '06:30 PM IST', '08:00 PM IST')
+SUNDAY_SLOTS = ('10:00 AM IST', '11:30 AM IST', '01:00 PM IST', '02:30 PM IST', '04:00 PM IST', '05:30 PM IST', '07:00 PM IST')
+RESCHEDULE_NOTICE = timedelta(hours=12)
+MAX_SLOTS_PER_BOOKING = 3
+BOOKABLE_PLANS = ('3-Day Pass', 'Certification Year')
+
+
+def slot_start(date, ist_time):
+    """Return the start of a class slot, or None if the values are not a dated slot."""
+    try:
+        return datetime.strptime(f'{date} {ist_time}', '%a %b %d %Y %I:%M %p IST').replace(tzinfo=IST)
+    except (TypeError, ValueError):
+        return None
+
+
+def is_open_slot(date, ist_time):
+    """True if the slot is one the school offers and it has not started yet."""
+    start = slot_start(date, ist_time)
+    if start is None or start <= datetime.now(IST):
+        return False
+    return ist_time in (SUNDAY_SLOTS if start.weekday() == 6 else WEEKDAY_SLOTS)
+
 DB_PATH = os.environ.get('DB_PATH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bookings.db'))
 
 GEO_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "geo", "dbip-country-lite.mmdb")
@@ -207,6 +278,9 @@ def price_from_usd(usd_amount, currency="USD"):
 
 
 def is_test_promo_valid(email, promo_code):
+    # The email in a request can be typed by anyone, so it must match the signed-in account.
+    if not current_user.is_authenticated or current_user.email.strip().lower() != (email or '').strip().lower():
+        return False
     return (email or '').strip().lower() == 'eshriee@gmail.com' and (promo_code or '').strip() == 'DDS@119'
 
 
@@ -676,7 +750,8 @@ def google_auth():
         # Check if user already exists
         existing = conn.execute('SELECT id, role, avatar_url FROM users WHERE email = ?', (email,)).fetchone()
         if not existing:
-            role = selected_role
+            # The browser sends this value, so it must never be able to grant admin rights.
+            role = selected_role if selected_role in ('learner', 'trainer') else 'learner'
             if email in ADMIN_EMAILS:
                 role = 'admin'
             elif email in TRAINER_EMAILS:
@@ -779,6 +854,15 @@ def create_razorpay_order():
     promo_code = data.get('promo_code', '')
     selected_country = (data.get('country') or '').strip().upper()
     
+    if is_mock_razorpay and not simulated_payments:
+        return jsonify({'error': PAYMENTS_UNAVAILABLE}), 503
+    if plan_name not in BOOKABLE_PLANS:
+        return jsonify({'error': 'Please choose a valid plan.'}), 400
+    if not isinstance(slots, list) or not 1 <= len(slots) <= MAX_SLOTS_PER_BOOKING:
+        return jsonify({'error': f'Please choose up to {MAX_SLOTS_PER_BOOKING} class slots.'}), 400
+    if not all(isinstance(s, dict) and is_open_slot(s.get('date'), s.get('istTime')) for s in slots):
+        return jsonify({'error': 'One of the chosen slots is no longer available. Please pick another slot.'}), 400
+
     currency = currency_for_visitor(request, selected_country)
     price_amount = price_for_plan(plan_name, currency)
     if is_test_promo_valid(email, promo_code):
@@ -801,7 +885,7 @@ def create_razorpay_order():
             return jsonify({'error': f"The slot {s.get('date')} @ {s.get('istTime')} was just booked by another student. Please pick another slot."}), 409
         
     # Clear any abandoned unpaid pending locks on these slots before creating new checkout reservation
-    temp_order_id = f"order_temp_{int(time.time())}"
+    temp_order_id = f"order_temp_{secrets.token_hex(8)}"
     try:
         for s in slots:
             conn.execute(
@@ -823,7 +907,7 @@ def create_razorpay_order():
     
     if is_mock_razorpay:
         # Simulate Razorpay Order payload for local dev
-        mock_id = f"order_mock_{int(time.time())}"
+        mock_id = f"order_mock_{secrets.token_hex(8)}"
         
         conn = get_db_connection()
         conn.execute('UPDATE bookings SET razorpay_order_id = ? WHERE razorpay_order_id = ?', (mock_id, temp_order_id))
@@ -920,20 +1004,7 @@ def verify_razorpay_payment():
         })
         
     # Verify transaction signature authenticity
-    is_valid = False
-    if order_id.startswith('order_mock_') or is_mock_razorpay:
-        is_valid = True
-    else:
-        try:
-            params_dict = {
-                'razorpay_order_id': order_id,
-                'razorpay_payment_id': payment_id,
-                'razorpay_signature': signature
-            }
-            razorpay_client.utility.verify_payment_signature(params_dict)
-            is_valid = True
-        except Exception as e:
-            print("Razorpay signature validation failed:", e)
+    is_valid = payment_is_genuine(order_id, payment_id, signature)
             
     if is_valid:
         conn.execute(
@@ -1116,6 +1187,7 @@ def verify_admin_password():
 
 
 @app.route('/api/reschedule-slot', methods=['POST'])
+@role_required('learner', 'admin')
 def reschedule_slot():
     data = request.json or {}
     booking_id = data.get('booking_id')
@@ -1126,8 +1198,26 @@ def reschedule_slot():
     if not booking_id or not new_date or not new_time or not new_ist_time:
         return jsonify({'error': 'Missing parameters'}), 400
         
+    if not is_open_slot(new_date, new_ist_time):
+        return jsonify({'error': 'Please choose an available class slot.'}), 400
+
     conn = get_db_connection()
     try:
+        booking = conn.execute(
+            "SELECT user_email, date, ist_time, class_status FROM bookings WHERE id = ? AND payment_status = 'completed'",
+            (booking_id,)
+        ).fetchone()
+        is_admin = current_user.role == 'admin'
+        owner = (booking['user_email'] or '').strip().lower() if booking else None
+        if not booking or not (is_admin or owner == current_user.email.strip().lower()):
+            return jsonify({'error': 'Booking not found'}), 404
+        if not is_admin:
+            if booking['class_status'] != 'scheduled':
+                return jsonify({'error': 'This class can no longer be rescheduled.'}), 409
+            current_start = slot_start(booking['date'], booking['ist_time'])
+            if current_start and current_start - datetime.now(IST) < RESCHEDULE_NOTICE:
+                return jsonify({'error': 'Classes can be rescheduled up to 12 hours before they start.'}), 409
+
         # Check if the target slot is already booked
         existing = conn.execute(
             "SELECT id FROM bookings WHERE date = ? AND ist_time = ? AND payment_status = 'completed' AND id != ?",
@@ -1624,6 +1714,9 @@ def enroll_in_batch():
         currency = currency_for_visitor(request)
         price = price_from_usd(batch['price'], currency)
         
+        if is_mock_razorpay and not simulated_payments:
+            return jsonify({'error': PAYMENTS_UNAVAILABLE}), 503
+
         # Create Razorpay Order
         order_amount_paise = int(price * 100)
         order_id = f"order_mock_{int(time.time())}_{current_user.id}"
@@ -1645,7 +1738,8 @@ def enroll_in_batch():
                 })
                 order_id = razorpay_order['id']
             except Exception as e:
-                print("Error creating Razorpay order, falling back to mock order id:", e)
+                print("Error creating Razorpay order:", e)
+                return jsonify({'error': PAYMENTS_UNAVAILABLE}), 502
                 
         # Insert Enrollment (pending_payment state)
         cursor = conn.execute('''
@@ -1670,7 +1764,7 @@ def enroll_in_batch():
             'course_title': batch['course_title'],
             'enrollment_id': enrollment_id,
             'key_id': razorpay_key_id,
-            'is_mock': is_mock_razorpay or order_id.startswith('order_mock_')
+            'is_mock': simulated_payments
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1698,22 +1792,11 @@ def verify_enroll_payment():
             
         enrollment_id = payment['enrollment_id']
         enrollment = conn.execute('SELECT * FROM enrollments WHERE id = ?', (enrollment_id,)).fetchone()
+        if payment['status'] == 'completed':
+            return jsonify({'status': 'success', 'message': 'Enrollment payment completed and verified successfully!'})
         
         # Verify transaction signature authenticity
-        is_valid = False
-        if order_id.startswith('order_mock_') or is_mock_razorpay:
-            is_valid = True
-        else:
-            try:
-                params_dict = {
-                    'razorpay_order_id': order_id,
-                    'razorpay_payment_id': payment_id,
-                    'razorpay_signature': signature
-                }
-                razorpay_client.utility.verify_payment_signature(params_dict)
-                is_valid = True
-            except Exception as e:
-                print("Razorpay signature validation failed:", e)
+        is_valid = payment_is_genuine(order_id, payment_id, signature)
                 
         if is_valid:
             # Update payments & enrollments to active
@@ -1751,7 +1834,9 @@ def learner_buy_pass():
         amount = 1
     order_id = f"pass_{int(time.time())}"
     
-    if is_mock_razorpay:
+    if is_mock_razorpay and not simulated_payments:
+        return jsonify({'error': PAYMENTS_UNAVAILABLE}), 503
+    if simulated_payments:
         return jsonify({
             'status': 'success',
             'is_mock': True,
@@ -1798,32 +1883,33 @@ def learner_verify_pass():
     if not order_id or not payment_id:
         return jsonify({'error': 'Missing parameters'}), 400
         
-    is_valid = False
-    if order_id.startswith('order_mock_') or is_mock_razorpay:
-        is_valid = True
-    else:
-        try:
-            params_dict = {
-                'razorpay_order_id': order_id,
-                'razorpay_payment_id': payment_id,
-                'razorpay_signature': signature
-            }
-            razorpay_client.utility.verify_payment_signature(params_dict)
-            is_valid = True
-        except Exception as e:
-            print("Payment signature verification failed:", e)
-            is_valid = False
+    is_valid = payment_is_genuine(order_id, payment_id, signature)
             
     if not is_valid:
         return jsonify({'error': 'Invalid payment signature'}), 400
         
+    try:
+        paid_amount = paid_order_amount(order_id, 'trial_pass', current_user.email, 50)
+    except Exception as e:
+        print('Could not read the Razorpay order:', type(e).__name__)
+        return jsonify({'error': 'We could not confirm your payment yet. Do not pay again. Please message us on WhatsApp with payment ID ' + str(payment_id)}), 502
+    if paid_amount is None:
+        return jsonify({'error': 'This payment is not for this course or account.'}), 400
+
     conn = get_db_connection()
     try:
+        # Lock first, so the same payment cannot be used twice at the same moment.
+        conn.execute('BEGIN IMMEDIATE')
+        used_by = order_booking_owner(conn, order_id)
+        if used_by is not None:
+            if used_by == current_user.email.strip().lower():
+                return jsonify({'status': 'success', 'message': 'Account activated successfully!'})
+            return jsonify({'error': 'This payment has already been used.'}), 409
         pass_ts = int(time.time())
         conn.execute('''
             INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
-            VALUES (?, ?, 'Unscheduled', 'Asia/Kolkata', ?, '3-Day Pass', 50, 'completed', ?)
-        ''', (current_user.email, f'Pass-{pass_ts}', f'Pass-{pass_ts}', order_id))
+            VALUES (?, ?, 'Unscheduled', 'Asia/Kolkata', ?, '3-Day Pass', ?, 'completed', ?)
+        ''', (current_user.email, f'Pass-{pass_ts}', f'Pass-{pass_ts}', paid_amount, order_id))
         
         conn.execute('''
             INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
@@ -1869,7 +1955,9 @@ def learner_upgrade_annual():
         currency = 'INR'
         amount = 1
 
-    if is_mock_razorpay:
+    if is_mock_razorpay and not simulated_payments:
+        return jsonify({'error': PAYMENTS_UNAVAILABLE}), 503
+    if simulated_payments:
         return jsonify({
             'status': 'success',
             'is_mock': True,
@@ -1913,32 +2001,32 @@ def learner_verify_annual_upgrade():
     order_id = data.get('razorpay_order_id')
     payment_id = data.get('razorpay_payment_id')
     signature = data.get('razorpay_signature')
-    paid_amount = int(round(float(data.get('amount') or 2999)))
 
     if not order_id or not payment_id:
         return jsonify({'error': 'Missing parameters'}), 400
 
-    is_valid = False
-    if order_id.startswith('order_mock_') or is_mock_razorpay:
-        is_valid = True
-    else:
-        try:
-            params_dict = {
-                'razorpay_order_id': order_id,
-                'razorpay_payment_id': payment_id,
-                'razorpay_signature': signature
-            }
-            razorpay_client.utility.verify_payment_signature(params_dict)
-            is_valid = True
-        except Exception as e:
-            print("Annual upgrade signature verification failed:", e)
-            is_valid = False
+    is_valid = payment_is_genuine(order_id, payment_id, signature)
 
     if not is_valid:
         return jsonify({'error': 'Invalid payment signature'}), 400
 
+    try:
+        paid_amount = paid_order_amount(order_id, 'annual_course_upgrade', current_user.email, 2999)
+    except Exception as e:
+        print('Could not read the Razorpay order:', type(e).__name__)
+        return jsonify({'error': 'We could not confirm your payment yet. Do not pay again. Please message us on WhatsApp with payment ID ' + str(payment_id)}), 502
+    if paid_amount is None:
+        return jsonify({'error': 'This payment is not for this course or account.'}), 400
+
     conn = get_db_connection()
     try:
+        # Lock first, so the same payment cannot be used twice at the same moment.
+        conn.execute('BEGIN IMMEDIATE')
+        used_by = order_booking_owner(conn, order_id)
+        if used_by is not None:
+            if used_by == current_user.email.strip().lower():
+                return jsonify({'status': 'success', 'message': '1-Year Course booked successfully!'})
+            return jsonify({'error': 'This payment has already been used.'}), 409
         pass_ts = int(time.time())
         conn.execute('''
             INSERT INTO bookings (user_email, date, time, timezone, ist_time, plan_name, amount, payment_status, razorpay_order_id)
