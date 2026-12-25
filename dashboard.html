@@ -2912,6 +2912,14 @@
       }
     }
 
+    function showTrainerLoadError(rows, columns, err) {
+      rows.replaceChildren();
+      const td = rows.insertRow().insertCell();
+      td.colSpan = columns;
+      td.style.textAlign = 'center';
+      td.textContent = err.message;
+    }
+
     function loadTrainerOverview() {
       callAPI('/api/trainer/overview')
       .then(data => {
@@ -2989,7 +2997,8 @@
         const rate = completed > 0 ? Math.round((attended / completed) * 100) + '%' : '0%';
         updateTrainerStats(totalAllot, attended, missed, rate);
       })
-      .catch(() => {
+      .catch(err => {
+        showTrainerLoadError(rowsContainer, 7, err);
         updateTrainerStats(0, 0, 0, '0%');
       });
     }
@@ -3122,7 +3131,8 @@
           `;
           rows.appendChild(row);
         });
-      });
+      })
+      .catch(err => showTrainerLoadError(rows, 5, err));
     }
 
     function startChatFromRoster(learnerId, name) {
@@ -3206,7 +3216,8 @@
           `;
           rows.appendChild(row);
         });
-      });
+      })
+      .catch(err => showTrainerLoadError(rows, 3, err));
     }
 
     function submitAttendanceSheet() {
@@ -3253,7 +3264,8 @@
             renderActiveChatWindow(activeConv);
           }
         }
-      });
+      })
+      .catch(err => console.warn(err.message));
     }
 
     function renderChatPartnersList() {
@@ -3358,7 +3370,8 @@
           `;
           rows.appendChild(row);
         });
-      });
+      })
+      .catch(err => showTrainerLoadError(rows, 6, err));
     }
 
     // Tab G: Trainer Profile Settings

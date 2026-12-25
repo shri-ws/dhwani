@@ -97,6 +97,22 @@ def role_required(*roles):
         return decorated_function
     return decorator
 
+def approved_trainer_required(f):
+    """Allow admins and trainers an admin has approved. Anyone can sign up as a trainer."""
+    @wraps(f)
+    @role_required('trainer', 'admin')
+    def decorated_function(*args, **kwargs):
+        if current_user.role != 'admin':
+            conn = get_db_connection()
+            try:
+                row = conn.execute('SELECT verification_status FROM trainer_profiles WHERE user_id = ?', (current_user.id,)).fetchone()
+            finally:
+                conn.close()
+            if not row or row['verification_status'] != 'approved':
+                return jsonify({'error': 'Your trainer account is waiting for admin approval.'}), 403
+        return f(*args, **kwargs)
+    return decorated_function
+
 def super_admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -1120,7 +1136,7 @@ def admin_update_role():
 
 
 @app.route('/api/trainer/bookings', methods=['GET'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def trainer_bookings():
     conn = get_db_connection()
     try:
@@ -1144,7 +1160,7 @@ def trainer_bookings():
 
 
 @app.route('/api/trainer/update-class', methods=['POST'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def trainer_update_class():
     data = request.json or {}
     booking_id = data.get('booking_id')
@@ -2293,7 +2309,7 @@ def trainer_create_batch():
 
 
 @app.route('/api/trainer/students', methods=['GET'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def trainer_students_roster():
     conn = get_db_connection()
     t_id = current_user.id
@@ -2328,7 +2344,7 @@ def trainer_students_roster():
 
 
 @app.route('/api/trainer/attendance', methods=['GET', 'POST'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def trainer_attendance_controller():
     conn = get_db_connection()
     
@@ -2398,7 +2414,7 @@ def trainer_attendance_controller():
 
 
 @app.route('/api/trainer/messages', methods=['GET', 'POST'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def trainer_messages():
     conn = get_db_connection()
     t_id = current_user.id
@@ -2456,7 +2472,7 @@ def trainer_messages():
 
 
 @app.route('/api/trainer/earnings', methods=['GET'])
-@role_required('trainer', 'admin')
+@approved_trainer_required
 def get_trainer_earnings():
     conn = get_db_connection()
     t_id = current_user.id
@@ -2524,7 +2540,7 @@ def trainer_profile_controller():
         try:
             conn.execute('''
                 INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, intro_video_url, verification_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET
                     bio = excluded.bio,
                     specializations = excluded.specializations,
@@ -2533,7 +2549,8 @@ def trainer_profile_controller():
                     city = excluded.city,
                     availability = excluded.availability,
                     intro_video_url = excluded.intro_video_url
-            ''', (t_id, bio, specs, exp, rate, city, avail, video_url))
+            ''', (t_id, bio, specs, exp, rate, city, avail, video_url,
+                  'approved' if current_user.role == 'admin' else 'pending'))
             conn.commit()
             return jsonify({'status': 'success', 'message': 'Trainer profile updated successfully'})
         except Exception as e:
@@ -2545,7 +2562,7 @@ def trainer_profile_controller():
         try:
             conn.execute('''
                 INSERT INTO trainer_profiles (user_id, bio, specializations, experience_years, hourly_rate, city, availability, intro_video_url, verification_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET
                     bio = excluded.bio,
                     specializations = excluded.specializations,
@@ -2554,7 +2571,8 @@ def trainer_profile_controller():
                     city = excluded.city,
                     availability = excluded.availability,
                     intro_video_url = excluded.intro_video_url
-            ''', (t_id, bio, specs, exp, rate, city, avail, video_url))
+            ''', (t_id, bio, specs, exp, rate, city, avail, video_url,
+                  'approved' if current_user.role == 'admin' else 'pending'))
             conn.commit()
             return jsonify({'status': 'success', 'message': 'Trainer profile updated successfully'})
         except Exception as e:
