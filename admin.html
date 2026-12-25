@@ -364,6 +364,7 @@
       </div>
       <nav class="nav-menu">
         <button class="nav-btn active" id="menu-dashboard" onclick="switchAdminTab('dashboard')"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
+        <button class="nav-btn" id="menu-enquiries" onclick="switchAdminTab('enquiries')"><i class="fa-solid fa-envelope-open-text"></i> Enquiries</button>
         <button class="nav-btn" id="menu-trainers" onclick="switchAdminTab('trainers')"><i class="fa-solid fa-chalkboard-user"></i> Trainers</button>
         <button class="nav-btn" id="menu-learners" onclick="switchAdminTab('learners')"><i class="fa-solid fa-user-graduate"></i> Learners</button>
         <button class="nav-btn" id="menu-courses" onclick="switchAdminTab('courses')"><i class="fa-solid fa-book-open"></i> Courses</button>
@@ -734,6 +735,24 @@
         </div>
       </div>
 
+      <!-- ENQUIRIES VIEW -->
+      <div id="panel-enquiries" class="hidden">
+        <div class="card">
+          <h3>Free Demo Requests</h3>
+          <div class="table-container"><table>
+            <thead><tr><th>Received</th><th>Name</th><th>Age</th><th>Country</th><th>Preferred time</th><th>WhatsApp</th><th>Status</th></tr></thead>
+            <tbody id="demo-requests-rows"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <h3>Contact Messages</h3>
+          <div class="table-container"><table>
+            <thead><tr><th>Received</th><th>Name</th><th>Email</th><th>Message</th><th>Status</th></tr></thead>
+            <tbody id="contact-messages-rows"></tbody>
+          </table></div>
+        </div>
+      </div>
+
       <!-- 9. CAREERS VIEW -->
       <div id="panel-careers" class="hidden">
         <div class="card">
@@ -827,6 +846,7 @@
       document.getElementById('panel-reviews').classList.add('hidden');
       document.getElementById('panel-settings').classList.add('hidden');
       document.getElementById('panel-careers').classList.add('hidden');
+      document.getElementById('panel-enquiries').classList.add('hidden');
 
       // Toggles active tab menu icons classes
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -843,6 +863,7 @@
       else if (tab === 'reviews') loadReviewsTable();
       else if (tab === 'settings') loadSettingsData();
       else if (tab === 'careers') loadCareersTable();
+      else if (tab === 'enquiries') loadEnquiries();
     }
 
     // Call API helper
@@ -1520,6 +1541,81 @@
         pageState.reviews.offset += pageState.reviews.limit;
         loadReviewsTable();
       }
+    }
+
+    // Enquiries come from the public, so every value is added as text, never as HTML.
+    const ENQUIRY_STATUSES = { new: 'New', contacted: 'Contacted', demo_booked: 'Demo booked', joined: 'Joined', closed: 'Closed' };
+
+    function enquiryCell(row, content) {
+      const td = document.createElement('td');
+      if (content instanceof Node) td.appendChild(content);
+      else td.textContent = content || '-';
+      row.appendChild(td);
+    }
+
+    function enquiryLink(href, text) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = text;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.style.color = 'var(--gold-bright)';
+      return a;
+    }
+
+    function enquiryStatusSelect(type, item) {
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', `Status for ${item.name}`);
+      Object.entries(ENQUIRY_STATUSES).forEach(([value, label]) => select.add(new Option(label, value)));
+      let saved = item.status;
+      select.value = saved;
+      select.addEventListener('change', () => {
+        callAPI('/api/admin/enquiries/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type, id: item.id, status: select.value })
+        })
+        .then(() => { saved = select.value; })
+        .catch(err => { select.value = saved; alert(err.message); });
+      });
+      return select;
+    }
+
+    function fillEnquiries(bodyId, items, columns, emptyText, addCells) {
+      const body = document.getElementById(bodyId);
+      body.replaceChildren();
+      if (!items.length) {
+        const td = body.insertRow().insertCell();
+        td.colSpan = columns;
+        td.textContent = emptyText;
+        return;
+      }
+      items.forEach(item => {
+        const row = body.insertRow();
+        // SQLite stores UTC without a timezone marker.
+        enquiryCell(row, new Date(item.created_at.replace(' ', 'T') + 'Z').toLocaleString());
+        enquiryCell(row, item.name);
+        addCells(row, item);
+      });
+    }
+
+    function loadEnquiries() {
+      callAPI('/api/admin/enquiries')
+      .then(data => {
+        fillEnquiries('demo-requests-rows', data.demos, 7, 'No demo requests yet.', (row, d) => {
+          enquiryCell(row, d.student_age);
+          enquiryCell(row, d.country);
+          enquiryCell(row, [d.preferred_time, d.timezone].filter(Boolean).join(' · '));
+          enquiryCell(row, enquiryLink(`https://wa.me/${d.whatsapp.replace(/\D/g, '')}`, d.whatsapp));
+          enquiryCell(row, enquiryStatusSelect('demo', d));
+        });
+        fillEnquiries('contact-messages-rows', data.messages, 5, 'No messages yet.', (row, m) => {
+          enquiryCell(row, enquiryLink(`mailto:${encodeURIComponent(m.email)}`, m.email));
+          enquiryCell(row, m.message);
+          enquiryCell(row, enquiryStatusSelect('message', m));
+        });
+      })
+      .catch(err => alert(err.message));
     }
 
     function loadCareersTable() {

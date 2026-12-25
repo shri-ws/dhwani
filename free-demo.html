@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="dds-logo.png">
+    <link rel="shortcut icon" type="image/png" href="dds-logo.png">
+    <link rel="apple-touch-icon" href="dds-logo.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dhwani Dance School">
+    <meta property="og:title" content="Free 20-minute Bharatanatyam demo class">
+    <meta property="og:description" content="Meet Ms. Pallavi Mishra in a free live one-on-one online demo.">
+    <meta property="og:image" content="https://dhwanidanceschool.com/og-share.jpg?v=1">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://dhwanidanceschool.com/og-share.jpg?v=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Online Bharatanatyam Demo Class | Dhwani Dance School</title>
+    <meta name="description" content="Book a free 20-minute live online Bharatanatyam demo with Ms. Pallavi Mishra, for children and adult beginners in the USA, Canada and worldwide.">
+    <link rel="canonical" href="https://dhwanidanceschool.com/free-demo.html">
+    <link rel="alternate" hreflang="x-default" href="https://dhwanidanceschool.com/free-demo.html">
+    <link rel="alternate" hreflang="en" href="https://dhwanidanceschool.com/free-demo.html">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marcellus&family=Karla:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css?v=1.4">
+</head>
+<body>
+    <div class="gradient-mesh"></div>
+
+    <!-- Header Navigation -->
+    <header>
+      <div class="wrap">
+        <nav>
+          <a class="brand" href="index.html">
+            <img src="dds-logo.png?v=3" alt="Dhwani Dance School" style="height:56px; width:56px; object-fit:contain;">
+            Dhwani Dance School
+          </a>
+          <ul class="nav-links">
+            <li><a href="index.html#top">Home</a></li>
+            <li><a href="classes.html">Courses</a></li>
+            <li><a href="index.html#founder">Founder</a></li>
+            <li><a href="index.html#social">Watch</a></li>
+            <li><a href="index.html#pricing">Pricing</a></li>
+            <li data-dashboard-nav style="display:none;"><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="careers.html">Careers</a></li>
+          </ul>
+          <div class="header-auth-controls">
+            <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+              <i class="fa-solid fa-moon" id="theme-icon"></i>
+            </button>
+            <div id="logged-out-actions">
+              <button class="btn btn-sm btn-outline" id="header-login-trigger">Sign In</button>
+            </div>
+            <div class="profile-menu" id="user-profile-menu" style="display: none;">
+              <button class="profile-trigger" id="profile-trigger-btn">
+                <i class="fa-solid fa-user-circle"></i> <span id="header-username">Student</span>
+              </button>
+              <div class="profile-dropdown-content">
+                <a href="index.html#dashboard" data-dashboard-nav style="display:none;">Dashboard</a>
+                <a href="#" id="header-logout-btn">Log Out</a>
+              </div>
+            </div>
+            <a class="nav-cta desktop cta-highlight" href="free-demo.html">Free Demo ↗</a>
+          </div>
+          <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+        </nav>
+        <div class="mobile-menu" id="mobileMenu">
+          <a href="index.html#top">Home</a>
+          <a href="classes.html">Courses</a>
+          <a href="index.html#founder">Founder</a>
+          <a href="index.html#social">Watch</a>
+          <a href="index.html#pricing">Pricing</a>
+          <a href="dashboard.html" data-dashboard-nav style="display:none;">Dashboard</a>
+          <a href="careers.html">Careers</a>
+          <a href="free-demo.html" class="cta-highlight" style="display:inline-block; width:fit-content; padding:8px 16px; border-radius:999px;">Free Demo ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container section">
+      <div class="wrap demo-layout">
+        <div class="demo-intro">
+          <span class="eyebrow">Free, no payment details</span>
+          <h1>Meet your Bharatanatyam teacher in a free 20-minute demo.</h1>
+          <p class="lede" style="color:var(--jasmine-dim);">A live, one-on-one video class with Ms. Pallavi Mishra, for children and adult beginners.</p>
+        </div>
+        <form id="demo-form" class="demo-form">
+          <div>
+            <label for="demo-name">Your name</label>
+            <input type="text" id="demo-name" autocomplete="name" maxlength="100" required>
+          </div>
+          <div class="demo-row">
+            <div>
+              <label for="demo-age">Student's age</label>
+              <input type="number" id="demo-age" inputmode="numeric" min="4" max="90" required>
+            </div>
+            <div>
+              <label for="demo-country">Country</label>
+              <input type="text" id="demo-country" autocomplete="country-name" maxlength="60" required>
+            </div>
+          </div>
+          <div>
+            <label for="demo-whatsapp">WhatsApp number, with country code</label>
+            <input type="tel" id="demo-whatsapp" autocomplete="tel" maxlength="30" placeholder="+1 555 010 0199" required>
+          </div>
+          <div>
+            <label for="demo-time">Best time for you (optional)</label>
+            <input type="text" id="demo-time" maxlength="100" placeholder="Saturday morning">
+          </div>
+          <div class="hp-field" aria-hidden="true">
+            <label for="demo-website">Leave this empty</label>
+            <input type="text" id="demo-website" tabindex="-1" autocomplete="off">
+          </div>
+          <button type="submit" class="btn-primary">Book my free demo</button>
+          <div class="form-status" role="status" aria-live="polite" hidden></div>
+          <p class="hint">Prefer WhatsApp? <a href="https://wa.me/918874826336" data-whatsapp-link target="_blank" rel="noopener" style="color:var(--gold-bright); font-weight:600;">Message +91 88748 26336</a></p>
+          <p class="hint">We use these details only to arrange your demo. See our <a href="privacy-policy.html" style="color:inherit;">privacy policy</a>.</p>
+        </form>
+        <ul class="demo-points">
+          <li><strong>Try a real class</strong>Learn the basic stance and a first step together.</li>
+          <li><strong>Ask anything</strong>Talk about age, level, class times and fees.</li>
+          <li><strong>Decide later</strong>There is no charge and no need to join afterwards.</li>
+        </ul>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <div class="wrap">
+        <div class="footer-links">
+          <div class="footer-col">
+            <h4>Dhwani</h4>
+            <a href="index.html#top">Home</a>
+            <a href="index.html#founder">Founder</a>
+            <a href="index.html#social">Watch</a>
+            <a href="index.html#pricing">Pricing</a>
+          </div>
+          <div class="footer-col">
+            <h4>Policies</h4>
+            <a href="contact.html">Contact Us</a>
+            <a href="privacy-policy.html">Privacy Policy</a>
+            <a href="terms.html">Terms &amp; Conditions</a>
+            <a href="refund-policy.html">Refund &amp; Cancellation</a>
+            <a href="shipping-policy.html">Service Delivery</a>
+          </div>
+          <div class="footer-col">
+            <h4>Share Website</h4>
+            <a href="https://api.whatsapp.com/send?text=Experience%20Bharatanatyam%20taught%20live%201-on-1%20by%20Ms.%20Pallavi%20Mishra%20%28900%2B%20Students%20Trained%29.%208-Year%20Course%20%7C%203-Day%20Trial%20%2450%3A%20https%3A%2F%2Fdhwanidanceschool.com%2F" target="_blank" rel="noopener" onclick="return window.shareDhwaniWebsite ? window.shareDhwaniWebsite(event, 'whatsapp') : true;"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdhwanidanceschool.com%2F" target="_blank" rel="noopener" onclick="return window.shareDhwaniWebsite ? window.shareDhwaniWebsite(event, 'facebook') : true;"><i class="fa-brands fa-facebook"></i> Facebook</a>
+            <a href="https://www.instagram.com/dds.artists" target="_blank" rel="noopener" onclick="return window.shareDhwaniWebsite ? window.shareDhwaniWebsite(event, 'instagram') : true;"><i class="fa-brands fa-instagram"></i> Instagram</a>
+            <a href="https://dhwanidanceschool.com/" onclick="return window.shareDhwaniWebsite ? window.shareDhwaniWebsite(event, 'native') : false;"><i class="fa-solid fa-share-nodes"></i> Copy / Share Link</a>
+          </div>
+          <div class="footer-col">
+            <h4>Elsewhere</h4>
+            <a href="https://instagram.com/dds.artists" target="_blank" rel="noopener">Instagram</a>
+            <a href="https://youtube.com/@ShriPallavi9" target="_blank" rel="noopener">YouTube</a>
+          </div>
+        </div>
+      </div>
+      <div class="wordmark">Dhwani</div>
+      <div class="wrap footer-bottom">
+        <span>Live one-on-one Bharatanatyam classes, online from Lucknow, India.</span>
+        <span>© Dhwani Dance School</span>
+      </div>
+    </footer>
+
+    <!-- Load Global Environment API Base Config -->
+    <script src="config.js"></script>
+<script src="leads.js?v=1.0"></script>
+    <!-- Custom Script -->
+    <script>
+      const navToggle = document.getElementById('navToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+      if (navToggle && mobileMenu) {
+        navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+        mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+      }
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, {threshold:.12});
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    </script>
+    <script src="subpage.js?v=1.6"></script>
+</body>
+</html>

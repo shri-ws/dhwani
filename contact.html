@@ -24,7 +24,7 @@
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="index.css?v=1.3">
+    <link rel="stylesheet" href="index.css?v=1.4">
 </head>
 <body>
     <div class="gradient-mesh"></div>
@@ -62,7 +62,7 @@
                 <a href="#" id="header-logout-btn">Log Out</a>
               </div>
             </div>
-            <a class="nav-cta desktop cta-highlight" href="register.html">Book Trial ↗</a>
+            <a class="nav-cta desktop cta-highlight" href="free-demo.html">Free Demo ↗</a>
           </div>
           <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
         </nav>
@@ -74,7 +74,7 @@
           <a href="index.html#pricing">Pricing</a>
           <a href="dashboard.html" data-dashboard-nav style="display:none;">Dashboard</a>
           <a href="careers.html">Careers</a>
-          <a href="register.html" class="cta-highlight" style="display:inline-block; width:fit-content; padding:8px 16px; border-radius:999px;">Book Trial ↗</a>
+          <a href="free-demo.html" class="cta-highlight" style="display:inline-block; width:fit-content; padding:8px 16px; border-radius:999px;">Free Demo ↗</a>
         </div>
       </div>
     </header>
@@ -123,9 +123,10 @@
                     <button type="submit" class="btn btn-primary" style="padding: 12px; font-weight:600; cursor:pointer; font-family: 'Space Grotesk', sans-serif;">
                         Submit Inquiry
                     </button>
+                    <div class="form-status" role="status" aria-live="polite" hidden></div>
                 </form>
                 <div style="text-align: center; margin-top: 10px;">
-                    <a href="https://wa.me/919453561588" target="_blank" style="color: var(--gold-bright); text-decoration: underline; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif;">
+                    <a href="https://wa.me/918874826336" data-whatsapp-link target="_blank" style="color: var(--gold-bright); text-decoration: underline; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; font-family: 'Space Grotesk', sans-serif;">
                         <i class="fa-brands fa-whatsapp"></i> Chat directly on WhatsApp instead
                     </a>
                 </div>
@@ -168,13 +169,14 @@
       </div>
       <div class="wordmark">Dhwani</div>
       <div class="wrap footer-bottom">
-        <span>Concept design — live student credentials sync via Google storefront authentication.</span>
+        <span>Live one-on-one Bharatanatyam classes, online from Lucknow, India.</span>
         <span>© Dhwani Dance School</span>
       </div>
     </footer>
 
     <!-- Load Global Environment API Base Config -->
     <script src="config.js"></script>
+<script src="leads.js?v=1.0"></script>
     <!-- Custom Script -->
     <script>
       const navToggle = document.getElementById('navToggle');
@@ -182,44 +184,6 @@
       if (navToggle && mobileMenu) {
         navToggle.addEventListener('click', () => mobileMenu.classList.toggle('open'));
         mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
-      }
-
-      const queryForm = document.getElementById('query-form');
-      if (queryForm) {
-        queryForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = document.getElementById('query-name').value;
-          const email = document.getElementById('query-email').value;
-          const message = document.getElementById('query-message').value;
-
-          const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-          const apiBaseUrl = window.API_BASE_URL || '';
-
-          if (!isLocal && !apiBaseUrl) {
-            alert('Sandbox Preview: Message received! (To connect with live database, run backend server locally)');
-            queryForm.reset();
-            return;
-          }
-
-          fetch(`${apiBaseUrl}/api/submit-query`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ name, email, message })
-          })
-          .then(res => {
-            if (!res.ok) throw new Error('Submission failed');
-            return res.json();
-          })
-          .then(() => {
-            alert('Your query has been submitted successfully!');
-            queryForm.reset();
-          })
-          .catch(() => {
-            alert('Sandbox Preview: Message received! (To connect with live database, run backend server locally)');
-            queryForm.reset();
-          });
-        });
       }
 
       const io = new IntersectionObserver((entries) => {
