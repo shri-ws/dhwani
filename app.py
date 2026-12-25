@@ -54,7 +54,9 @@ if os.getenv('FLASK_ENV', 'production') != 'development':
 app.config['SESSION_PERMANENT'] = True
 
 # Admin and Trainer email lists for dynamic login role mapping
-ADMIN_EMAILS = [e.strip() for e in os.getenv('ADMIN_EMAILS', 'shriee@gmail.com,admin@dhwanidanceschool.com').split(',') if e.strip()]
+# The school's owners. They get full admin rights when Google confirms their email address.
+OWNER_EMAILS = ('artist.shripallavi@gmail.com', 'eshriee@gmail.com')
+ADMIN_EMAILS = [e.strip() for e in os.getenv('ADMIN_EMAILS', 'admin@dhwanidanceschool.com').split(',') if e.strip()]
 TRAINER_EMAILS = [e.strip() for e in os.getenv('TRAINER_EMAILS', 'trainer@dhwanidanceschool.com').split(',') if e.strip()]
 
 # Flask-Login Configuration
@@ -71,8 +73,13 @@ class User(UserMixin):
         self.status = status
         self.is_super_admin = is_super_admin
 
+    def get_id(self):
+        # Marking admin logins separately ends any older login when an account becomes an admin.
+        return f'{self.id}:admin' if self.role == 'admin' else str(self.id)
+
 @login_manager.user_loader
-def load_user(user_id):
+def load_user(session_id):
+    user_id, _, marker = str(session_id).partition(':')
     conn = get_db_connection()
     user_row = conn.execute('SELECT id, name, email, role, avatar_url, status, is_super_admin FROM users WHERE id = ?', (user_id,)).fetchone()
     conn.close()
@@ -80,7 +87,9 @@ def load_user(user_id):
         # Check if column values exist in DB dictionary record
         status = user_row['status'] if 'status' in user_row.keys() else 'active'
         is_sa = user_row['is_super_admin'] if 'is_super_admin' in user_row.keys() else 0
-        return User(user_row['id'], user_row['name'], user_row['email'], user_row['role'], user_row['avatar_url'], status, is_sa)
+        user = User(user_row['id'], user_row['name'], user_row['email'], user_row['role'], user_row['avatar_url'], status, is_sa)
+        if (marker == 'admin') == (user.role == 'admin'):
+            return user
     return None
 
 def role_required(*roles):
@@ -733,6 +742,7 @@ def get_config():
         'razorpay_key_id': razorpay_key_id,
         'country': cc,
         'visitor_country': ip_cc,
+        'version': os.getenv('RENDER_GIT_COMMIT', '')[:7],
         'currency': currency,
         'seats': get_seat_availability(),
         'pricing': {
@@ -760,6 +770,7 @@ def google_auth():
         
     email = user_info.get('email')
     name = user_info.get('name', 'Student')
+    is_owner = user_info.get('email_verified') is True and str(email).lower() in OWNER_EMAILS
     
     conn = get_db_connection()
     try:
@@ -768,7 +779,7 @@ def google_auth():
         if not existing:
             # The browser sends this value, so it must never be able to grant admin rights.
             role = selected_role if selected_role in ('learner', 'trainer') else 'learner'
-            if email in ADMIN_EMAILS:
+            if is_owner or email in ADMIN_EMAILS:
                 role = 'admin'
             elif email in TRAINER_EMAILS:
                 role = 'trainer'
@@ -788,6 +799,14 @@ def google_auth():
             role = existing['role']
             avatar_url = existing['avatar_url']
             user_id = existing['id']
+
+        if is_owner:
+            if role != 'admin':
+                # Someone else could have set this password before Google confirmed the owner.
+                conn.execute("UPDATE users SET role = 'admin', password_hash = NULL, status = 'active' WHERE id = ?", (user_id,))
+                role = 'admin'
+            conn.execute('UPDATE users SET is_super_admin = 1 WHERE id = ?', (user_id,))
+            conn.commit()
             
         # Check if learner has paid
         has_paid = False
@@ -1351,6 +1370,8 @@ def register():
         
     if role not in ['learner', 'trainer']:
         return jsonify({'error': 'Invalid registration role specified'}), 400
+    if str(email).strip().lower() in OWNER_EMAILS:
+        return jsonify({'error': 'Please use Google sign-in for this email address.'}), 403
         
     password_hash = generate_password_hash(password)
     
@@ -2816,8 +2837,12 @@ def check_db_schema_upgrades():
             except Exception as e:
                 print("Failed to save credentials file:", e)
         else:
-            conn.execute("UPDATE users SET is_super_admin = 1, status = 'active' WHERE role = 'admin'")
-            conn.commit()
+            # Only recover from having no usable super admin. Changing every admin here
+            # would undo a suspension each time the server restarts.
+            active = conn.execute("SELECT 1 FROM users WHERE role = 'admin' AND is_super_admin = 1 AND status = 'active' LIMIT 1").fetchone()
+            if not active:
+                conn.execute("UPDATE users SET is_super_admin = 1, status = 'active' WHERE id = (SELECT MIN(id) FROM users WHERE role = 'admin')")
+                conn.commit()
             
         # 5. Create trainer_applications table if missing
         conn.execute('''
