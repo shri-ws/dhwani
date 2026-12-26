@@ -568,24 +568,32 @@ def _is_push_endpoint(url):
         return False
 
 
-def push_to_admins(title, body, tab, user_id=None):
-    """Notify the devices of every active admin, or of one of them. Returns how many accepted it."""
-    query = '''
-        SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s
-        JOIN users u ON u.id = s.user_id
-        WHERE u.role = 'admin' AND COALESCE(u.status, 'active') = 'active'
-    '''
-    params = ()
-    if user_id is not None:
-        query += ' AND u.id = ?'
-        params = (user_id,)
+def push_to_users(user_ids, title, body, tab='enquiries', url='/admin.html', badge_tag=None):
+    """Notify devices belonging to the specified active user IDs. Returns how many accepted it."""
+    clean_ids = []
+    for uid in (user_ids or []):
+        try:
+            clean_ids.append(int(uid))
+        except (TypeError, ValueError):
+            continue
+    clean_ids = list(dict.fromkeys(clean_ids))
+    if not clean_ids:
+        return 0
+    placeholders = ','.join('?' for _ in clean_ids)
     conn = get_db_connection()
     try:
-        devices = conn.execute(query, params).fetchall()
+        devices = conn.execute(f'''
+            SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s
+            JOIN users u ON u.id = s.user_id
+            WHERE u.id IN ({placeholders}) AND COALESCE(u.status, 'active') = 'active'
+        ''', tuple(clean_ids)).fetchall()
     finally:
         conn.close()
 
-    payload = json.dumps({'title': title, 'body': body[:300], 'tab': tab})
+    payload_obj = {'title': title, 'body': body[:300], 'tab': tab, 'url': url}
+    if badge_tag:
+        payload_obj['tag'] = badge_tag
+    payload = json.dumps(payload_obj)
     sent, gone = 0, []
     for device in devices:
         try:
@@ -616,6 +624,55 @@ def push_to_admins(title, body, tab, user_id=None):
     return sent
 
 
+def push_to_admins(title, body, tab, user_id=None):
+    """Notify the devices of every active admin, or of one of them. Returns how many accepted it."""
+    conn = get_db_connection()
+    try:
+        if user_id is not None:
+            rows = conn.execute(
+                "SELECT id FROM users WHERE role = 'admin' AND COALESCE(status, 'active') = 'active' AND id = ?",
+                (user_id,)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id FROM users WHERE role = 'admin' AND COALESCE(status, 'active') = 'active'"
+            ).fetchall()
+    finally:
+        conn.close()
+    return push_to_users([r['id'] for r in rows], title, body, tab=tab, url='/admin.html')
+
+
+def _save_push_subscription(user_id, data):
+    data = data if isinstance(data, dict) else {}
+    keys = data.get('keys') if isinstance(data.get('keys'), dict) else {}
+    values = [data.get('endpoint'), keys.get('p256dh'), keys.get('auth')]
+    if not all(isinstance(v, str) and 0 < len(v) <= 2000 for v in values) or not _is_push_endpoint(values[0]):
+        return jsonify({'error': 'This browser sent an unknown notification address.'}), 400
+    conn = get_db_connection()
+    try:
+        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ?', (values[0],))
+        conn.execute('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)', (user_id, *values))
+        conn.execute('''
+            DELETE FROM push_subscriptions WHERE user_id = ? AND id NOT IN
+            (SELECT id FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT ?)
+        ''', (user_id, user_id, MAX_PUSH_DEVICES))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success'})
+
+
+def _delete_push_subscription(user_id, data):
+    endpoint = data.get('endpoint') if isinstance(data, dict) else None
+    conn = get_db_connection()
+    try:
+        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?', (str(endpoint), user_id))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success'})
+
+
 @app.route('/api/admin/push/key', methods=['GET'])
 @role_required('admin')
 def admin_push_key():
@@ -625,38 +682,13 @@ def admin_push_key():
 @app.route('/api/admin/push/subscribe', methods=['POST'])
 @role_required('admin')
 def admin_push_subscribe():
-    data = request.get_json(silent=True)
-    data = data if isinstance(data, dict) else {}
-    keys = data.get('keys') if isinstance(data.get('keys'), dict) else {}
-    values = [data.get('endpoint'), keys.get('p256dh'), keys.get('auth')]
-    if not all(isinstance(v, str) and 0 < len(v) <= 2000 for v in values) or not _is_push_endpoint(values[0]):
-        return jsonify({'error': 'This browser sent an unknown notification address.'}), 400
-    conn = get_db_connection()
-    try:
-        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ?', (values[0],))
-        conn.execute('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)', (current_user.id, *values))
-        conn.execute('''
-            DELETE FROM push_subscriptions WHERE user_id = ? AND id NOT IN
-            (SELECT id FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT ?)
-        ''', (current_user.id, current_user.id, MAX_PUSH_DEVICES))
-        conn.commit()
-    finally:
-        conn.close()
-    return jsonify({'status': 'success'})
+    return _save_push_subscription(current_user.id, request.get_json(silent=True))
 
 
 @app.route('/api/admin/push/unsubscribe', methods=['POST'])
 @role_required('admin')
 def admin_push_unsubscribe():
-    data = request.get_json(silent=True)
-    endpoint = data.get('endpoint') if isinstance(data, dict) else None
-    conn = get_db_connection()
-    try:
-        conn.execute('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?', (str(endpoint), current_user.id))
-        conn.commit()
-    finally:
-        conn.close()
-    return jsonify({'status': 'success'})
+    return _delete_push_subscription(current_user.id, request.get_json(silent=True))
 
 
 @app.route('/api/admin/push/test', methods=['POST'])
@@ -3009,6 +3041,86 @@ def check_db_schema_upgrades():
         ''')
         conn.commit()
         
+        # 6. Offline Classes & Teacher Daily Planner module tables
+        conn.executescript('''
+            CREATE TABLE IF NOT EXISTS offline_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                batch_code TEXT NOT NULL UNIQUE,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                session_group TEXT NOT NULL DEFAULT 'evening',
+                name TEXT NOT NULL,
+                audience TEXT NOT NULL,
+                dance_forms TEXT NOT NULL,
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL,
+                time_label TEXT NOT NULL,
+                days_of_week TEXT NOT NULL DEFAULT 'mon,wed,sat',
+                teacher_name TEXT NOT NULL DEFAULT 'Shweta',
+                teacher_email TEXT DEFAULT '',
+                teacher_phone TEXT DEFAULT '',
+                current_track TEXT DEFAULT '',
+                current_notes TEXT DEFAULT '',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS offline_lesson_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                batch_id INTEGER NOT NULL,
+                class_date TEXT NOT NULL,
+                current_topic TEXT DEFAULT '',
+                next_plan TEXT NOT NULL DEFAULT '',
+                homework_or_notes TEXT DEFAULT '',
+                song_or_reference TEXT DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'planned',
+                teacher_notes TEXT DEFAULT '',
+                reminder_sent_at DATETIME DEFAULT NULL,
+                whatsapp_sent_at DATETIME DEFAULT NULL,
+                updated_by INTEGER DEFAULT NULL,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                completed_at DATETIME DEFAULT NULL,
+                UNIQUE(batch_id, class_date),
+                FOREIGN KEY(batch_id) REFERENCES offline_batches(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS offline_push_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                auto_key TEXT UNIQUE,
+                target_date TEXT NOT NULL,
+                channel TEXT NOT NULL,
+                sent_count INTEGER NOT NULL DEFAULT 0,
+                trigger_type TEXT NOT NULL DEFAULT 'auto',
+                summary TEXT DEFAULT '',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
+
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('offline_teacher_name', 'Shweta')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('offline_teacher_email', '')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('offline_teacher_phone', '')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('offline_reminder_hour_ist', '18')")
+        conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('offline_auto_remind', '1')")
+
+        default_offline_batches = [
+            ('morning-ladies-semi', 1, 'morning', 'Morning Ladies Batch', 'Ladies',
+             'Semi-Classical & Bollywood', '10:30', '11:30', '10:30 AM – 11:30 AM', 'mon,wed,sat', 'Shweta'),
+            ('morning-ladies-bn', 2, 'morning', 'Morning Ladies Batch', 'Ladies',
+             'Bharatanatyam', '11:30', '12:30', '11:30 AM – 12:30 PM', 'mon,wed,sat', 'Shweta'),
+            ('evening-ladies-semi', 3, 'evening', 'Evening Ladies Batch', 'Ladies',
+             'Semi-Classical & Bollywood', '16:00', '17:00', '4:00 PM – 5:00 PM', 'mon,wed,sat', 'Shweta'),
+            ('evening-kids', 4, 'evening', 'Kids Batch', 'Kids',
+             'Bharatanatyam & Bollywood', '17:00', '18:00', '5:00 PM – 6:00 PM', 'mon,wed,sat', 'Shweta'),
+            ('evening-girls-bn', 5, 'evening', 'Girls Batch', 'Girls',
+             'Bharatanatyam only', '18:00', '19:00', '6:00 PM – 7:00 PM', 'mon,wed,sat', 'Shweta'),
+            ('evening-working-ladies', 6, 'evening', 'Working Ladies Batch', 'Working Ladies',
+             'Bharatanatyam, Semi-Classical & Bollywood (Mix)', '19:00', '20:00', '7:00 PM – 8:00 PM', 'mon,wed,sat', 'Shweta'),
+        ]
+        conn.executemany('''
+            INSERT OR IGNORE INTO offline_batches (
+                batch_code, sort_order, session_group, name, audience, dance_forms,
+                start_time, end_time, time_label, days_of_week, teacher_name
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', default_offline_batches)
+        conn.commit()
+
         # Ensure CV folder exists
         os.makedirs('static/uploads/cvs', exist_ok=True)
 
@@ -3812,8 +3924,820 @@ def admin_invite_new_member():
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# Offline Classes & Teacher Daily Planner (Mon / Wed / Sat, IST)
+# ---------------------------------------------------------------------------
+from urllib.parse import quote as url_quote
+
+IST_TZ = dt_timezone(timedelta(hours=5, minutes=30))
+OFFLINE_CLASS_DAYS = (0, 2, 5)  # Monday=0, Wednesday=2, Saturday=5
+OFFLINE_DAY_NAMES_HI = {
+    0: 'सोमवार (Mon)',
+    1: 'मंगलवार (Tue)',
+    2: 'बुधवार (Wed)',
+    3: 'गुरुवार (Thu)',
+    4: 'शुक्रवार (Fri)',
+    5: 'शनिवार (Sat)',
+    6: 'रविवार (Sun)',
+}
+OFFLINE_PLAN_STATUSES = ('planned', 'published', 'completed', 'cancelled')
+OFFLINE_TEACHER_STATUSES = ('planned', 'published', 'completed')
+OFFLINE_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+OFFLINE_SCHEDULER_STARTED = False
+OFFLINE_SCHEDULER_LOCK = threading.Lock()
+
+
+def _offline_ist_now():
+    return datetime.now(IST_TZ)
+
+
+def _offline_parse_date(date_str):
+    if not isinstance(date_str, str) or not OFFLINE_DATE_RE.match(date_str.strip()):
+        return None
+    try:
+        return datetime.strptime(date_str.strip(), '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def _offline_date_label(date_str):
+    d = _offline_parse_date(date_str)
+    if not d:
+        return str(date_str or '')
+    today = _offline_ist_now().date()
+    delta = (d - today).days
+    rel = ''
+    if delta == 0:
+        rel = 'आज • '
+    elif delta == 1:
+        rel = 'कल • '
+    return f"{rel}{OFFLINE_DAY_NAMES_HI[d.weekday()]}, {d.strftime('%d %b %Y')}"
+
+
+def _upcoming_offline_dates(count=6, include_today=True):
+    today = _offline_ist_now().date()
+    cur = today if include_today else today + timedelta(days=1)
+    dates = []
+    for _ in range(45):
+        if cur.weekday() in OFFLINE_CLASS_DAYS:
+            dates.append({
+                'date': cur.isoformat(),
+                'weekday': cur.weekday(),
+                'day_short': cur.strftime('%a'),
+                'day_hi': OFFLINE_DAY_NAMES_HI[cur.weekday()].split(' ')[0],
+                'short_label': cur.strftime('%d %b'),
+                'is_today': cur == today,
+                'is_tomorrow': (cur - today).days == 1,
+                'label': _offline_date_label(cur.isoformat()),
+            })
+            if len(dates) >= count:
+                break
+        cur += timedelta(days=1)
+    return dates
+
+
+def _previous_offline_date(date_str):
+    d = _offline_parse_date(date_str)
+    if not d:
+        return None
+    cur = d - timedelta(days=1)
+    for _ in range(14):
+        if cur.weekday() in OFFLINE_CLASS_DAYS:
+            return cur.isoformat()
+        cur -= timedelta(days=1)
+    return None
+
+
+def _default_offline_target_date():
+    """Prefer tomorrow if tomorrow is a class day (1-day-before rule), else next class day."""
+    today = _offline_ist_now().date()
+    tomorrow = today + timedelta(days=1)
+    if tomorrow.weekday() in OFFLINE_CLASS_DAYS:
+        return tomorrow.isoformat()
+    upcoming = _upcoming_offline_dates(count=2, include_today=True)
+    return upcoming[0]['date'] if upcoming else today.isoformat()
+
+
+def _normalize_whatsapp_digits(raw_phone):
+    digits = re.sub(r'\D+', '', str(raw_phone or ''))
+    if len(digits) == 10:
+        digits = '91' + digits
+    return digits
+
+
+def _get_offline_settings(conn):
+    keys = (
+        'offline_teacher_name',
+        'offline_teacher_email',
+        'offline_teacher_phone',
+        'offline_reminder_hour_ist',
+        'offline_auto_remind',
+    )
+    placeholders = ','.join('?' for _ in keys)
+    rows = conn.execute(f'SELECT key, value FROM settings WHERE key IN ({placeholders})', keys).fetchall()
+    raw = {r['key']: (r['value'] or '') for r in rows}
+    try:
+        rem_hour = int(raw.get('offline_reminder_hour_ist') or 18)
+    except ValueError:
+        rem_hour = 18
+    rem_hour = max(6, min(22, rem_hour))
+    return {
+        'teacher_name': (raw.get('offline_teacher_name') or 'Shweta').strip() or 'Shweta',
+        'teacher_email': (raw.get('offline_teacher_email') or '').strip().lower(),
+        'teacher_phone': (raw.get('offline_teacher_phone') or '').strip(),
+        'whatsapp_digits': _normalize_whatsapp_digits(raw.get('offline_teacher_phone') or ''),
+        'reminder_hour_ist': rem_hour,
+        'auto_remind': str(raw.get('offline_auto_remind', '1')).strip() not in ('0', 'false', 'no'),
+    }
+
+
+def _offline_assigned_emails(conn, cfg=None):
+    cfg = cfg or _get_offline_settings(conn)
+    emails = set()
+    if cfg.get('teacher_email'):
+        emails.add(cfg['teacher_email'].strip().lower())
+    for row in conn.execute("SELECT teacher_email FROM offline_batches WHERE is_active = 1 AND COALESCE(TRIM(teacher_email), '') != ''").fetchall():
+        emails.add(row['teacher_email'].strip().lower())
+    return emails
+
+
+def _offline_teacher_user_ids(conn, cfg=None):
+    cfg = cfg or _get_offline_settings(conn)
+    assigned_emails = _offline_assigned_emails(conn, cfg)
+    user_ids = set()
+    if assigned_emails:
+        placeholders = ','.join('?' for _ in assigned_emails)
+        rows = conn.execute(
+            f"SELECT id FROM users WHERE LOWER(TRIM(email)) IN ({placeholders}) AND COALESCE(status, 'active') = 'active'",
+            tuple(assigned_emails)
+        ).fetchall()
+        user_ids.update(r['id'] for r in rows)
+    else:
+        rows = conn.execute('''
+            SELECT u.id FROM users u
+            JOIN trainer_profiles tp ON tp.user_id = u.id
+            WHERE u.role = 'trainer' AND tp.verification_status = 'approved'
+              AND COALESCE(u.status, 'active') = 'active'
+        ''').fetchall()
+        user_ids.update(r['id'] for r in rows)
+    return sorted(user_ids)
+
+
+def _user_can_access_offline_teacher(user):
+    if not user or not user.is_authenticated:
+        return False
+    if getattr(user, 'status', 'active') == 'suspended':
+        return False
+    if user.role == 'admin':
+        return True
+    conn = get_db_connection()
+    try:
+        assigned = _offline_assigned_emails(conn)
+        user_email = (getattr(user, 'email', '') or '').strip().lower()
+        if user_email and user_email in assigned:
+            return True
+        if user.role == 'trainer':
+            row = conn.execute(
+                'SELECT verification_status FROM trainer_profiles WHERE user_id = ?',
+                (user.id,)
+            ).fetchone()
+            return bool(row and row['verification_status'] == 'approved')
+        return False
+    finally:
+        conn.close()
+
+
+def offline_teacher_or_admin_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return jsonify({'error': 'Please sign in to view offline class updates.'}), 401
+        if getattr(current_user, 'status', 'active') == 'suspended':
+            return jsonify({'error': 'Your account has been suspended.'}), 403
+        if not _user_can_access_offline_teacher(current_user):
+            return jsonify({'error': 'Access pending: please ask admin to add your email in Offline Classes or approve your trainer account.'}), 403
+        return f(*args, **kwargs)
+    return decorated
+
+
+def _fetch_offline_batches_with_plans(conn, target_date, active_only=False):
+    where = 'WHERE is_active = 1' if active_only else ''
+    batch_rows = conn.execute(f'''
+        SELECT * FROM offline_batches
+        {where}
+        ORDER BY CASE WHEN session_group = 'morning' THEN 0 ELSE 1 END, sort_order ASC, start_time ASC
+    ''').fetchall()
+    plan_rows = conn.execute(
+        'SELECT * FROM offline_lesson_plans WHERE class_date = ?',
+        (target_date,)
+    ).fetchall()
+    plans_by_batch = {r['batch_id']: dict(r) for r in plan_rows}
+
+    prev_date = _previous_offline_date(target_date)
+    prev_plans_by_batch = {}
+    if prev_date:
+        for pr in conn.execute('SELECT batch_id, class_date, current_topic, next_plan, teacher_notes, status FROM offline_lesson_plans WHERE class_date = ?', (prev_date,)).fetchall():
+            prev_plans_by_batch[pr['batch_id']] = dict(pr)
+
+    items = []
+    for br in batch_rows:
+        b = dict(br)
+        plan = plans_by_batch.get(b['id'])
+        b['plan'] = plan
+        b['previous_plan'] = prev_plans_by_batch.get(b['id'])
+        items.append(b)
+    return items, prev_date
+
+
+def _build_offline_reminder_message(target_date, batches, teacher_name='Shweta'):
+    date_label = _offline_date_label(target_date)
+    lines = [
+        f"Namaste {teacher_name} ji 🙏",
+        f"Dhwani Dance School — {date_label} की Offline Classes का प्लान:",
+        ""
+    ]
+    planned_count = 0
+    for group_key, group_title in (('morning', '🌅 Morning Batches'), ('evening', '🌇 Evening Batches')):
+        group_batches = [b for b in batches if b.get('session_group') == group_key and b.get('is_active', 1)]
+        if not group_batches:
+            continue
+        lines.append(group_title)
+        for b in group_batches:
+            plan = b.get('plan') or {}
+            status = (plan.get('status') or 'pending').lower()
+            if status == 'cancelled':
+                lines.append(f"• {b['time_label']} | {b['name']} ({b['dance_forms']}) — ❌ Class Cancelled")
+                continue
+            current_txt = (plan.get('current_topic') or b.get('current_track') or '').strip()
+            next_txt = (plan.get('next_plan') or '').strip()
+            ref_txt = (plan.get('song_or_reference') or '').strip()
+            note_txt = (plan.get('homework_or_notes') or b.get('current_notes') or '').strip()
+            if next_txt:
+                planned_count += 1
+            lines.append(f"• {b['time_label']} | {b['name']} — {b['dance_forms']}")
+            if current_txt:
+                lines.append(f"  अभी चल रहा: {current_txt}")
+            lines.append(f"  नेक्स्ट क्लास: {next_txt or 'Regular continuation / revision'}")
+            if ref_txt:
+                lines.append(f"  Song/Ref: {ref_txt}")
+            if note_txt:
+                lines.append(f"  Notes: {note_txt}")
+        lines.append("")
+
+    lines.append(f"पूरा प्लान ऐप में देखें: https://dhwanidanceschool.com/teacher.html#{target_date}")
+    whatsapp_text = "\n".join(lines)
+    push_title = f"कल की क्लास का प्लान ({target_date})" if _offline_date_label(target_date).startswith('कल') else f"Offline Class Plan ({target_date})"
+    if planned_count:
+        push_body = f"{planned_count} batches updated for {_offline_date_label(target_date)}. Tap to view what to teach."
+    else:
+        active_n = len([b for b in batches if b.get('is_active', 1)])
+        push_body = f"{active_n} batches scheduled for {_offline_date_label(target_date)}. Tap to check current topics."
+    return push_title, push_body, whatsapp_text, planned_count
+
+
+def _build_whatsapp_url(phone_digits, text):
+    encoded = url_quote(text, safe='')
+    if phone_digits:
+        return f"https://wa.me/{phone_digits}?text={encoded}"
+    return f"https://wa.me/?text={encoded}"
+
+
+def _send_offline_whatsapp(text, raw_phone):
+    account_sid = os.getenv('TWILIO_ACCOUNT_SID', '')
+    auth_token = os.getenv('TWILIO_AUTH_TOKEN', '')
+    digits = _normalize_whatsapp_digits(raw_phone)
+    if not account_sid or not auth_token or 'mock' in account_sid or not digits:
+        return False
+    try:
+        Client(account_sid, auth_token).messages.create(
+            body=text[:1550],
+            from_=os.getenv('TWILIO_WHATSAPP_NUMBER', 'whatsapp:+14155238886'),
+            to=f'whatsapp:+{digits}',
+        )
+        return True
+    except Exception as e:
+        print('Offline WhatsApp alert failed:', type(e).__name__)
+        return False
+
+
+def _send_offline_day_before_reminders(target_date=None, trigger_type='auto', channels=('push', 'whatsapp')):
+    """Dispatch push and/or Twilio WhatsApp reminders for a target class date.
+    Automatic sends use unique auto_key rows so multiple gunicorn workers never duplicate sends.
+    """
+    target_date = target_date or (_offline_ist_now().date() + timedelta(days=1)).isoformat()
+    conn = get_db_connection()
+    try:
+        cfg = _get_offline_settings(conn)
+        batches, _ = _fetch_offline_batches_with_plans(conn, target_date, active_only=True)
+        teacher_ids = _offline_teacher_user_ids(conn, cfg)
+    finally:
+        conn.close()
+
+    push_title, push_body, whatsapp_text, planned_count = _build_offline_reminder_message(
+        target_date, batches, cfg['teacher_name']
+    )
+    results = {
+        'target_date': target_date,
+        'planned_count': planned_count,
+        'push_sent': 0,
+        'whatsapp_sent': False,
+        'whatsapp_url': _build_whatsapp_url(cfg['whatsapp_digits'], whatsapp_text),
+        'whatsapp_text': whatsapp_text,
+        'skipped': [],
+    }
+
+    for channel in channels:
+        if channel not in ('push', 'whatsapp'):
+            continue
+        auto_key = f"auto:{channel}:{target_date}" if trigger_type == 'auto' else None
+        conn = get_db_connection()
+        log_id = None
+        try:
+            if auto_key:
+                cur = conn.execute(
+                    'INSERT OR IGNORE INTO offline_push_log (auto_key, target_date, channel, sent_count, trigger_type, summary) VALUES (?, ?, ?, 0, ?, ?)',
+                    (auto_key, target_date, channel, trigger_type, push_body[:240])
+                )
+                conn.commit()
+                if cur.rowcount == 0:
+                    results['skipped'].append(channel)
+                    continue
+                log_id = cur.lastrowid
+            else:
+                cur = conn.execute(
+                    'INSERT INTO offline_push_log (auto_key, target_date, channel, sent_count, trigger_type, summary) VALUES (NULL, ?, ?, 0, ?, ?)',
+                    (target_date, channel, trigger_type, push_body[:240])
+                )
+                conn.commit()
+                log_id = cur.lastrowid
+        finally:
+            conn.close()
+
+        sent_count = 0
+        if channel == 'push':
+            sent_count = push_to_users(
+                teacher_ids,
+                push_title,
+                push_body,
+                tab=target_date,
+                url=f'/teacher.html#{target_date}',
+                badge_tag=f'offline-plan-{target_date}',
+            )
+            results['push_sent'] = sent_count
+        elif channel == 'whatsapp':
+            ok = _send_offline_whatsapp(whatsapp_text, cfg['teacher_phone'])
+            sent_count = 1 if ok else 0
+            results['whatsapp_sent'] = ok
+
+        if log_id is not None:
+            conn = get_db_connection()
+            try:
+                conn.execute('UPDATE offline_push_log SET sent_count = ? WHERE id = ?', (sent_count, log_id))
+                if channel == 'push' and sent_count > 0:
+                    conn.execute(
+                        'UPDATE offline_lesson_plans SET reminder_sent_at = CURRENT_TIMESTAMP WHERE class_date = ?',
+                        (target_date,)
+                    )
+                if channel == 'whatsapp' and sent_count > 0:
+                    conn.execute(
+                        'UPDATE offline_lesson_plans SET whatsapp_sent_at = CURRENT_TIMESTAMP WHERE class_date = ?',
+                        (target_date,)
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+
+    return results
+
+
+def _offline_reminder_scheduler_loop():
+    """Background check every 10 minutes: sends 1-day-before alerts for Mon/Wed/Sat classes."""
+    while True:
+        try:
+            now_ist = _offline_ist_now()
+            tomorrow = now_ist.date() + timedelta(days=1)
+            if tomorrow.weekday() in OFFLINE_CLASS_DAYS:
+                conn = get_db_connection()
+                try:
+                    cfg = _get_offline_settings(conn)
+                finally:
+                    conn.close()
+                if cfg['auto_remind'] and now_ist.hour >= cfg['reminder_hour_ist']:
+                    _send_offline_day_before_reminders(
+                        target_date=tomorrow.isoformat(),
+                        trigger_type='auto',
+                        channels=('push', 'whatsapp'),
+                    )
+        except Exception as e:
+            print('Offline reminder scheduler error:', type(e).__name__)
+        time.sleep(600)
+
+
+def start_offline_reminder_scheduler():
+    global OFFLINE_SCHEDULER_STARTED
+    if os.getenv('DISABLE_OFFLINE_SCHEDULER', '').strip() == '1':
+        return
+    with OFFLINE_SCHEDULER_LOCK:
+        if OFFLINE_SCHEDULER_STARTED:
+            return
+        OFFLINE_SCHEDULER_STARTED = True
+        t = threading.Thread(target=_offline_reminder_scheduler_loop, daemon=True, name='offline-class-reminders')
+        t.start()
+
+
+@app.route('/api/admin/offline/overview', methods=['GET'])
+@role_required('admin')
+def admin_offline_overview():
+    req_date = (request.args.get('date') or '').strip()
+    target_date = req_date if _offline_parse_date(req_date) else _default_offline_target_date()
+    conn = get_db_connection()
+    try:
+        cfg = _get_offline_settings(conn)
+        batches, prev_date = _fetch_offline_batches_with_plans(conn, target_date, active_only=False)
+        logs = [dict(r) for r in conn.execute(
+            'SELECT id, target_date, channel, sent_count, trigger_type, summary, created_at FROM offline_push_log ORDER BY id DESC LIMIT 12'
+        ).fetchall()]
+        teacher_status = {'matched_user': False, 'role': None, 'verification_status': None, 'push_devices': 0}
+        teacher_ids = _offline_teacher_user_ids(conn, cfg)
+        if cfg['teacher_email']:
+            urow = conn.execute(
+                'SELECT id, name, email, role, status FROM users WHERE LOWER(TRIM(email)) = ?',
+                (cfg['teacher_email'],)
+            ).fetchone()
+            if urow:
+                tprof = conn.execute('SELECT verification_status FROM trainer_profiles WHERE user_id = ?', (urow['id'],)).fetchone()
+                teacher_status['matched_user'] = True
+                teacher_status['name'] = urow['name']
+                teacher_status['role'] = urow['role']
+                teacher_status['status'] = urow['status']
+                teacher_status['verification_status'] = tprof['verification_status'] if tprof else None
+        if teacher_ids:
+            ph = ','.join('?' for _ in teacher_ids)
+            drow = conn.execute(f'SELECT COUNT(*) as cnt FROM push_subscriptions WHERE user_id IN ({ph})', tuple(teacher_ids)).fetchone()
+            teacher_status['push_devices'] = drow['cnt'] if drow else 0
+    finally:
+        conn.close()
+
+    _, _, whatsapp_text, planned_count = _build_offline_reminder_message(target_date, batches, cfg['teacher_name'])
+    twilio_configured = bool(
+        os.getenv('TWILIO_ACCOUNT_SID', '')
+        and os.getenv('TWILIO_AUTH_TOKEN', '')
+        and 'mock' not in os.getenv('TWILIO_ACCOUNT_SID', '')
+    )
+    return jsonify({
+        'status': 'success',
+        'selected_date': target_date,
+        'selected_date_label': _offline_date_label(target_date),
+        'previous_date': prev_date,
+        'upcoming_dates': _upcoming_offline_dates(count=6, include_today=True),
+        'settings': {
+            **cfg,
+            'twilio_configured': twilio_configured,
+        },
+        'teacher_status': teacher_status,
+        'batches': batches,
+        'planned_count': planned_count,
+        'whatsapp_url': _build_whatsapp_url(cfg['whatsapp_digits'], whatsapp_text),
+        'whatsapp_text': whatsapp_text,
+        'logs': logs,
+    })
+
+
+@app.route('/api/admin/offline/settings', methods=['POST'])
+@role_required('admin')
+def admin_offline_save_settings():
+    data = request.get_json(silent=True) or {}
+    teacher_name = _clean_text(data.get('teacher_name') or 'Shweta', 80) or 'Shweta'
+    teacher_email = _clean_text(data.get('teacher_email') or '', 160).lower()
+    teacher_phone = _clean_text(data.get('teacher_phone') or '', 30)
+    auto_remind = '1' if data.get('auto_remind', True) else '0'
+    try:
+        rem_hour = int(data.get('reminder_hour_ist', 18))
+    except (TypeError, ValueError):
+        rem_hour = 18
+    rem_hour = max(6, min(22, rem_hour))
+
+    if teacher_email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', teacher_email):
+        return jsonify({'error': 'Please enter a valid teacher email address.'}), 400
+
+    conn = get_db_connection()
+    try:
+        pairs = [
+            ('offline_teacher_name', teacher_name),
+            ('offline_teacher_email', teacher_email),
+            ('offline_teacher_phone', teacher_phone),
+            ('offline_reminder_hour_ist', str(rem_hour)),
+            ('offline_auto_remind', auto_remind),
+        ]
+        conn.executemany(
+            'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+            pairs
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success', 'message': 'Offline teacher & reminder settings saved.'})
+
+
+@app.route('/api/admin/offline/batch/save', methods=['POST'])
+@role_required('admin')
+def admin_offline_save_batch():
+    data = request.get_json(silent=True) or {}
+    batch_id = data.get('batch_id')
+    if not batch_id:
+        return jsonify({'error': 'Batch ID is required.'}), 400
+    current_track = _clean_text(data.get('current_track') or '', 500)
+    current_notes = _clean_text(data.get('current_notes') or '', 800)
+    teacher_name = _clean_text(data.get('teacher_name') or 'Shweta', 80) or 'Shweta'
+    teacher_email = _clean_text(data.get('teacher_email') or '', 160).lower()
+    is_active = 1 if data.get('is_active', True) else 0
+
+    conn = get_db_connection()
+    try:
+        cur = conn.execute('''
+            UPDATE offline_batches
+            SET current_track = ?, current_notes = ?, teacher_name = ?, teacher_email = ?,
+                is_active = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        ''', (current_track, current_notes, teacher_name, teacher_email, is_active, batch_id))
+        conn.commit()
+        if cur.rowcount == 0:
+            return jsonify({'error': 'Batch not found.'}), 404
+    finally:
+        conn.close()
+    return jsonify({'status': 'success', 'message': 'Batch details updated.'})
+
+
+@app.route('/api/admin/offline/plan/save', methods=['POST'])
+@role_required('admin')
+def admin_offline_save_plan():
+    data = request.get_json(silent=True) or {}
+    batch_id = data.get('batch_id')
+    class_date = (data.get('class_date') or '').strip()
+    if not batch_id or not _offline_parse_date(class_date):
+        return jsonify({'error': 'Valid batch ID and class date (YYYY-MM-DD) are required.'}), 400
+
+    current_topic = _clean_text(data.get('current_topic') or '', 500)
+    next_plan = _clean_text(data.get('next_plan') or '', 1200)
+    homework_or_notes = _clean_text(data.get('homework_or_notes') or '', 800)
+    song_or_reference = _clean_text(data.get('song_or_reference') or '', 300)
+    status = (data.get('status') or 'published').strip().lower()
+    if status not in OFFLINE_PLAN_STATUSES:
+        return jsonify({'error': 'Invalid plan status.'}), 400
+    update_batch_current = bool(data.get('update_batch_current', True))
+    notify_teacher = bool(data.get('notify_teacher', False))
+
+    conn = get_db_connection()
+    try:
+        batch = conn.execute('SELECT * FROM offline_batches WHERE id = ?', (batch_id,)).fetchone()
+        if not batch:
+            return jsonify({'error': 'Batch not found.'}), 404
+
+        conn.execute('''
+            INSERT INTO offline_lesson_plans (
+                batch_id, class_date, current_topic, next_plan, homework_or_notes,
+                song_or_reference, status, updated_by, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(batch_id, class_date) DO UPDATE SET
+                current_topic = excluded.current_topic,
+                next_plan = excluded.next_plan,
+                homework_or_notes = excluded.homework_or_notes,
+                song_or_reference = excluded.song_or_reference,
+                status = excluded.status,
+                updated_by = excluded.updated_by,
+                updated_at = CURRENT_TIMESTAMP
+        ''', (batch_id, class_date, current_topic, next_plan, homework_or_notes, song_or_reference, status, current_user.id))
+
+        if update_batch_current:
+            conn.execute('''
+                UPDATE offline_batches
+                SET current_track = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ''', (current_topic, batch_id))
+        conn.commit()
+        teacher_ids = _offline_teacher_user_ids(conn) if notify_teacher else []
+    finally:
+        conn.close()
+
+    push_sent = 0
+    if notify_teacher and teacher_ids:
+        short_body = f"{batch['time_label']} ({batch['name']}): {next_plan or current_topic or 'Plan updated'}"
+        push_sent = push_to_users(
+            teacher_ids,
+            f"Updated Plan • {_offline_date_label(class_date)}",
+            short_body,
+            tab=class_date,
+            url=f'/teacher.html#{class_date}',
+            badge_tag=f'offline-batch-{batch_id}-{class_date}',
+        )
+
+    return jsonify({'status': 'success', 'message': 'Lesson plan saved.', 'push_sent': push_sent})
+
+
+@app.route('/api/admin/offline/plan/publish-all', methods=['POST'])
+@role_required('admin')
+def admin_offline_publish_all():
+    data = request.get_json(silent=True) or {}
+    class_date = (data.get('class_date') or '').strip()
+    if not _offline_parse_date(class_date):
+        return jsonify({'error': 'Valid class date is required.'}), 400
+    conn = get_db_connection()
+    try:
+        batches = conn.execute('SELECT * FROM offline_batches WHERE is_active = 1').fetchall()
+        for b in batches:
+            conn.execute('''
+                INSERT INTO offline_lesson_plans (batch_id, class_date, current_topic, next_plan, homework_or_notes, status, updated_by, updated_at)
+                VALUES (?, ?, ?, '', ?, 'published', ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(batch_id, class_date) DO UPDATE SET
+                    status = CASE WHEN status = 'completed' OR status = 'cancelled' THEN status ELSE 'published' END,
+                    updated_by = excluded.updated_by,
+                    updated_at = CURRENT_TIMESTAMP
+            ''', (b['id'], class_date, b['current_track'] or '', b['current_notes'] or '', current_user.id))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success', 'message': f'All batches published for {_offline_date_label(class_date)}.'})
+
+
+@app.route('/api/admin/offline/plan/copy-previous', methods=['POST'])
+@role_required('admin')
+def admin_offline_copy_previous():
+    data = request.get_json(silent=True) or {}
+    class_date = (data.get('class_date') or '').strip()
+    if not _offline_parse_date(class_date):
+        return jsonify({'error': 'Valid class date is required.'}), 400
+    prev_date = _previous_offline_date(class_date)
+    if not prev_date:
+        return jsonify({'error': 'Could not determine previous class date.'}), 400
+    conn = get_db_connection()
+    copied = 0
+    try:
+        batches = conn.execute('SELECT * FROM offline_batches WHERE is_active = 1').fetchall()
+        prev_rows = {
+            r['batch_id']: dict(r)
+            for r in conn.execute('SELECT * FROM offline_lesson_plans WHERE class_date = ?', (prev_date,)).fetchall()
+        }
+        for b in batches:
+            prev = prev_rows.get(b['id']) or {}
+            existing = conn.execute(
+                'SELECT id FROM offline_lesson_plans WHERE batch_id = ? AND class_date = ?',
+                (b['id'], class_date)
+            ).fetchone()
+            if existing:
+                continue
+            current_topic = (prev.get('current_topic') or b['current_track'] or '').strip()
+            homework = (prev.get('homework_or_notes') or b['current_notes'] or '').strip()
+            song_ref = (prev.get('song_or_reference') or '').strip()
+            next_plan = (prev.get('next_plan') or '').strip()
+            conn.execute('''
+                INSERT INTO offline_lesson_plans (
+                    batch_id, class_date, current_topic, next_plan, homework_or_notes,
+                    song_or_reference, status, updated_by, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'planned', ?, CURRENT_TIMESTAMP)
+            ''', (b['id'], class_date, current_topic, next_plan, homework, song_ref, current_user.id))
+            copied += 1
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'status': 'success', 'copied': copied, 'previous_date': prev_date, 'message': f'Copied {copied} batch plans from {prev_date}.'})
+
+
+@app.route('/api/admin/offline/remind', methods=['POST'])
+@role_required('admin')
+def admin_offline_remind():
+    data = request.get_json(silent=True) or {}
+    class_date = (data.get('class_date') or '').strip() or _default_offline_target_date()
+    if not _offline_parse_date(class_date):
+        return jsonify({'error': 'Valid class date is required.'}), 400
+    raw_channels = data.get('channels')
+    if isinstance(raw_channels, list):
+        channels = tuple(c for c in raw_channels if c in ('push', 'whatsapp'))
+    else:
+        channels = ('push', 'whatsapp')
+    res = _send_offline_day_before_reminders(target_date=class_date, trigger_type='manual', channels=channels)
+    return jsonify({'status': 'success', **res})
+
+
+@app.route('/api/offline/teacher/schedule', methods=['GET'])
+@offline_teacher_or_admin_required
+def offline_teacher_schedule():
+    req_date = (request.args.get('date') or '').strip()
+    target_date = req_date if _offline_parse_date(req_date) else _default_offline_target_date()
+    today = _offline_ist_now().date()
+    tomorrow = today + timedelta(days=1)
+    conn = get_db_connection()
+    try:
+        cfg = _get_offline_settings(conn)
+        batches, prev_date = _fetch_offline_batches_with_plans(conn, target_date, active_only=True)
+    finally:
+        conn.close()
+
+    return jsonify({
+        'status': 'success',
+        'teacher': {
+            'name': current_user.name or cfg['teacher_name'],
+            'email': current_user.email,
+            'role': current_user.role,
+            'assigned_name': cfg['teacher_name'],
+        },
+        'ist_now': _offline_ist_now().strftime('%Y-%m-%d %H:%M IST'),
+        'tomorrow_date': tomorrow.isoformat(),
+        'tomorrow_is_class_day': tomorrow.weekday() in OFFLINE_CLASS_DAYS,
+        'selected_date': target_date,
+        'selected_date_label': _offline_date_label(target_date),
+        'previous_date': prev_date,
+        'upcoming_dates': _upcoming_offline_dates(count=6, include_today=True),
+        'batches': batches,
+    })
+
+
+@app.route('/api/offline/teacher/class-update', methods=['POST'])
+@offline_teacher_or_admin_required
+def offline_teacher_class_update():
+    data = request.get_json(silent=True) or {}
+    batch_id = data.get('batch_id')
+    class_date = (data.get('class_date') or '').strip()
+    status = (data.get('status') or 'completed').strip().lower()
+    teacher_notes = _clean_text(data.get('teacher_notes') or '', 1000)
+
+    if not batch_id or not _offline_parse_date(class_date):
+        return jsonify({'error': 'Valid batch ID and class date are required.'}), 400
+    if status not in OFFLINE_TEACHER_STATUSES:
+        return jsonify({'error': 'Invalid status update.'}), 400
+
+    conn = get_db_connection()
+    try:
+        batch = conn.execute('SELECT * FROM offline_batches WHERE id = ? AND is_active = 1', (batch_id,)).fetchone()
+        if not batch:
+            return jsonify({'error': 'Batch not found.'}), 404
+        completed_val = _offline_ist_now().isoformat() if status == 'completed' else None
+        conn.execute('''
+            INSERT INTO offline_lesson_plans (
+                batch_id, class_date, current_topic, next_plan, homework_or_notes,
+                status, teacher_notes, completed_at, updated_by, updated_at
+            ) VALUES (?, ?, ?, '', '', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(batch_id, class_date) DO UPDATE SET
+                status = excluded.status,
+                teacher_notes = excluded.teacher_notes,
+                completed_at = COALESCE(excluded.completed_at, completed_at),
+                updated_by = excluded.updated_by,
+                updated_at = CURRENT_TIMESTAMP
+        ''', (batch_id, class_date, batch['current_track'] or '', status, teacher_notes, completed_val, current_user.id))
+        conn.commit()
+    finally:
+        conn.close()
+
+    if status == 'completed':
+        note_preview = f" — {teacher_notes[:120]}" if teacher_notes else ""
+        threading.Thread(
+            target=push_to_admins,
+            daemon=True,
+            args=(
+                'Offline Class Completed',
+                f"{batch['time_label']} ({batch['name']}) by {current_user.name}{note_preview}",
+                'offline',
+            )
+        ).start()
+
+    return jsonify({'status': 'success', 'message': 'Class update saved.'})
+
+
+@app.route('/api/offline/teacher/push/key', methods=['GET'])
+@offline_teacher_or_admin_required
+def offline_teacher_push_key():
+    return jsonify({'key': PUSH_PUBLIC_KEY})
+
+
+@app.route('/api/offline/teacher/push/subscribe', methods=['POST'])
+@offline_teacher_or_admin_required
+def offline_teacher_push_subscribe():
+    return _save_push_subscription(current_user.id, request.get_json(silent=True))
+
+
+@app.route('/api/offline/teacher/push/unsubscribe', methods=['POST'])
+@offline_teacher_or_admin_required
+def offline_teacher_push_unsubscribe():
+    return _delete_push_subscription(current_user.id, request.get_json(silent=True))
+
+
+@app.route('/api/offline/teacher/push/test', methods=['POST'])
+@offline_teacher_or_admin_required
+def offline_teacher_push_test():
+    target = _default_offline_target_date()
+    sent = push_to_users(
+        [current_user.id],
+        'Dhwani Teacher Test 🙏',
+        f'Notifications are working! Next class: {_offline_date_label(target)}',
+        tab=target,
+        url=f'/teacher.html#{target}',
+        badge_tag='offline-test',
+    )
+    return jsonify({'status': 'success', 'sent': sent})
+
+
 restore_db_from_gdrive()
 check_db_schema_upgrades()
+start_offline_reminder_scheduler()
 
 
 if __name__ == '__main__':

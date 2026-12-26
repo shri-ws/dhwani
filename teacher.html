@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="dds-logo.png">
+  <link rel="shortcut icon" type="image/png" href="dds-logo.png">
+  <link rel="apple-touch-icon" href="admin-icon-192.png">
+  <link rel="manifest" href="teacher.webmanifest">
+  <meta name="theme-color" content="#100608">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dhwani Teacher">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Dhwani Teacher — Offline Classes Planner</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    :root {
+      --bg-dark: #090405;
+      --bg-surface: #12070a;
+      --bg-card: rgba(28, 12, 16, 0.96);
+      --border: rgba(234, 203, 124, 0.18);
+      --border-strong: rgba(234, 203, 124, 0.4);
+      --gold: #eacb7c;
+      --gold-dim: #c5a964;
+      --jasmine: #fcedc5;
+      --muted: rgba(252, 237, 197, 0.66);
+      --text: #fcf9f2;
+      --green: #69db7c;
+      --amber: #ffd166;
+      --red: #ff6b6b;
+      --morning-tint: rgba(255, 209, 102, 0.12);
+      --evening-tint: rgba(234, 203, 124, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: radial-gradient(circle at top center, #260b11 0%, var(--bg-dark) 55%);
+      color: var(--text);
+      font-family: 'Space Grotesk', 'Noto Sans Devanagari', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(16, 6, 8, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      flex: none;
+    }
+    .brand-title {
+      font-family: 'Marcellus', serif;
+      color: var(--gold);
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--gold);
+      color: #14080a;
+    }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-strong);
+      color: var(--jasmine);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+    .btn-green {
+      background: rgba(105, 219, 124, 0.16);
+      border: 1px solid rgba(105, 219, 124, 0.45);
+      color: var(--green);
+    }
+
+    /* Auth screen */
+    .auth-wrap {
+      min-height: calc(100vh - 70px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 14px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      padding: 28px 22px;
+    }
+    .auth-card h1 {
+      font-family: 'Marcellus', serif;
+      color: var(--gold);
+      font-size: 1.55rem;
+      margin-bottom: 6px;
+    }
+    .auth-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .field {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .input, textarea, select {
+      width: 100%;
+      background: #0e0507;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .error-box {
+      background: rgba(255, 107, 107, 0.12);
+      border: 1px solid rgba(255, 107, 107, 0.4);
+      color: #ffb3b3;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    /* Install / Push Banner */
+    .push-card {
+      background: linear-gradient(135deg, rgba(128, 26, 43, 0.35), rgba(24, 10, 14, 0.96));
+      border-color: var(--border-strong);
+    }
+    .push-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .push-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(234, 203, 124, 0.14);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex: none;
+    }
+    .push-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .push-note {
+      font-size: 0.8rem;
+      color: var(--gold);
+      margin-top: 8px;
+      min-height: 1em;
+    }
+
+    /* Highlight Banner (1-Day-Before Update) */
+    .hero-plan {
+      background: linear-gradient(135deg, rgba(234, 203, 124, 0.16), rgba(40, 13, 20, 0.95));
+      border: 1px solid var(--border-strong);
+    }
+    .hero-eyebrow {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .hero-date {
+      font-family: 'Marcellus', 'Noto Sans Devanagari', serif;
+      font-size: 1.4rem;
+      color: var(--jasmine);
+      margin-bottom: 6px;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .stat-pill {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: var(--jasmine);
+    }
+
+    /* Date Selector Strip */
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .date-strip::-webkit-scrollbar { display: none; }
+    .date-pill {
+      flex: none;
+      min-width: 96px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+    }
+    .date-pill strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+    .date-pill span {
+      display: block;
+      font-size: 0.72rem;
+      margin-top: 2px;
+    }
+    .date-pill.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #14080a;
+    }
+    .date-pill.active strong { color: #14080a; }
+    .date-pill.tomorrow-ring {
+      border-color: var(--gold);
+    }
+
+    /* Filter Chips */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chip.active {
+      background: rgba(234, 203, 124, 0.18);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Section Header */
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Marcellus', 'Noto Sans Devanagari', serif;
+      color: var(--gold);
+      font-size: 1.08rem;
+      margin: 18px 0 10px;
+    }
+
+    /* Batch Cards */
+    .batch-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .batch-card.is-completed {
+      border-color: rgba(105, 219, 124, 0.45);
+    }
+    .batch-card.is-cancelled {
+      opacity: 0.65;
+      border-color: rgba(255, 107, 107, 0.35);
+    }
+    .batch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .time-pill {
+      display: inline-block;
+      background: rgba(234, 203, 124, 0.14);
+      border: 1px solid var(--border-strong);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .batch-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--jasmine);
+    }
+    .batch-forms {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .st-published { background: rgba(105, 219, 124, 0.14); color: var(--green); border: 1px solid rgba(105, 219, 124, 0.35); }
+    .st-planned { background: rgba(255, 209, 102, 0.14); color: var(--amber); border: 1px solid rgba(255, 209, 102, 0.35); }
+    .st-completed { background: rgba(105, 219, 124, 0.25); color: #96f2a4; border: 1px solid rgba(105, 219, 124, 0.55); }
+    .st-cancelled { background: rgba(255, 107, 107, 0.15); color: var(--red); border: 1px solid rgba(255, 107, 107, 0.4); }
+
+    .plan-block {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-top: 8px;
+    }
+    .plan-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold-dim);
+      margin-bottom: 3px;
+    }
+    .plan-value {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .plan-value.empty {
+      color: rgba(252, 237, 197, 0.42);
+      font-style: italic;
+    }
+    .plan-link {
+      color: var(--gold);
+      text-decoration: underline;
+      word-break: break-all;
+    }
+
+    .teacher-update-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .teacher-update-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .save-msg {
+      font-size: 0.8rem;
+      color: var(--green);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1d0c10;
+      border: 1px solid var(--gold);
+      color: var(--jasmine);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      z-index: 200;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+      max-width: 92vw;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="dds-logo.png" alt="Dhwani Dance School">
+      <div>
+        <div class="brand-title">Dhwani Teacher</div>
+        <div class="brand-sub">Offline Classes • Mon · Wed · Sat</div>
+      </div>
+    </div>
+    <div class="top-actions hidden" id="topbar-actions">
+      <button class="btn btn-outline btn-sm" id="refresh-btn" title="Refresh"><i class="fa-solid fa-rotate-right"></i></button>
+      <button class="btn btn-outline btn-sm" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+  </header>
+
+  <!-- 1. SIGN IN VIEW -->
+  <section id="auth-view" class="auth-wrap">
+    <div class="card auth-card">
+      <img src="dds-logo.png" alt="Dhwani Dance School" style="width:68px;height:68px;object-fit:contain;margin-bottom:10px;">
+      <h1>Offline Classes App</h1>
+      <p>श्वेता टीचर (और Approved Teachers) के लिए डेली क्लास प्लान और 1 दिन पहले नोटिफिकेशन ऐप।</p>
+
+      <div id="google-btn-wrap" style="display:flex;justify-content:center;margin-bottom:8px;"></div>
+      <div class="divider">या Email से Login करें</div>
+
+      <form id="teacher-login-form">
+        <div class="field hidden" id="signup-name-field">
+          <label for="auth-name">आपका नाम (Full Name)</label>
+          <input class="input" id="auth-name" type="text" placeholder="Shweta">
+        </div>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input class="input" id="auth-email" type="email" required placeholder="teacher@gmail.com">
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input class="input" id="auth-password" type="password" required placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;" type="submit" id="auth-submit-btn">Sign In</button>
+      </form>
+
+      <div style="margin-top:12px;font-size:0.84rem;color:var(--muted);">
+        <span id="auth-toggle-text">नया account बनाना है?</span>
+        <button type="button" id="auth-toggle-btn" style="background:none;border:none;color:var(--gold);font-weight:600;cursor:pointer;text-decoration:underline;font-family:inherit;">Sign Up</button>
+      </div>
+
+      <div id="auth-error" class="error-box hidden"></div>
+    </div>
+  </section>
+
+  <!-- 2. ACCESS PENDING VIEW -->
+  <section id="pending-view" class="shell hidden">
+    <div class="card" style="text-align:center;padding:28px 20px;">
+      <i class="fa-solid fa-user-lock" style="font-size:2rem;color:var(--gold);margin-bottom:12px;"></i>
+      <h2 style="font-family:'Marcellus',serif;color:var(--jasmine);margin-bottom:8px;">Admin Approval Pending</h2>
+      <p style="color:var(--muted);font-size:0.92rem;line-height:1.6;">
+        आपका account (<strong id="pending-email" style="color:var(--gold);"></strong>) अभी Offline Classes से जुड़ा नहीं है।
+        कृपया Pallavi ji को यह Email भेजें ताकि वह <strong>Admin → Offline Classes</strong> में इसे add कर दें।
+      </p>
+      <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="pending-retry-btn"><i class="fa-solid fa-rotate-right"></i> Check Again</button>
+        <button class="btn btn-outline" id="pending-logout-btn">Log Out</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. MAIN TEACHER PLANNER VIEW -->
+  <main id="planner-view" class="shell hidden">
+    <!-- Install & Push Card -->
+    <div class="card push-card">
+      <div class="push-head">
+        <div class="push-icon"><i class="fa-solid fa-bell"></i></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;color:var(--jasmine);font-size:0.96rem;">Phone App & 1-Day-Before Alerts</div>
+          <div id="teacher-push-text" style="font-size:0.83rem;color:var(--muted);margin-top:3px;line-height:1.45;">
+            हर क्लास से 1 दिन पहले फोन पर नोटिफिकेशन पाने के लिए ON करें।
+          </div>
+        </div>
+      </div>
+      <div class="push-actions">
+        <button class="btn btn-primary btn-sm hidden" id="teacher-install-btn"><i class="fa-solid fa-download"></i> App डाउनलोड करें</button>
+        <button class="btn btn-primary btn-sm hidden" id="teacher-push-on-btn"><i class="fa-solid fa-bell"></i> Notifications ON करें</button>
+        <button class="btn btn-outline btn-sm hidden" id="teacher-push-test-btn"><i class="fa-solid fa-paper-plane"></i> Send Test</button>
+        <button class="btn btn-outline btn-sm hidden" id="teacher-push-off-btn">Turn Off</button>
+      </div>
+      <div id="teacher-push-result" class="push-note"></div>
+    </div>
+
+    <!-- Hero Highlight -->
+    <div class="card hero-plan">
+      <div class="hero-eyebrow" id="hero-eyebrow">अगली Offline क्लास</div>
+      <div class="hero-date" id="hero-date">Loading...</div>
+      <div style="font-size:0.86rem;color:var(--muted);" id="hero-sub">Namaste! नीचे सभी batches का पूरा प्लान दिया गया है।</div>
+      <div class="stats-row" id="hero-stats"></div>
+    </div>
+
+    <!-- Date Pills -->
+    <div class="date-strip" id="date-strip"></div>
+
+    <!-- Filter Chips -->
+    <div class="filter-bar">
+      <button class="chip active" data-filter="all" id="filter-all">सभी Batches (6)</button>
+      <button class="chip" data-filter="morning" id="filter-morning">🌅 Morning (2)</button>
+      <button class="chip" data-filter="evening" id="filter-evening">🌇 Evening (4)</button>
+    </div>
+
+    <!-- Batches List -->
+    <div id="batches-container"></div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script>
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiBase = window.API_BASE_URL || '';
+
+    let isSignupMode = false;
+    let currentSchedule = null;
+    let selectedDate = '';
+    let activeFilter = 'all';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function callAPI(url, options = {}) {
+      options.credentials = 'include';
+      const fullUrl = url.startsWith('http') ? url : `${apiBase}${url}`;
+      return fetch(fullUrl, options).then(async res => {
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok) {
+          const err = new Error(data.error || 'Server error');
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    }
+    window.teacherCallAPI = callAPI;
+
+    function showView(viewId) {
+      document.getElementById('auth-view').classList.toggle('hidden', viewId !== 'auth');
+      document.getElementById('pending-view').classList.toggle('hidden', viewId !== 'pending');
+      document.getElementById('planner-view').classList.toggle('hidden', viewId !== 'planner');
+      document.getElementById('topbar-actions').classList.toggle('hidden', viewId !== 'planner');
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error');
+      box.textContent = msg || '';
+      box.classList.toggle('hidden', !msg);
+    }
+
+    function initGoogleButton() {
+      callAPI('/api/config').then(cfg => {
+        if (!cfg.google_client_id || !window.google || !google.accounts) return;
+        google.accounts.id.initialize({
+          client_id: cfg.google_client_id,
+          callback: resp => {
+            showAuthError('');
+            callAPI('/api/google-auth', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ credential: resp.credential, role: 'trainer' })
+            })
+            .then(() => bootSession())
+            .catch(err => showAuthError(err.message));
+          }
+        });
+        google.accounts.id.renderButton(document.getElementById('google-btn-wrap'), {
+          theme: 'filled_black', size: 'large', width: 320, text: 'signin_with', shape: 'pill'
+        });
+      }).catch(() => {});
+    }
+
+    function makeEl(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined && text !== null) el.textContent = text;
+      return el;
+    }
+
+    function makePlanBlock(label, value, isLinkAware) {
+      const block = makeEl('div', 'plan-block');
+      block.appendChild(makeEl('div', 'plan-label', label));
+      const val = (value || '').trim();
+      if (!val) {
+        block.appendChild(makeEl('div', 'plan-value empty', 'अभी update नहीं किया गया'));
+        return block;
+      }
+      const p = makeEl('div', 'plan-value');
+      if (isLinkAware && /^https?:\/\//i.test(val)) {
+        const a = makeEl('a', 'plan-link', val);
+        a.href = val;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        p.appendChild(a);
+      } else {
+        p.textContent = val;
+      }
+      block.appendChild(p);
+      return block;
+    }
+
+    function renderBatchCard(b) {
+      const plan = b.plan || {};
+      const status = (plan.status || 'planned').toLowerCase();
+      const card = makeEl('article', `batch-card ${status === 'completed' ? 'is-completed' : ''} ${status === 'cancelled' ? 'is-cancelled' : ''}`);
+
+      const top = makeEl('div', 'batch-top');
+      const left = makeEl('div');
+      left.appendChild(makeEl('div', 'time-pill', b.time_label));
+      left.appendChild(makeEl('div', 'batch-name', b.name));
+      left.appendChild(makeEl('div', 'batch-forms', `${b.audience} • ${b.dance_forms}`));
+      top.appendChild(left);
+
+      const statusLabels = {
+        published: 'Plan Ready',
+        planned: 'Scheduled',
+        completed: 'Completed ✓',
+        cancelled: 'Cancelled'
+      };
+      const badge = makeEl('span', `status-badge st-${status}`, statusLabels[status] || status);
+      top.appendChild(badge);
+      card.appendChild(top);
+
+      if (status === 'cancelled') {
+        card.appendChild(makePlanBlock('सूचना', plan.homework_or_notes || 'यह क्लास इस दिन cancelled है।', false));
+        return card;
+      }
+
+      const currentTopic = plan.current_topic || b.current_track || '';
+      const nextPlan = plan.next_plan || '';
+      const songRef = plan.song_or_reference || '';
+      const notes = plan.homework_or_notes || b.current_notes || '';
+
+      card.appendChild(makePlanBlock('अभी क्या चल रहा है (Current Running)', currentTopic, false));
+      card.appendChild(makePlanBlock('इस क्लास में क्या सिखाना है (Class Plan)', nextPlan || 'Regular practice / continuation from current topic', false));
+      if (songRef) card.appendChild(makePlanBlock('गाना / Reference Link', songRef, true));
+      if (notes) card.appendChild(makePlanBlock('Notes / Warm-up / Reminders', notes, false));
+
+      if (b.previous_plan && b.previous_plan.teacher_notes) {
+        card.appendChild(makePlanBlock(`पिछली क्लास (${b.previous_plan.class_date}) का Teacher Note`, b.previous_plan.teacher_notes, false));
+      }
+
+      // Teacher quick completion / note box
+      const updateBox = makeEl('div', 'teacher-update-box');
+      updateBox.appendChild(makeEl('div', 'plan-label', 'क्लास के बाद Update (Pallavi ji को दिखेगा)'));
+      const noteInput = document.createElement('textarea');
+      noteInput.rows = 2;
+      noteInput.placeholder = 'आज क्या कवर हुआ / अगली बार कहाँ से शुरू करना है...';
+      noteInput.value = plan.teacher_notes || '';
+      noteInput.style.marginTop = '6px';
+      updateBox.appendChild(noteInput);
+
+      const row = makeEl('div', 'teacher-update-row');
+      const doneBtn = makeEl('button', 'btn btn-green btn-sm', status === 'completed' ? 'Note Save करें' : 'Class Completed ✓');
+      doneBtn.type = 'button';
+      const saveMsg = makeEl('span', 'save-msg', '');
+
+      doneBtn.addEventListener('click', () => {
+        doneBtn.disabled = true;
+        saveMsg.textContent = '';
+        callAPI('/api/offline/teacher/class-update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            batch_id: b.id,
+            class_date: selectedDate,
+            status: 'completed',
+            teacher_notes: noteInput.value.trim()
+          })
+        })
+        .then(() => {
+          showToast('Class update save हो गया ✅');
+          loadSchedule(selectedDate);
+        })
+        .catch(err => {
+          saveMsg.style.color = '#ff8787';
+          saveMsg.textContent = err.message;
+        })
+        .finally(() => { doneBtn.disabled = false; });
+      });
+
+      row.appendChild(doneBtn);
+      row.appendChild(saveMsg);
+      updateBox.appendChild(row);
+      card.appendChild(updateBox);
+
+      return card;
+    }
+
+    function renderSchedule(data) {
+      currentSchedule = data;
+      selectedDate = data.selected_date;
+
+      const selectedMeta = (data.upcoming_dates || []).find(d => d.date === selectedDate);
+      const eyebrow = document.getElementById('hero-eyebrow');
+      if (selectedMeta && selectedMeta.is_tomorrow) {
+        eyebrow.textContent = '🔔 कल की क्लास का अपडेट (1 दिन पहले)';
+      } else if (selectedMeta && selectedMeta.is_today) {
+        eyebrow.textContent = '📌 आज की Offline क्लास';
+      } else {
+        eyebrow.textContent = 'आने वाली Offline क्लास';
+      }
+      document.getElementById('hero-date').textContent = data.selected_date_label;
+      document.getElementById('hero-sub').textContent =
+        `Namaste ${data.teacher.assigned_name || data.teacher.name} ji 🙏 • Mon, Wed & Sat (IST)`;
+
+      const batches = data.batches || [];
+      const morningCount = batches.filter(b => b.session_group === 'morning').length;
+      const eveningCount = batches.filter(b => b.session_group === 'evening').length;
+      const readyCount = batches.filter(b => b.plan && (b.plan.next_plan || b.plan.status === 'published' || b.plan.status === 'completed')).length;
+      const doneCount = batches.filter(b => b.plan && b.plan.status === 'completed').length;
+
+      document.getElementById('filter-all').textContent = `सभी Batches (${batches.length})`;
+      document.getElementById('filter-morning').textContent = `🌅 Morning (${morningCount})`;
+      document.getElementById('filter-evening').textContent = `🌇 Evening (${eveningCount})`;
+
+      const statsRow = document.getElementById('hero-stats');
+      statsRow.replaceChildren(
+        makeEl('span', 'stat-pill', `🌅 Morning: ${morningCount}`),
+        makeEl('span', 'stat-pill', `🌇 Evening: ${eveningCount}`),
+        makeEl('span', 'stat-pill', `📋 Updated: ${readyCount}/${batches.length}`),
+        makeEl('span', 'stat-pill', `✅ Done: ${doneCount}/${batches.length}`)
+      );
+
+      // Date strip
+      const strip = document.getElementById('date-strip');
+      strip.replaceChildren();
+      (data.upcoming_dates || []).forEach(d => {
+        const pill = makeEl('button', `date-pill ${d.date === selectedDate ? 'active' : ''} ${d.is_tomorrow ? 'tomorrow-ring' : ''}`);
+        pill.type = 'button';
+        pill.appendChild(makeEl('strong', '', `${d.day_short} ${d.short_label}`));
+        pill.appendChild(makeEl('span', '', d.is_tomorrow ? 'कल (Next)' : (d.is_today ? 'आज' : d.day_hi)));
+        pill.addEventListener('click', () => loadSchedule(d.date));
+        strip.appendChild(pill);
+      });
+
+      // Batches grouped by morning / evening
+      const container = document.getElementById('batches-container');
+      container.replaceChildren();
+      const sections = [
+        { key: 'morning', title: '🌅 Morning Batches (10:30 AM – 12:30 PM)' },
+        { key: 'evening', title: '🌇 Evening Batches (4:00 PM – 8:00 PM)' }
+      ];
+      sections.forEach(sec => {
+        if (activeFilter !== 'all' && activeFilter !== sec.key) return;
+        const list = batches.filter(b => b.session_group === sec.key);
+        if (!list.length) return;
+        container.appendChild(makeEl('h2', 'section-heading', sec.title));
+        list.forEach(b => container.appendChild(renderBatchCard(b)));
+      });
+    }
+
+    function loadSchedule(dateStr) {
+      const q = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `?date=${encodeURIComponent(dateStr)}` : '';
+      return callAPI(`/api/offline/teacher/schedule${q}`)
+        .then(data => {
+          showView('planner');
+          renderSchedule(data);
+        })
+        .catch(err => {
+          if (err.status === 401) showView('auth');
+          else if (err.status === 403) showView('pending');
+          else showToast(err.message);
+        });
+    }
+    window.teacherLoadDate = loadSchedule;
+
+    function bootSession() {
+      callAPI('/api/user-session')
+        .then(data => {
+          if (!data.logged_in) {
+            showView('auth');
+            initGoogleButton();
+            return;
+          }
+          document.getElementById('pending-email').textContent = data.user.email;
+          const hashDate = (location.hash || '').slice(1);
+          loadSchedule(/^\d{4}-\d{2}-\d{2}$/.test(hashDate) ? hashDate : '').then(() => {
+            if (!document.getElementById('planner-view').classList.contains('hidden') && window.teacherApp) {
+              window.teacherApp.start();
+            }
+          });
+        })
+        .catch(() => {
+          showView('auth');
+          initGoogleButton();
+        });
+    }
+
+    // Auth form toggle & submit
+    document.getElementById('auth-toggle-btn').addEventListener('click', () => {
+      isSignupMode = !isSignupMode;
+      document.getElementById('signup-name-field').classList.toggle('hidden', !isSignupMode);
+      document.getElementById('auth-submit-btn').textContent = isSignupMode ? 'Create Teacher Account' : 'Sign In';
+      document.getElementById('auth-toggle-text').textContent = isSignupMode ? 'पहले से account है?' : 'नया account बनाना है?';
+      document.getElementById('auth-toggle-btn').textContent = isSignupMode ? 'Sign In' : 'Sign Up';
+      showAuthError('');
+    });
+
+    document.getElementById('teacher-login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      showAuthError('');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const endpoint = isSignupMode ? '/api/register' : '/api/login';
+      const payload = isSignupMode ? { name: name || 'Teacher', email, password, role: 'trainer' } : { email, password };
+      const btn = document.getElementById('auth-submit-btn');
+      btn.disabled = true;
+      callAPI(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(() => bootSession())
+      .catch(err => showAuthError(err.message))
+      .finally(() => { btn.disabled = false; });
+    });
+
+    // Filters
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        activeFilter = chip.dataset.filter;
+        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
+        if (currentSchedule) renderSchedule(currentSchedule);
+      });
+    });
+
+    // Refresh & Logout
+    document.getElementById('refresh-btn').addEventListener('click', () => loadSchedule(selectedDate).then(() => showToast('Updated!')));
+    document.getElementById('pending-retry-btn').addEventListener('click', bootSession);
+    async function doLogout() {
+      try { if (window.teacherApp) await window.teacherApp.stop(); } catch (_) {}
+      try { await callAPI('/api/logout', { method: 'POST' }); } catch (_) {}
+      showView('auth');
+      initGoogleButton();
+    }
+    document.getElementById('logout-btn').addEventListener('click', doLogout);
+    document.getElementById('pending-logout-btn').addEventListener('click', doLogout);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bootSession();
+    });
+  </script>
+  <script src="teacher-app.js"></script>
+</body>
+</html>

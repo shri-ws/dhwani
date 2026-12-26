@@ -390,6 +390,7 @@
         <button class="nav-btn" id="menu-learners" onclick="switchAdminTab('learners')"><i class="fa-solid fa-user-graduate"></i> Learners</button>
         <button class="nav-btn" id="menu-courses" onclick="switchAdminTab('courses')"><i class="fa-solid fa-book-open"></i> Courses</button>
         <button class="nav-btn" id="menu-bookings" onclick="switchAdminTab('bookings')"><i class="fa-solid fa-calendar-check"></i> Bookings</button>
+        <button class="nav-btn" id="menu-offline" onclick="switchAdminTab('offline')"><i class="fa-solid fa-people-group"></i> Offline Classes</button>
         <button class="nav-btn" id="menu-payments" onclick="switchAdminTab('payments')"><i class="fa-solid fa-receipt"></i> Payments</button>
         <button class="nav-btn" id="menu-reviews" onclick="switchAdminTab('reviews')"><i class="fa-solid fa-star"></i> Reviews</button>
         <button class="nav-btn" id="menu-settings" onclick="switchAdminTab('settings')"><i class="fa-solid fa-sliders"></i> Settings</button>
@@ -812,6 +813,108 @@
         </div>
       </div>
 
+      <!-- 10. OFFLINE CLASSES VIEW -->
+      <div id="panel-offline" class="hidden">
+        <!-- Teacher & 1-Day-Before Reminder Settings -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <div>
+              <h3 style="font-family:'Marcellus',serif; color:var(--gold-bright);">Offline Classes & Teacher Planner (Mon · Wed · Sat)</h3>
+              <div style="font-size:0.82rem; color:var(--jasmine-dim); margin-top:4px;">
+                Set current running topics & next class plan for all 6 batches. Teacher gets 1-day-before alerts via phone Push & WhatsApp.
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="teacher.html" target="_blank" rel="noopener" class="btn btn-outline" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;"><i class="fa-solid fa-mobile-screen"></i> Preview Teacher App ↗</a>
+              <button type="button" class="btn btn-outline" onclick="copyTeacherAppLink()"><i class="fa-solid fa-copy"></i> Copy App Link</button>
+              <button type="button" class="btn btn-outline" onclick="shareTeacherAppOnWhatsApp()"><i class="fa-brands fa-whatsapp"></i> Send App Link</button>
+            </div>
+          </div>
+
+          <div id="offline-teacher-status" style="font-size:0.82rem; color:var(--jasmine-dim); margin-bottom:14px; padding:10px 12px; border:1px solid var(--border); border-radius:6px; background:rgba(255,255,255,0.02);"></div>
+
+          <form onsubmit="saveOfflineSettings(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+            <div>
+              <label style="font-size:0.76rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Teacher Name</label>
+              <input type="text" id="offline-teacher-name" placeholder="Shweta" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:0.76rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Teacher Login Gmail (gives access)</label>
+              <input type="text" id="offline-teacher-email" placeholder="shweta@gmail.com" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:0.76rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Teacher WhatsApp Number</label>
+              <input type="text" id="offline-teacher-phone" placeholder="+91 98XXXXXXXX" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:0.76rem; color:var(--jasmine-dim); display:block; margin-bottom:4px;">Auto 1-Day-Before Time (IST)</label>
+              <select id="offline-reminder-hour" style="width:100%;">
+                <option value="8">8:00 AM IST (day before)</option>
+                <option value="12">12:00 PM IST (day before)</option>
+                <option value="15">3:00 PM IST (day before)</option>
+                <option value="17">5:00 PM IST (day before)</option>
+                <option value="18" selected>6:00 PM IST (day before)</option>
+                <option value="19">7:00 PM IST (day before)</option>
+                <option value="20">8:00 PM IST (day before)</option>
+                <option value="21">9:00 PM IST (day before)</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:var(--jasmine); min-height:38px; cursor:pointer;">
+              <input type="checkbox" id="offline-auto-remind" checked>
+              Auto Push + WhatsApp (1 day before)
+            </label>
+            <button type="submit" class="btn btn-primary" style="min-height:38px;">Save Settings</button>
+          </form>
+        </div>
+
+        <!-- Date Strip & Quick Dispatch Actions -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="font-family:'Marcellus',serif; color:var(--jasmine);" id="offline-selected-label">Upcoming Class Plan</h3>
+              <div style="font-size:0.8rem; color:var(--jasmine-dim);" id="offline-selected-sub">Select a Monday, Wednesday, or Saturday class date.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input type="date" id="offline-custom-date" onchange="if(this.value) loadOfflineOverview(this.value)">
+              <button type="button" class="btn btn-outline" onclick="offlineCopyPrevious()"><i class="fa-solid fa-clone"></i> Copy Previous Class</button>
+              <button type="button" class="btn btn-outline" onclick="offlinePublishAll()"><i class="fa-solid fa-check-double"></i> Publish All</button>
+            </div>
+          </div>
+
+          <div id="offline-date-pills" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
+            <button type="button" class="btn btn-primary" onclick="offlineSendReminder(['push'])"><i class="fa-solid fa-bell"></i> Send Push to Teacher Now</button>
+            <button type="button" class="btn btn-outline" style="border-color:rgba(105,219,124,0.5); color:var(--green-accent);" onclick="offlineOpenWhatsApp()"><i class="fa-brands fa-whatsapp"></i> Send All Batches on WhatsApp</button>
+            <button type="button" class="btn btn-outline hidden" id="offline-twilio-btn" onclick="offlineSendReminder(['whatsapp'])"><i class="fa-brands fa-whatsapp"></i> Auto-Send via Twilio</button>
+            <span id="offline-action-feedback" style="font-size:0.82rem; color:var(--gold-bright);"></span>
+          </div>
+        </div>
+
+        <!-- 6 Batches Editor Container -->
+        <div id="offline-batches-container"></div>
+
+        <!-- Reminder Log -->
+        <div class="card">
+          <h3 style="font-family:'Marcellus',serif; margin-bottom:10px;">Recent Reminder Log</h3>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sent At</th>
+                  <th>Class Date</th>
+                  <th>Channel</th>
+                  <th>Type</th>
+                  <th>Delivered</th>
+                  <th>Summary</th>
+                </tr>
+              </thead>
+              <tbody id="offline-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </div>
   </main>
 
@@ -879,6 +982,7 @@
       document.getElementById('panel-settings').classList.add('hidden');
       document.getElementById('panel-careers').classList.add('hidden');
       document.getElementById('panel-enquiries').classList.add('hidden');
+      document.getElementById('panel-offline').classList.add('hidden');
 
       // Toggles active tab menu icons classes
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -891,6 +995,7 @@
       else if (tab === 'learners') loadLearnersTable();
       else if (tab === 'courses') loadCoursesTable();
       else if (tab === 'bookings') loadBookingsTable();
+      else if (tab === 'offline') loadOfflineOverview();
       else if (tab === 'payments') loadPaymentsTable();
       else if (tab === 'reviews') loadReviewsTable();
       else if (tab === 'settings') loadSettingsData();
@@ -909,7 +1014,9 @@
       return fetch(fullUrl, options)
         .then(res => {
           if (!res.ok) {
-            return res.json().then(err => { throw new Error(err.error || 'Server error'); });
+            return res.json()
+              .catch(() => ({}))
+              .then(err => { throw new Error(err.error || `Server error (${res.status})`); });
           }
           return res.json();
         });
@@ -1703,6 +1810,361 @@
         loadCareersTable();
       })
       .catch(err => alert(err.message));
+    }
+
+    // =========================================================================
+    // Tab 10: Offline Classes & Teacher Planner (Mon / Wed / Sat, IST)
+    // =========================================================================
+    let offlineState = null;
+
+    function offlineEl(tag, text, styles) {
+      const el = document.createElement(tag);
+      if (text !== undefined && text !== null) el.textContent = text;
+      if (styles) Object.assign(el.style, styles);
+      return el;
+    }
+
+    function offlineFeedback(msg, isError) {
+      const el = document.getElementById('offline-action-feedback');
+      if (!el) return;
+      el.style.color = isError ? 'var(--red-accent)' : 'var(--green-accent)';
+      el.textContent = msg || '';
+    }
+
+    function copyTeacherAppLink() {
+      const link = `${window.location.origin}/teacher.html`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => offlineFeedback('Copied: ' + link)).catch(() => prompt('Copy this link:', link));
+      } else {
+        prompt('Copy this link:', link);
+      }
+    }
+
+    function shareTeacherAppOnWhatsApp() {
+      const link = `${window.location.origin}/teacher.html`;
+      const name = (document.getElementById('offline-teacher-name').value || 'Shweta').trim();
+      const digits = (document.getElementById('offline-teacher-phone').value || '').replace(/\D/g, '');
+      const phone = digits.length === 10 ? '91' + digits : digits;
+      const msg = `Namaste ${name} ji 🙏\nDhwani Dance School ka Offline Classes App download karein:\n${link}\n\nIs app ko open karke phone ki Home Screen par add kar lein aur "Notifications ON" kar dein. Har class se 1 din pehle aapko yahan poora update mil jayega.`;
+      const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener');
+    }
+
+    function loadOfflineOverview(dateStr) {
+      const target = dateStr || (offlineState && offlineState.selected_date) || '';
+      const q = target ? `?date=${encodeURIComponent(target)}` : '';
+      return callAPI(`/api/admin/offline/overview${q}`)
+        .then(data => {
+          offlineState = data;
+          renderOfflineOverview(data);
+        })
+        .catch(err => offlineFeedback(err.message, true));
+    }
+
+    function renderOfflineOverview(data) {
+      const s = data.settings || {};
+      document.getElementById('offline-teacher-name').value = s.teacher_name || 'Shweta';
+      document.getElementById('offline-teacher-email').value = s.teacher_email || '';
+      document.getElementById('offline-teacher-phone').value = s.teacher_phone || '';
+      document.getElementById('offline-reminder-hour').value = String(s.reminder_hour_ist || 18);
+      document.getElementById('offline-auto-remind').checked = !!s.auto_remind;
+      document.getElementById('offline-twilio-btn').classList.toggle('hidden', !s.twilio_configured);
+
+      const ts = data.teacher_status || {};
+      const statusBox = document.getElementById('offline-teacher-status');
+      const parts = [];
+      if (!s.teacher_email) {
+        parts.push('Add Teacher Gmail below so Shweta can sign in directly to teacher.html.');
+      } else if (ts.matched_user) {
+        parts.push(`Teacher account linked: ${ts.name || s.teacher_email} (${ts.role}${ts.verification_status ? ', ' + ts.verification_status : ''})`);
+      } else {
+        parts.push(`Allowed Gmail set: ${s.teacher_email} (will unlock automatically once she signs in)`);
+      }
+      parts.push(`• Phone push devices active: ${ts.push_devices || 0}`);
+      parts.push(`• Twilio auto-WhatsApp: ${s.twilio_configured ? 'Connected' : 'Use 1-tap WhatsApp button'}`);
+      statusBox.textContent = parts.join(' ');
+
+      document.getElementById('offline-selected-label').textContent = data.selected_date_label;
+      document.getElementById('offline-selected-sub').textContent =
+        `${data.planned_count || 0} of ${(data.batches || []).length} batches have a class plan written for ${data.selected_date}.`;
+      document.getElementById('offline-custom-date').value = data.selected_date;
+
+      // Date pills
+      const pillsWrap = document.getElementById('offline-date-pills');
+      pillsWrap.replaceChildren();
+      (data.upcoming_dates || []).forEach(d => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn ${d.date === data.selected_date ? 'btn-primary' : 'btn-outline'}`;
+        btn.style.fontSize = '0.78rem';
+        btn.textContent = `${d.day_short} ${d.short_label}${d.is_tomorrow ? ' • कल' : (d.is_today ? ' • आज' : '')}`;
+        btn.addEventListener('click', () => loadOfflineOverview(d.date));
+        pillsWrap.appendChild(btn);
+      });
+
+      // Render batch editor cards
+      const wrap = document.getElementById('offline-batches-container');
+      wrap.replaceChildren();
+      const groups = [
+        { key: 'morning', title: 'Morning Batches (10:30 AM – 12:30 PM)' },
+        { key: 'evening', title: 'Evening Batches (4:00 PM – 8:00 PM)' }
+      ];
+      groups.forEach(group => {
+        const list = (data.batches || []).filter(b => b.session_group === group.key);
+        if (!list.length) return;
+        wrap.appendChild(offlineEl('h3', group.title, {
+          fontFamily: "'Marcellus', serif",
+          color: 'var(--gold-bright)',
+          margin: '18px 0 10px'
+        }));
+        list.forEach(b => wrap.appendChild(buildOfflineBatchCard(b, data.selected_date, s)));
+      });
+
+      // Reminder log table
+      const tbody = document.getElementById('offline-logs-tbody');
+      tbody.replaceChildren();
+      const logs = data.logs || [];
+      if (!logs.length) {
+        const td = tbody.insertRow().insertCell();
+        td.colSpan = 6;
+        td.textContent = 'No reminders sent yet.';
+        return;
+      }
+      logs.forEach(l => {
+        const row = tbody.insertRow();
+        const dt = l.created_at ? new Date(l.created_at.replace(' ', 'T') + 'Z').toLocaleString() : '-';
+        [dt, l.target_date, l.channel, l.trigger_type, String(l.sent_count), l.summary || '-'].forEach((v, idx) => {
+          const td = row.insertCell();
+          td.textContent = v;
+          if (idx === 1) td.style.whiteSpace = 'nowrap';
+        });
+      });
+    }
+
+    function buildOfflineBatchCard(b, selectedDate, settings) {
+      const plan = b.plan || {};
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.marginBottom = '16px';
+
+      const head = offlineEl('div', '', {
+        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+        gap: '10px', flexWrap: 'wrap', marginBottom: '12px'
+      });
+      const left = offlineEl('div');
+      left.appendChild(offlineEl('span', b.time_label, {
+        display: 'inline-block', padding: '4px 10px', borderRadius: '6px',
+        background: 'rgba(234,203,124,0.14)', border: '1px solid var(--border)',
+        color: 'var(--gold-bright)', fontWeight: '700', fontSize: '0.82rem', marginBottom: '5px'
+      }));
+      left.appendChild(offlineEl('div', `${b.name} — ${b.dance_forms}`, {
+        fontSize: '1rem', fontWeight: '700', color: 'var(--jasmine)'
+      }));
+      left.appendChild(offlineEl('div', `${b.audience} • Mon, Wed, Sat • Teacher: ${b.teacher_name || settings.teacher_name || 'Shweta'}`, {
+        fontSize: '0.78rem', color: 'var(--jasmine-dim)', marginTop: '2px'
+      }));
+      head.appendChild(left);
+
+      const statusSel = document.createElement('select');
+      ['published', 'planned', 'completed', 'cancelled'].forEach(st => statusSel.add(new Option(st.toUpperCase(), st)));
+      statusSel.value = plan.status || 'published';
+      head.appendChild(statusSel);
+      card.appendChild(head);
+
+      const grid = offlineEl('div', '', {
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px'
+      });
+
+      const makeField = (labelText, isTextarea, val, placeholder) => {
+        const f = offlineEl('div');
+        f.appendChild(offlineEl('label', labelText, {
+          display: 'block', fontSize: '0.75rem', color: 'var(--jasmine-dim)', marginBottom: '4px'
+        }));
+        const inp = document.createElement(isTextarea ? 'textarea' : 'input');
+        if (!isTextarea) inp.type = 'text';
+        else inp.rows = 3;
+        inp.value = val || '';
+        inp.placeholder = placeholder || '';
+        Object.assign(inp.style, {
+          width: '100%', background: '#100608', border: '1px solid var(--border)',
+          color: 'var(--jasmine)', padding: '8px 10px', borderRadius: '6px',
+          fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.85rem'
+        });
+        f.appendChild(inp);
+        return { wrap: f, input: inp };
+      };
+
+      const curTopic = makeField('अभी क्या चल रहा है (Current Running Topic)', true, plan.current_topic || b.current_track, 'e.g. Tatta Adavu 3rd speed / Semi-classical song chorus');
+      const nextPlan = makeField(`इस क्लास (${selectedDate}) में क्या सिखाना है (Next Class Plan)`, true, plan.next_plan, 'e.g. Revise previous 4 steps + teach next 32 beats + expression practice');
+      const songRef = makeField('Song / YouTube Reference Link', false, plan.song_or_reference, 'Song title or https://...');
+      const notes = makeField('Warm-up / Homework / Notes', false, plan.homework_or_notes || b.current_notes, 'e.g. Ghungroo, Aramandi focus');
+
+      grid.appendChild(curTopic.wrap);
+      grid.appendChild(nextPlan.wrap);
+      grid.appendChild(songRef.wrap);
+      grid.appendChild(notes.wrap);
+      card.appendChild(grid);
+
+      if (plan.teacher_notes) {
+        const tBox = offlineEl('div', '', {
+          marginTop: '12px', padding: '10px 12px', borderRadius: '6px',
+          background: 'rgba(105, 219, 124, 0.08)', border: '1px solid rgba(105, 219, 124, 0.35)'
+        });
+        tBox.appendChild(offlineEl('div', `Teacher Update (${plan.status || 'done'}):`, {
+          fontSize: '0.73rem', fontWeight: '700', color: 'var(--green-accent)', marginBottom: '2px'
+        }));
+        tBox.appendChild(offlineEl('div', plan.teacher_notes, { fontSize: '0.85rem', color: 'var(--jasmine)' }));
+        card.appendChild(tBox);
+      }
+
+      const actions = offlineEl('div', '', {
+        display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px'
+      });
+      const saveMsg = offlineEl('span', '', { fontSize: '0.8rem', color: 'var(--green-accent)' });
+
+      const savePlan = (notifyTeacher, btn) => {
+        btn.disabled = true;
+        saveMsg.textContent = '';
+        callAPI('/api/admin/offline/plan/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            batch_id: b.id,
+            class_date: selectedDate,
+            current_topic: curTopic.input.value.trim(),
+            next_plan: nextPlan.input.value.trim(),
+            song_or_reference: songRef.input.value.trim(),
+            homework_or_notes: notes.input.value.trim(),
+            status: statusSel.value,
+            update_batch_current: true,
+            notify_teacher: notifyTeacher
+          })
+        })
+        .then(res => {
+          saveMsg.style.color = 'var(--green-accent)';
+          saveMsg.textContent = notifyTeacher
+            ? (res.push_sent ? 'Saved & push sent ✓' : 'Saved (0 push devices active)')
+            : 'Saved ✓';
+          loadOfflineOverview(selectedDate);
+        })
+        .catch(err => {
+          saveMsg.style.color = 'var(--red-accent)';
+          saveMsg.textContent = err.message;
+        })
+        .finally(() => { btn.disabled = false; });
+      };
+
+      const saveBtn = offlineEl('button', 'Save Plan', {});
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn btn-primary';
+      saveBtn.addEventListener('click', () => savePlan(false, saveBtn));
+
+      const savePushBtn = offlineEl('button', 'Save & Notify Teacher', {});
+      savePushBtn.type = 'button';
+      savePushBtn.className = 'btn btn-outline';
+      savePushBtn.addEventListener('click', () => savePlan(true, savePushBtn));
+
+      const waBtn = offlineEl('button', 'WhatsApp Batch', {});
+      waBtn.type = 'button';
+      waBtn.className = 'btn btn-outline';
+      waBtn.addEventListener('click', () => {
+        const digits = (settings.whatsapp_digits || '').replace(/\D/g, '');
+        const txt = [
+          `Namaste ${settings.teacher_name || 'Shweta'} ji 🙏`,
+          `Class Update (${selectedDate})`,
+          `${b.time_label} | ${b.name} (${b.dance_forms})`,
+          curTopic.input.value.trim() ? `अभी चल रहा: ${curTopic.input.value.trim()}` : '',
+          `नेक्स्ट क्लास: ${nextPlan.input.value.trim() || 'Regular continuation'}`,
+          songRef.input.value.trim() ? `Song/Ref: ${songRef.input.value.trim()}` : '',
+          notes.input.value.trim() ? `Notes: ${notes.input.value.trim()}` : '',
+          `${window.location.origin}/teacher.html#${selectedDate}`
+        ].filter(Boolean).join('\n');
+        const url = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`;
+        window.open(url, '_blank', 'noopener');
+      });
+
+      actions.appendChild(saveBtn);
+      actions.appendChild(savePushBtn);
+      actions.appendChild(waBtn);
+      actions.appendChild(saveMsg);
+      card.appendChild(actions);
+
+      return card;
+    }
+
+    function saveOfflineSettings(e) {
+      e.preventDefault();
+      offlineFeedback('Saving settings...');
+      callAPI('/api/admin/offline/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teacher_name: document.getElementById('offline-teacher-name').value.trim(),
+          teacher_email: document.getElementById('offline-teacher-email').value.trim(),
+          teacher_phone: document.getElementById('offline-teacher-phone').value.trim(),
+          reminder_hour_ist: parseInt(document.getElementById('offline-reminder-hour').value, 10) || 18,
+          auto_remind: document.getElementById('offline-auto-remind').checked
+        })
+      })
+      .then(res => {
+        offlineFeedback(res.message);
+        loadOfflineOverview();
+      })
+      .catch(err => offlineFeedback(err.message, true));
+    }
+
+    function offlineCopyPrevious() {
+      if (!offlineState) return;
+      offlineFeedback('Copying previous class...');
+      callAPI('/api/admin/offline/plan/copy-previous', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ class_date: offlineState.selected_date })
+      })
+      .then(res => {
+        offlineFeedback(res.message);
+        loadOfflineOverview(offlineState.selected_date);
+      })
+      .catch(err => offlineFeedback(err.message, true));
+    }
+
+    function offlinePublishAll() {
+      if (!offlineState) return;
+      offlineFeedback('Publishing all batches...');
+      callAPI('/api/admin/offline/plan/publish-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ class_date: offlineState.selected_date })
+      })
+      .then(res => {
+        offlineFeedback(res.message);
+        loadOfflineOverview(offlineState.selected_date);
+      })
+      .catch(err => offlineFeedback(err.message, true));
+    }
+
+    function offlineOpenWhatsApp() {
+      if (!offlineState || !offlineState.whatsapp_url) return;
+      window.open(offlineState.whatsapp_url, '_blank', 'noopener');
+    }
+
+    function offlineSendReminder(channels) {
+      if (!offlineState) return;
+      offlineFeedback('Sending reminder...');
+      callAPI('/api/admin/offline/remind', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ class_date: offlineState.selected_date, channels })
+      })
+      .then(res => {
+        if (channels.includes('push') && channels.length === 1) {
+          offlineFeedback(res.push_sent > 0 ? `Push sent to ${res.push_sent} device(s) ✓` : '0 devices subscribed. Ask teacher to open teacher.html & enable Notifications.', res.push_sent === 0);
+        } else {
+          offlineFeedback(res.whatsapp_sent ? 'WhatsApp alert sent via Twilio ✓' : 'Twilio WhatsApp not delivered — use "Send All Batches on WhatsApp".', !res.whatsapp_sent);
+        }
+        loadOfflineOverview(offlineState.selected_date);
+      })
+      .catch(err => offlineFeedback(err.message, true));
     }
   </script>
 <script src="admin-app.js"></script>
